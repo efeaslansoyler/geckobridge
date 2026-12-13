@@ -38,6 +38,8 @@ change tool names, parameters or results.
 
 ### Fixed
 
+- `wait_for` with `gone: true` retries when a frame check fails or no frame is available.
+  A page changing during a check could previously let a batch continue too early.
 - A click or batch that times out while waiting for its turn on a tab no longer runs later.
   An action that already started can still finish after a timeout.
 

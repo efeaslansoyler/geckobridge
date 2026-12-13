@@ -113,8 +113,10 @@ export function readTools(ctx) {
       for (;;) {
         let ok = true;
         if (wanted || selector) {
+          const frames = framesOf(browser);
+          let complete = frames.length > 0;
           let found = false;
-          for (const bc of framesOf(browser)) {
+          for (const bc of frames) {
             try {
               if ((await query(browser, "check", { text: wanted, selector }, 5000, bc)).value) {
                 found = true;
@@ -123,9 +125,11 @@ export function readTools(ctx) {
             } catch (e) {
               // why: Frames may change during navigation, so retry the next poll.
               if (e instanceof DialogOpen || e instanceof Stopped) throw e;
+              complete = false;
+              if (gone) break;
             }
           }
-          ok = gone ? !found : found;
+          ok = gone ? complete && !found : found;
         }
         if (ok && network_idle) {
           // why: Long polling and streams would otherwise keep the network from reaching idle.
