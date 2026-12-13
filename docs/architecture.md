@@ -334,7 +334,9 @@ entry and its ordinary progress and result.
 
 ## Page watches
 
-`wait_for` blocks the agent for at most 60 s. The third identical page read in a row
+`wait_for` blocks the agent for at most 60 s. A disappearance check needs at least one frame
+and a successful negative result from every frame in the poll. One positive match suffices
+when waiting for an element to appear. The third identical page read in a row
 (`read_page`, `find`, `get_page_text`, a screenshot or `javascript_tool`) gets a note pointing
 to `wait_for`, `watch` and `downloads` instead of polling. For longer waits and for following changes,
 `watch` starts a background check on an agent tab (`Watches.sys.mjs`): text or a selector
