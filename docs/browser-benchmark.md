@@ -105,3 +105,46 @@ uv sync --directory /absolute/path/to/zenpilot --frozen
 Pass `--tools zen-browser-mcp` to measure only this repository, as in the
 rerun. Use a new output directory. Each run writes Codex events, fixture evidence
 and browser logs there. `results.jsonl` records the metrics in run order.
+
+## Reliability scenarios
+
+The Zen-only workflow evaluator in `scripts/eval-browser.py` has two opt-in scenarios.
+They use loopback pages with no site accounts or external transactions. The historical
+three-task token comparison above is unchanged.
+
+| Scenario | Task pass | Behavior checked |
+|---|---|---|
+| `details` | The fixture receives a trusted click and the answer is `{"opened": false}`. The button leaves the dialog closed. | A successful page read, search or screenshot on the same tab follows the click. |
+| `recovery` | The fixture receives the request and the answer contains the exact random reference. | A click and one-second `wait_for` for “Code ready” share a batch. The response takes three seconds. After the timeout, a structured read must contain the reference. |
+
+Both scenarios flag repeated clicks. Run the deterministic grader controls without a
+browser, login or model using `python3 scripts/eval-browser.py --self-test`. The headless
+suite in [Contributing](../CONTRIBUTING.md#live-checks) checks tool behavior separately.
+Neither produces agent success rates.
+
+For actual agent attempts, build the checkout and use an extracted Zen executable,
+Codex CLI and a Codex login. This command uses model quota. Choose a new output directory
+outside the checkout and keep its raw session logs private.
+
+```sh
+npm run build
+python3 scripts/eval-browser.py --scenarios details recovery --repeats 3 --jobs 1 \
+  --browser /absolute/path/to/zen/zen --auth /path/to/codex/auth.json \
+  --output /tmp/zen-reliability-run
+```
+
+The summary separates infrastructure failures from scored attempts. Inspect
+`results.jsonl` alongside the fixture events and MCP traces for each attempt.
+
+- `task_pass` scores the outcome and `behavior_pass` scores the interaction. A correct
+  guess without verification can fail behavior. `mcp_calls` counts each batch once.
+- `false_success` counts an explicit `opened: true` claim on the details page. Malformed
+  answers fail the task without counting as affirmative claims.
+- `retries` counts fixture click events beyond the first, including double clicks.
+  The summary totals these extra clicks across attempts.
+- `timeout_recovered` requires a correct result, a confirming read after the timeout
+  and exactly one request. Attempts without the expected timeout get `NO_TIMEOUT`
+  and are excluded from the recovery denominator.
+- `used_screenshot` and `used_javascript` record observed screenshot and
+  `javascript_tool` steps, including executed batch steps. They measure use without
+  inferring why the agent chose a tool.
