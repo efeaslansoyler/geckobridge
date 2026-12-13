@@ -11,13 +11,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 const CHECKOUT = fileURLToPath(new URL("..", import.meta.url));
 const [command, arg] = process.argv.slice(2);
 
-function up(installDir = "/opt/zen-browser-bin") {
-  assert(fs.existsSync(path.join(installDir, "application.ini")), `No browser installation at ${installDir}.`);
-  const runtime = fs.mkdtempSync(path.join(`/run/user/${process.getuid!()}`, "zs."));
-  fs.chmodSync(runtime, 0o700);
+const checks = ["click-outcomes", "clickables", "stale-refs", "hit-test", "loading-reads", "read-diff", "cancellation"];
+
+function up(installDir: string, runtime: string, copy: string) {
   const dirs = Object.fromEntries(["config", "data", "state", "cache"].map((name) => [name, path.join(runtime, name)]));
   for (const dir of Object.values(dirs)) fs.mkdirSync(dir);
-  const copy = path.join(os.homedir(), ".cache", "zen-mcp-sandbox", path.basename(runtime));
   fs.mkdirSync(path.dirname(copy), { recursive: true });
   // why: Reflinks avoid copying a full browser install on filesystems that support them.
   execFileSync("cp", ["-a", "--reflink=auto", installDir, copy]);
@@ -47,6 +45,7 @@ function up(installDir = "/opt/zen-browser-bin") {
       detached: true,
     },
   );
+  assert(browser.pid, "Could not start the sandbox browser.");
   browser.unref();
   fs.writeFileSync(path.join(runtime, "browser.pid"), String(browser.pid));
   fs.writeFileSync(path.join(runtime, "install"), copy);
@@ -57,31 +56,56 @@ function up(installDir = "/opt/zen-browser-bin") {
       .map(([key, value]) => `export ${key}=${value}\n`)
       .join(""),
   );
-  return { runtime, file, socket: env.ZEN_MCP_SOCKET };
+  return { file, env };
 }
 
-function down(runtime: string) {
-  assert(
-    runtime && path.basename(runtime).startsWith("zs.") && fs.existsSync(path.join(runtime, "env")),
-    `Not a sandbox: ${runtime}`,
-  );
+function down(runtime: string, copy: string) {
   try {
     process.kill(Number(fs.readFileSync(path.join(runtime, "browser.pid"), "utf8")));
   } catch {}
-  const copy = fs.readFileSync(path.join(runtime, "install"), "utf8");
   fs.rmSync(copy, { recursive: true, force: true });
   fs.rmSync(runtime, { recursive: true, force: true });
 }
 
-if (command === "up") {
-  const { runtime, file, socket } = up(arg);
-  for (let i = 0; i < 300 && !fs.existsSync(socket); i++) await sleep(100);
-  assert(fs.existsSync(socket), `The sandbox browser did not open its socket; see the log under ${runtime}/state.`);
-  console.log(
-    `Sandbox ready. In the shell that runs zenctl and checks:\n  source ${file}\nStop it with:\n  node scripts/sandbox.ts down ${runtime}`,
+if (command === "up" || command === "check") {
+  const installDir = arg ?? "/opt/zen-browser-bin";
+  assert(fs.existsSync(path.join(installDir, "application.ini")), `No browser installation at ${installDir}.`);
+  const runtime = fs.mkdtempSync(path.join(`/run/user/${process.getuid!()}`, "zs."));
+  const copy = path.join(os.homedir(), ".cache", "zen-mcp-sandbox", path.basename(runtime));
+  assert(!fs.existsSync(copy), `Sandbox directory already exists: ${copy}`);
+  try {
+    const { file, env } = up(installDir, runtime, copy);
+    const socket = env.ZEN_MCP_SOCKET;
+    for (let i = 0; i < 300 && !fs.existsSync(socket); i++) await sleep(100);
+    assert(fs.lstatSync(socket, { throwIfNoEntry: false })?.isSocket(), `No sandbox socket at ${socket}`);
+    if (command === "up") {
+      console.log(
+        `Sandbox ready. In the shell that runs zenctl and checks:\n  source ${file}\nStop it with:\n  node scripts/sandbox.ts down ${runtime}`,
+      );
+    } else {
+      for (const check of checks) {
+        const script = `scripts/check-${check}.ts`;
+        console.log(`Running ${script}`);
+        execFileSync(process.execPath, [script], {
+          cwd: CHECKOUT,
+          env: { ...process.env, ...env, HOME: runtime, CODEX_HOME: undefined, CLAUDE_CONFIG_DIR: undefined },
+          stdio: "inherit",
+          timeout: 120000,
+        });
+      }
+      console.log(`All ${checks.length} headless checks passed.`);
+    }
+  } finally {
+    if (command === "check") down(runtime, copy);
+  }
+} else if (command === "down") {
+  const runtime = arg;
+  assert(
+    runtime && path.basename(runtime).startsWith("zs.") && fs.existsSync(path.join(runtime, "env")),
+    `Not a sandbox: ${runtime}`,
   );
-} else if (command === "down") down(arg);
-else {
-  console.error("usage: node scripts/sandbox.ts up [zen install dir] | down <sandbox dir>");
+  down(runtime, fs.readFileSync(path.join(runtime, "install"), "utf8"));
+} else {
+  console.error("usage: node scripts/sandbox.ts up|check [zen install dir] | down <sandbox dir>");
   process.exit(1);
 }

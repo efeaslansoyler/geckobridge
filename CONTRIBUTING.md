@@ -64,6 +64,13 @@ temporal dead zone mistakes and missing wiring.
 
 ## Live checks
 
+Run `node scripts/sandbox.ts check` for the headless regression suite on Linux. Pass a Zen
+installation directory after `check` if it is outside `/opt/zen-browser-bin`. The command starts
+a disposable browser, pins the checks to its socket and runs click outcomes, clickables,
+stale refs, hit testing, loading reads, read diffs and cancellation in order. It stops at
+the first failure or two-minute per-script timeout and removes the sandbox on success or
+failure. It skips real delivery, native UI and checks that start their own browsers.
+
 Unit tests can't prove Gecko behavior. `scripts/check-*.ts` drive the real browser through a
 real MCP server, open and close only their own tabs, and restore anything they change. Run
 them in the sandbox described [below](#testing-without-touching-your-browser), not in the
