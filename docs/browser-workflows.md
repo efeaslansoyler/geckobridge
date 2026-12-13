@@ -61,6 +61,12 @@ tabs in a separate workspace. The equivalent CLI is
   the blocker when the browser can resolve it.
 - Use `navigate`, `computer`, `form_input`, and `file_upload` to work on a page.
   `browser_batch` runs several steps in sequence and stops at the first error.
+- A click confirms which element received input. Verify the expected page change before
+  retrying or reporting success. For example, after sorting a list, use `wait_for` with
+  `selector: "#offers li:first-child"` and `text: "Ash 40"` to confirm the expected first
+  offer. The same text may already have been visible lower down. A batch can click, wait
+  and read the sorted list in one call. If the wait times out, inspect the current page
+  before repeating the action. Use `find` to refresh refs for replaced controls.
 - After `computer` input completes, a follow-up read can see synchronous input effects.
   Wheel scrolling returns once the scroll position changes or the browser applies its
   fallback after a bounded wait. Use `wait_for` for application updates that happen

@@ -238,7 +238,7 @@ test("tool descriptions keep their guard sentences", async () => {
       "untrusted",
     ],
     tabs_create_mcp: ["already open", "use request_tab"],
-    computer: ["Never bypass an obstruction with page JavaScript", "prefer ref"],
+    computer: ["Never bypass an obstruction with page JavaScript", "prefer ref", "verify the expected change"],
     read_page: ["Cheaper and more precise than a screenshot"],
     wait_for: ["instead of sleeping", "use watch"],
     watch: ["instead of retrying"],
