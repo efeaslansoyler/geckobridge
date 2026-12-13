@@ -223,7 +223,7 @@ export function toolRunner(ctx) {
     let message;
     let notices = [];
     try {
-      const { tool, args = {}, session, agent } = JSON.parse(line);
+      const { tool, args = {}, session, agent, startBefore } = JSON.parse(line);
       const fn = ctx.tools[tool] || ctx.commands[tool];
       if (!fn) throw new Error(`Unknown tool: ${tool}`);
       if (session && ctx.tools[tool]) ctx.lastUse.set(session, Date.now());
@@ -271,6 +271,8 @@ export function toolRunner(ctx) {
           }
           if (state.paused) throw new ctx.Stopped();
           if (generation !== ctx.stopGeneration) throw new ctx.Stopped(ctx.cancelMessage);
+          if (startBefore != null && Date.now() >= startBefore)
+            throw new Error("The request timed out in the tab queue and did not run.");
           access.checkTicket(ticket, session);
           if (sessionGeneration !== (sessionVersions.get(session) || 0) || !sessions.has(session))
             throw new Error("This browser session disconnected while the request was queued.");

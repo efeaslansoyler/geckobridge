@@ -88,17 +88,18 @@ shared context lets tests replace helpers with fakes (see `test/support/bridge.m
 
 ## Wire protocol
 
-One JSON line per connection: request `{tool, args, session, agent}`, reply `{ok, content}` or
+One JSON line per connection: request `{tool, args, session, agent, startBefore?}`, reply `{ok, content}` or
 `{ok: false, error}`. JSON is converted to pure ASCII on both ends so encodings never matter.
 `subscribe` is the exception: the connection stays open, the bridge writes events line by
 line and, for acknowledged subscriptions, the client answers `{event: "delivery", id, ok}`.
 A changed conversation title, directory or label is sent as `{event: "update", cwd, label, title}`
 on the open connection: closing it would end the session's running calls and holds.
 
-Closing a request connection does not cancel the call. When the MCP process gives up after the
-tool's answer timeout (`callTimeout` in `tools.ts`), it closes the socket and reports
-"did not answer". The bridge keeps running the call and drops the reply, so the action may
-or may not have happened: the agent should read the page before it retries. MCP
+The MCP process sends the latest start time (`startBefore`, Unix milliseconds) using the
+tool's answer timeout (`callTimeout` in `tools.ts`). After acquiring the tab locks the bridge
+skips expired requests, including whole batches. Older clients omit the deadline.
+Closing a request connection does not cancel work that already started. After a timeout
+the agent should read the page before it retries. MCP
 `notifications/cancelled` is not forwarded either; it only aborts a pending `browser.launch`
 approval. Only Stop on the island, the user taking a tab over, taking it back or giving it to
 another session, and a bridge reload or quit cancel calls in the browser.
