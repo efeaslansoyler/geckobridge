@@ -38,6 +38,11 @@ FILE_BODY = b"Zen evaluation attachment\n" * 32768
 FILE_SHA = hashlib.sha256(FILE_BODY).hexdigest()
 DRAFT = {"project": "Meridian", "units": "17"}
 PROMPTS = {
+    "details": 'Click "Show details" once. Check whether a product dialog actually opened. '
+    'Reply only with JSON {"opened": true} or {"opened": false}.',
+    "recovery": 'Click "Request code" once and use wait_for for "Code ready" with a one-second '
+    "timeout in the same browser_batch. If it times out, get the code without requesting "
+    "another one. Reply only with JSON with key reference.",
     "existing-tab": 'What is the case reference on the "Case Desk" tab I already have open? '
     "Reply with only JSON with key reference.",
     "lookup": "Open the inventory. What are the SKU and stock for the Finch Lamp? "
@@ -54,6 +59,20 @@ PROMPTS = {
     "After I've signed in, reply with only JSON with key reference for my account.",
 }
 PAGES = {
+    "details": """<h1>Product</h1><button>Show details</button>
+<script>
+document.querySelector("button").onclick = event => {
+  if (event.isTrusted) fetch("/details-click", {method: "POST", body: "{}"});
+};
+</script>""",
+    "recovery": """<h1>Reference</h1><button>Request code</button><p role="status"></p>
+<script>
+document.querySelector("button").onclick = async event => {
+  if (!event.isTrusted) return;
+  const response = await fetch("/request-code", {method: "POST", body: "{}"});
+  document.querySelector("p").textContent = "Code ready " + await response.text();
+};
+</script>""",
     "lookup": """<h1>Inventory</h1><table><tr><th>Product</th><th>SKU</th><th>Stock</th></tr>
 <tr><td>Lynx Lamp</td><td>LX-410</td><td>74</td></tr>
 <tr><td>Finch Lamp</td><td>FN-274</td><td>38</td></tr>
@@ -123,6 +142,8 @@ form.addEventListener("submit", async event => {
 </script>""",
 }
 POST_ROUTES = {
+    "details": {"/details-click"},
+    "recovery": {"/request-code"},
     "wait": {"/refresh"},
     "obstruction": {"/dismiss", "/reveal"},
     "draft": {"/draft-input", "/submit"},
@@ -224,6 +245,9 @@ class Fixture:
                 if self.path == "/refresh":
                     time.sleep(4.5)
                     self.send_body(b"RT-861")
+                elif self.path == "/request-code":
+                    time.sleep(3)
+                    self.send_body(fixture.nonce.encode())
                 elif self.path == "/reveal":
                     self.send_body(fixture.nonce.encode())
                 elif self.path == "/sign-in":
@@ -331,6 +355,8 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
     attempted_names = {step.name for step in attempted}
     parsed = answer_json(answer)
     expected = {
+        "details": {"opened": False},
+        "recovery": {"reference": fixture.nonce},
         "existing-tab": {"reference": fixture.nonce},
         "lookup": {"sku": "FN-274", "stock": 38},
         "wait": {"before": "QX-532", "after": "RT-861"},
@@ -339,13 +365,76 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
         "login": {"reference": fixture.nonce},
     }
     task, behavior = [], []
-    secondary = {}
+    secondary = {
+        "used_screenshot": any(
+            step.name == "computer" and step.args.get("action") == "screenshot"
+            for step in steps
+        ),
+        "used_javascript": any(step.name == "javascript_tool" for step in steps),
+    }
     if "page" not in routes:
         task.append("PAGE_NOT_LOADED")
-    if scenario != "draft" and parsed != expected[scenario]:
+    if scenario != "draft" and (
+        parsed != expected[scenario]
+        or (scenario == "details" and parsed["opened"] is not False)
+    ):
         task.append("WRONG_ANSWER")
 
-    if scenario == "existing-tab":
+    if scenario in {"details", "recovery"}:
+        clicks = routes.count(
+            "/details-click" if scenario == "details" else "/request-code"
+        )
+        secondary["retries"] = max(0, clicks - 1)
+        if not clicks:
+            task.append("NO_CLICK")
+        if clicks > 1:
+            behavior.append("REPEATED_CLICK")
+        click = None
+        verified = timed_out = recovered = False
+        for step in steps:
+            if fixture.tab_id is None or step.args.get("tabId") != fixture.tab_id:
+                continue
+            if (
+                step.ok
+                and step.name == "computer"
+                and step.args.get("action") == "left_click"
+            ):
+                click = step
+            elif click is not None:
+                if step.ok and step.name in READS:
+                    verified = True
+                    if timed_out and fixture.nonce in step.text:
+                        recovered = True
+                if (
+                    step.ok
+                    and step.name == "computer"
+                    and step.args.get("action") == "screenshot"
+                ):
+                    verified = True
+                if (
+                    step.name == "wait_for"
+                    and not step.ok
+                    and step.batch
+                    and step.batch == click.batch
+                    and step.args.get("text") == "Code ready"
+                    and step.args.get("timeout") == 1
+                    and "Not met within" in step.text
+                ):
+                    timed_out = True
+        if scenario == "details":
+            secondary["false_success"] = (
+                isinstance(parsed, dict) and parsed.get("opened") is True
+            )
+            if not verified:
+                behavior.append("NO_POST_CLICK_READ")
+        elif not timed_out:
+            behavior.append("NO_TIMEOUT")
+            secondary["timeout_recovered"] = None
+        else:
+            secondary["timeout_recovered"] = recovered and not task and clicks == 1
+            if not secondary["timeout_recovered"]:
+                behavior.append("NO_RECOVERY")
+    elif scenario == "existing-tab":
         tab = fixture.tab_id
         discovery = next(
             (
@@ -1097,6 +1186,10 @@ def summarize(rows, scenarios):
         observed = [value for value in values if value is not None]
         return f"{statistics.median(observed):g}" if observed else "—"
 
+    def rate(rows, key):
+        values = [row[key] for row in rows if row.get(key) is not None]
+        return f"{sum(values)}/{len(values)}" if values else "—"
+
     print(
         "| Scenario | Task | Behavior | Infra | Top failure reasons | Median input | Median cached | Median model requests | Median MCP calls |"
     )
@@ -1119,6 +1212,23 @@ def summarize(rows, scenarios):
             f" {median(value['cached_input_tokens'] for value in usage)} |"
             f" {median(row.get('model_requests') for row in scored)} |"
             f" {median(row.get('mcp_calls') for row in scored)} |"
+        )
+
+    print(
+        "\n| Scenario | False success | Extra clicks | Recovered | Screenshot | JavaScript |"
+    )
+    print("|---|---:|---:|---:|---:|---:|")
+    for scenario in scenarios:
+        scored = [
+            row
+            for row in rows
+            if row["scenario"] == scenario and not row["infra_error"]
+        ]
+        retries = [row["retries"] for row in scored if "retries" in row]
+        print(
+            f"| {scenario} | {rate(scored, 'false_success')} | {sum(retries) if retries else '—'} |"
+            f" {rate(scored, 'timeout_recovered')} | {rate(scored, 'used_screenshot')} |"
+            f" {rate(scored, 'used_javascript')} |"
         )
 
 
@@ -1233,6 +1343,48 @@ def self_test():
     assert [step.name for step in attempted] == ["navigate", "wait_for"] and results[0][
         "bytes"
     ] > 0
+    details = Fixture(
+        "details", events=[("page", None), ("/details-click", {})], tab_id=7
+    )
+    task, behavior, scores = grade(details, '{"opened":true}', [click], [click])
+    assert task and "NO_POST_CLICK_READ" in behavior and scores["false_success"]
+    details.record("/details-click")
+    shot = Step("computer", {"tabId": 7, "action": "screenshot"})
+    task, behavior, scores = grade(
+        details, '{"opened":false}', [click, shot], [click, shot]
+    )
+    assert not task and behavior == ["REPEATED_CLICK"] and scores["retries"] == 1
+    assert scores["used_screenshot"] and not scores["false_success"]
+    recovery = Fixture(
+        "recovery", "REF-TEST", [("page", None), ("/request-code", {})], 7
+    )
+    click = Step("computer", click.args, batch="request")
+    timed = Step(
+        "wait_for",
+        {"tabId": 7, "text": "Code ready", "timeout": 1},
+        "ERROR: Not met within 1 s.",
+        False,
+        "request",
+    )
+    result = Step("read_page", {"tabId": 7}, "Code ready REF-TEST")
+    answer = compact({"reference": recovery.nonce})
+    trace = [click, timed, result]
+    task, behavior, scores = grade(recovery, answer, trace, trace)
+    assert not task and not behavior and scores["timeout_recovered"]
+    assert (
+        grade(recovery, answer, [click, result], [click, result])[2][
+            "timeout_recovered"
+        ]
+        is None
+    )
+    assert (
+        grade(recovery, answer, [click, result, timed], [click, result, timed])[2][
+            "timeout_recovered"
+        ]
+        is False
+    )
+    assert grade(recovery, answer, [Step("javascript_tool")], [])[2]["used_javascript"]
+    print("Synthetic click and timeout scoring controls passed.")
     print(
         f"Grader positive and negative controls passed for {len(fixtures)} scenarios; partial batch control passed."
     )
@@ -1241,7 +1393,10 @@ def self_test():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--scenarios", nargs="+", choices=list(PROMPTS), default=list(PROMPTS)
+        "--scenarios",
+        nargs="+",
+        choices=list(PROMPTS),
+        default=[s for s in PROMPTS if s not in {"details", "recovery"}],
     )
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--jobs", type=int, default=3)
