@@ -366,6 +366,11 @@ works; a call refused by a hold says to start one instead of retrying. A hold wa
 
 ## Frames
 
+Each `get_page_text`, `read_page` or `find` call shares a 30-second query budget across the
+main document and all nested frames. When a child frame fails or time runs out, the result
+keeps the content already read and flags incomplete coverage. A failed top-level query still
+fails the call. For `wait_for`, frame checks and polling delays share the requested timeout.
+
 The actor runs in every frame (`allFrames: true`). A ref is the number of its document and
 letters for the element (`ref_12c`). The bridge gives every window global a new number
 (`PageQuery`) and sends it with each query, and the actor builds the refs. A ref is looked up

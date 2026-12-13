@@ -1,5 +1,8 @@
 import { networkFilter } from "./NetworkFilters.sys.mjs";
 
+const READ_TIMEOUT = 30000;
+const INCOMPLETE = "Incomplete results: some frames could not be read.";
+
 export function readTools(ctx) {
   const {
     DialogOpen,
@@ -29,18 +32,28 @@ export function readTools(ctx) {
     async get_page_text({ tabId, diff = false, since }, call) {
       const browser = browserFor(call, tabId);
       const context = readContext(browser);
-      const page = await query(browser, "text");
+      const deadline = Date.now() + READ_TIMEOUT;
+      const page = await query(browser, "text", {}, READ_TIMEOUT);
+      let incomplete = false;
       let out = `${page.title}\n${page.url}\n\n${page.text}`;
       for (const bc of framesOf(browser).slice(1)) {
         if (out.length > MAX_PAGE_TEXT) break;
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) {
+          incomplete = true;
+          break;
+        }
         try {
-          const frame = await query(browser, "text", {}, 30000, bc);
+          const frame = await query(browser, "text", {}, remaining, bc);
           if (frame.text.trim()) out += `\n\n${frameLine(frame.url)}\n${frame.text}`;
         } catch (e) {
-          if (e instanceof DialogOpen) throw e;
+          call?.check();
+          if (e instanceof DialogOpen || e instanceof Stopped) throw e;
+          incomplete = true;
         }
       }
       if (out.length > MAX_PAGE_TEXT) out = out.slice(0, MAX_PAGE_TEXT) + "\n…(truncated)";
+      if (incomplete) out += `\n\n${INCOMPLETE}`;
       return readOutput(browser, ["get_page_text"], context, out, diff, since);
     },
 
@@ -49,16 +62,17 @@ export function readTools(ctx) {
       const context = readContext(browser);
       const frame = frameOf(browser, ref_id);
       const opts = { filter, depth, max_chars };
+      const deadline = Date.now() + READ_TIMEOUT;
       let { value } = await query(
         browser,
         "read_page",
         { ...opts, ref_id, bare: frame !== browser.browsingContext, loading: isLoading(frame) },
-        30000,
+        READ_TIMEOUT,
         frame,
       );
       // why: A title can look like the marker of a frame.
       const start = frame === browser.browsingContext ? value.indexOf("\n\n") + 2 : 0;
-      value = value.slice(0, start) + (await expandFrames(browser, value.slice(start), opts));
+      value = value.slice(0, start) + (await expandFrames(browser, value.slice(start), opts, deadline));
       if (value.length > max_chars) {
         const end = value.lastIndexOf("\n", max_chars);
         value =
@@ -77,23 +91,29 @@ export function readTools(ctx) {
 
     async find({ tabId, query: q }, call) {
       const browser = browserFor(call, tabId);
+      const deadline = Date.now() + READ_TIMEOUT;
       const results = [];
+      let incomplete = false;
       for (const bc of framesOf(browser)) {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) {
+          incomplete = true;
+          break;
+        }
         try {
-          const { value } = await query(browser, "find", { query: q }, 30000, bc);
+          const { value } = await query(browser, "find", { query: q }, remaining, bc);
           results.push(...value);
         } catch (e) {
-          if (e instanceof DialogOpen || bc === browser.browsingContext) throw e;
+          call?.check();
+          if (e instanceof DialogOpen || e instanceof Stopped || bc === browser.browsingContext) throw e;
+          incomplete = true;
         }
       }
-      if (!results.length) return text(`Nothing matches "${q}". Look at the page structure with read_page.`);
       results.sort((a, b) => b.score - a.score);
-      return text(
-        results
-          .slice(0, 20)
-          .map((r) => r.line)
-          .join("\n"),
-      );
+      const lines = results.slice(0, 20).map((r) => r.line);
+      if (incomplete) lines.push(INCOMPLETE);
+      if (!lines.length) return text(`Nothing matches "${q}". Look at the page structure with read_page.`);
+      return text(lines.join("\n"));
     },
 
     // why: Poll across document changes so a submitting form cannot end the wait prematurely.
@@ -117,12 +137,18 @@ export function readTools(ctx) {
           let complete = frames.length > 0;
           let found = false;
           for (const bc of frames) {
+            const remaining = start + limit - Date.now();
+            if (remaining <= 0) {
+              complete = false;
+              break;
+            }
             try {
-              if ((await query(browser, "check", { text: wanted, selector }, 5000, bc)).value) {
+              if ((await query(browser, "check", { text: wanted, selector }, Math.min(5000, remaining), bc)).value) {
                 found = true;
                 break;
               }
             } catch (e) {
+              call?.check();
               // why: Frames may change during navigation, so retry the next poll.
               if (e instanceof DialogOpen || e instanceof Stopped) throw e;
               complete = false;
@@ -140,12 +166,12 @@ export function readTools(ctx) {
           ok = !busy && now - quietSince >= 500;
         }
         const elapsed = Date.now() - start;
-        if (ok) return text(`Done (${(elapsed / 1000).toFixed(1)} s).`);
+        if (ok && elapsed <= limit) return text(`Done (${(elapsed / 1000).toFixed(1)} s).`);
         if (elapsed >= limit)
           throw new Error(
             `Not met within ${Math.min(timeout, 60)} s. For longer waits use the watch tool and monitor its events file.`,
           );
-        await operationSleep(250, call);
+        await operationSleep(Math.min(250, limit - elapsed), call);
       }
     },
 

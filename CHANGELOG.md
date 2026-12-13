@@ -38,6 +38,9 @@ change tool names, parameters or results.
 
 ### Fixed
 
+- Slow iframes share one 30-second query budget per `get_page_text`, `read_page` or `find` call.
+  Partial results flag unread frames. `wait_for` counts all frame checks and polling delays
+  against the requested timeout.
 - `wait_for` with `gone: true` retries when a frame check fails or no frame is available.
   A page changing during a check could previously let a batch continue too early.
 - A click or batch that times out while waiting for its turn on a tab no longer runs later.
