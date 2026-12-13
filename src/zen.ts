@@ -73,7 +73,10 @@ function request(
         ),
       ),
     );
-    socket.on("connect", () => socket.write(ascii(JSON.stringify({ tool, args, session: as, agent })) + "\n"));
+    socket.on("connect", () => {
+      const startBefore = timeout > 0 ? Date.now() + timeout : undefined;
+      socket.write(ascii(JSON.stringify({ tool, args, session: as, agent, startBefore })) + "\n");
+    });
     socket.on("data", (chunk) => {
       buffer += chunk.toString("latin1");
       if (buffer.includes("\n")) socket.end();

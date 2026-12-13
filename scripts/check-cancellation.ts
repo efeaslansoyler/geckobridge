@@ -48,12 +48,22 @@ try {
   const fixture =
     "data:text/html;charset=utf-8," +
     encodeURIComponent(`<!doctype html><meta charset="utf-8"><title>Zen cancellation test</title>
-    <h1>Disposable cancellation test</h1><label>Message <textarea id="message"></textarea></label><p id="result">untouched</p>`);
+    <h1>Disposable cancellation test</h1><label>Message <textarea id="message"></textarea></label><p id="result">untouched</p>
+    <button onclick="this.textContent='Clicked'">Click me</button>`);
   await command("navigate", { tabId, url: fixture });
   const tree = text(await command("read_page", { tabId }));
   const field = tree.match(/textbox "Message" \[([^\]]+)\]/)?.[1];
   assert(field, `Test field missing: ${tree}`);
   const page = (code: string) => pageEval(tabId!, code);
+
+  const button = tree.match(/button "Click me" \[([^\]]+)\]/)?.[1];
+  assert(button, `Test button missing: ${tree}`);
+  const hold = command("computer", { tabId, action: "wait", duration: 1.5 });
+  await sleep(150);
+  await assert.rejects(call("computer", { tabId, action: "left_click", ref: button }, 200, agent), /did not answer/);
+  await hold;
+  assert.match(text(await command("read_page", { tabId })), /button "Click me"/);
+  console.log("✓ A click that timed out in the tab queue never ran and the tab still answers");
 
   const batch = capture(
     command("browser_batch", {

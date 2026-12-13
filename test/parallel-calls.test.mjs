@@ -103,6 +103,22 @@ test("calls on different tabs run side by side; calls on one tab wait their turn
   assert.equal(h.context.calls.size, 0);
 });
 
+test("an expired batch skips all steps and releases every tab", async () => {
+  const h = harness();
+  await h.context.handle(
+    JSON.stringify({
+      session: "claude",
+      tool: "browser_batch",
+      startBefore: Date.now() - 1,
+      args: { actions: [1, 2].map((tabId) => ({ name: "work", input: { tabId } })) },
+    }),
+  );
+  assert.match(h.replies[0].error, /timed out in the tab queue/);
+  assert.deepEqual(h.started, []);
+  await tick();
+  for (const id of [1, 2]) assert.equal(h.context.locks.busy(`tab:${id}`), false);
+});
+
 test("a batch holds every tab it names until it ends", async () => {
   const h = harness();
   const batch = h.context.handle(

@@ -38,6 +38,9 @@ change tool names, parameters or results.
 
 ### Fixed
 
+- A click or batch that times out while waiting for its turn on a tab no longer runs later.
+  An action that already started can still finish after a timeout.
+
 - `read_page`, `find`, `get_page_text`, annotated screenshots and click results see inside web
   components (open and closed shadow roots), in the order in which the content shows; refs to what
   is inside work with every tool. Light content a component doesn't show stays out. `wait_for` and
