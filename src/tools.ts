@@ -287,7 +287,7 @@ tool(
     "Mouse, keyboard and screenshots in a browser tab, as real (trusted) input.",
     "Coordinates are pixels of your latest viewport screenshot of the tab (not a full-page one), or of the one named in screenshot; after two screenshots of different scales you must name it. Clicks, hover and scroll also take ref (from read_page or find): prefer ref for controls.",
     'Actions: screenshot, left_click, right_click, double_click, triple_click, hover, left_click_drag (start_coordinate → coordinate), scroll (scroll_direction, scroll_amount), scroll_to (ref), type (text), key (text, e.g. "Return", "ctrl+a", "Tab Tab Return"; repeat), wait (duration in seconds), key_down/key_up (hold one key across calls), mouse_move/mouse_down/mouse_up.',
-    'Click results name the element that was hit; "no click handler detected" means the click may have missed. A ref click on a covered, moved or disabled target fails before mouse-down and reports the blocker. Never bypass an obstruction with page JavaScript.',
+    'Click results confirm the hit only. Before retrying or reporting success, verify the expected change with wait_for or a fresh read. "no click handler detected" means the click may have missed. A ref click on a covered, moved or disabled target fails before mouse-down and reports the blocker. Never bypass an obstruction with page JavaScript.',
     'Held keys and buttons are released on Stop, errors, navigation or after 30 s. For clicks, text can name held modifiers such as "shift" or "ctrl+shift". Human-like input options do not guarantee passing bot detection.',
   ].join(" "),
   {

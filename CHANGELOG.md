@@ -20,6 +20,8 @@ change tool names, parameters or results.
 
 ### Changed
 
+- The `computer` tool description and browser skill guide agents to verify the expected page
+  change before retrying a click or reporting success.
 - A request on the island (a permission, a question, a hand-over or a page dialog) opens for a few
   seconds while you look at its tab, then shrinks to one line that leaves the page free. Hover
   opens it again. A hand-over keeps Cancel and Done on the line. The asking agent is no longer
