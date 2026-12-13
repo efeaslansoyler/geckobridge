@@ -263,7 +263,7 @@ export function pageQueries(ctx) {
 
   const isLoading = (bc) => !!bc.webProgress?.isLoadingDocument;
 
-  async function expandFrames(browser, value, opts, level = 0) {
+  async function expandFrames(browser, value, opts, deadline, level = 0) {
     const parts = [];
     let last = 0;
     for (const m of value.matchAll(/^( *)\{\{frame:(\d+)\}\}$/gm)) {
@@ -276,18 +276,24 @@ export function pageQueries(ctx) {
         parts.push(`${indent}(iframe not loaded)`);
         continue;
       }
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) {
+        parts.push(`${indent}(could not read: frame time budget exhausted)`);
+        continue;
+      }
       let inner;
       try {
         ({ value: inner } = await ctx.query(
           browser,
           "read_page",
           { ...opts, bare: true, loading: isLoading(bc) },
-          30000,
+          remaining,
           bc,
         ));
-        inner = await expandFrames(browser, inner, opts, level + 1);
+        inner = await expandFrames(browser, inner, opts, deadline, level + 1);
       } catch (e) {
-        if (e instanceof DialogOpen) throw e;
+        ctx.callOf(browser)?.check();
+        if (e instanceof DialogOpen || e instanceof ctx.Stopped) throw e;
         inner = `(could not read: ${e?.message ?? e})`;
       }
       const body = inner
