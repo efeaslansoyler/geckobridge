@@ -4,7 +4,7 @@ import { L } from "./i18n.ts";
 import { skillStatus } from "./skill.ts";
 import { claudeHookInstalled, claudeSettingsFile } from "./hooks.ts";
 import { openCodePluginFile, openCodePluginInstalled } from "./opencode.ts";
-import { findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
+import { childActorStatus, findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
 import { installationFor } from "./launch.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
 import { readConfig, readPermissions } from "./config.ts";
@@ -45,6 +45,19 @@ export async function doctor() {
       ok(
         `${b.name}: ${status === "legacy" ? L("loaded by a custom block", "elle eklenmiş blokla yükleniyor") : L("loader installed", "yükleyici kurulu")} (${b.dir})`,
       );
+    if (process.platform === "darwin") {
+      const staged = childActorStatus(b.dir);
+      if (staged === "missing")
+        fail(
+          `${b.name}: ${L("macOS content actor files missing in browser bundle", "tarayıcı paketinde macOS içerik aktör dosyaları eksik")}`,
+          `${PACKAGE} install`,
+        );
+      else if (staged === "outdated")
+        fail(
+          `${b.name}: ${L("macOS content actor files outdated in browser bundle", "tarayıcı paketindeki macOS içerik aktör dosyaları eski")}`,
+          `${PACKAGE} install`,
+        );
+    }
   }
   if (!loaded.length) {
     const flatpak = unsupportedInstalls();

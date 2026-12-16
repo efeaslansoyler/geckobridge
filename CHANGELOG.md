@@ -62,6 +62,11 @@ change tool names, parameters or results.
 
 ### Fixed
 
+- macOS content-actor timeouts under the default Seatbelt content sandbox (#102): `install` now
+  stages real copies of the content-process actor modules inside the browser bundle
+  (`<Contents/Resources>/zen-mcp-child/`), `main.js` maps `resource://zenmcp-child/` there on
+  macOS (keeping them synced on reload when writable), and `uninstall`/`doctor` manage and verify
+  them.
 - Slow iframes share one 30-second query budget per `get_page_text`, `read_page` or `find` call.
   Partial results flag unread frames. `wait_for` counts all frame checks and polling delays
   against the requested timeout.

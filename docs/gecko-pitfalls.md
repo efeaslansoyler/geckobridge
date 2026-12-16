@@ -22,7 +22,10 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   starts (`main.js` writes it to the default branch during autoconfig). On Windows (`WINNT`),
   entries must use native backslashes with a trailing backslash (`C:\...\`); forward slashes or
   omitting the pref causes the Windows content sandbox to silently block `JSWindowActor` child
-  modules.
+  modules. On macOS (`Darwin`), Seatbelt ignores `read_path_whitelist` completely and only allows
+  content processes to read inside the app bundle (`appPath`), so `install` stages real copies
+  (not symlinks) of the child actor modules under `<GreD>/zen-mcp-child/` (`Contents/Resources`)
+  and `main.js` maps `resource://zenmcp-child/` there.
 - Tool group factories (`readTools(ctx)` …) destructure `ctx` when they are created, so
   `main.js` builds them last; other modules read `ctx` at call time.
 - A `.sys.mjs` module has its own global: `globalThis` there is not `main.js`'s autoconfig

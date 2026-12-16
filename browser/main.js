@@ -132,14 +132,62 @@ function logError(where, e) {
       } catch {}
     }
 
-    Services.io
-      .getProtocolHandler("resource")
-      .QueryInterface(Ci.nsIResProtocolHandler)
-      .setSubstitution("zenmcp", Services.io.newURI(dirURI));
+    const resProtocol = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
+    resProtocol.setSubstitution("zenmcp", Services.io.newURI(dirURI));
 
-    // why: The sandbox preference must be set before the first content process starts.
-    // why: Windows content sandbox requires native backslashes with a trailing backslash.
-    {
+    // why: macOS Seatbelt ignores read_path_whitelist and only allows content processes to read inside the app bundle.
+    const MACOS_CHILD_FILES = [
+      "actors/ZenMcpChild.sys.mjs",
+      "actors/PageReader.sys.mjs",
+      "actors/ElementInfo.sys.mjs",
+      "actors/Overlays.sys.mjs",
+      "actors/Picker.sys.mjs",
+      "actors/Recorder.sys.mjs",
+      "actors/WebVitals.sys.mjs",
+      "actors/InputDriver.sys.mjs",
+      "Agent.sys.mjs",
+      "InputMotion.sys.mjs",
+      "Cancellation.sys.mjs",
+      "ReactInspect.sys.mjs",
+      "vendor/axe.min.js",
+    ];
+    let childURI = Services.io.newURI(dirURI);
+    if (Services.appinfo.OS === "Darwin") {
+      try {
+        const childDir = Services.dirsvc.get("GreD", Ci.nsIFile).clone();
+        childDir.append(`${zenMcpApp}-child`);
+        // why: Keep staged child modules in sync on reload when the app bundle is writable (e.g. dev or user-owned Zen.app).
+        try {
+          for (const rel of MACOS_CHILD_FILES) {
+            const src = localFile(zenMcpJoin(dir, ...rel.split("/")));
+            if (!src.exists()) continue;
+            const dest = childDir.clone();
+            for (const part of rel.split("/")) dest.append(part);
+            if (!dest.exists() || dest.lastModifiedTime < src.lastModifiedTime || dest.fileSize !== src.fileSize) {
+              if (!dest.parent.exists()) dest.parent.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
+              if (dest.exists()) dest.remove(false);
+              src.copyTo(dest.parent, dest.leafName);
+            }
+          }
+        } catch {}
+        const entry = childDir.clone();
+        entry.append("actors");
+        entry.append("ZenMcpChild.sys.mjs");
+        if (entry.exists()) {
+          childDir.normalize();
+          childURI = Services.io.newFileURI(childDir);
+        } else {
+          logError(
+            "macos sandbox",
+            `Child actor modules are missing from ${childDir.path}; run \`zen-browser-mcp install\` to stage them inside the browser bundle.`,
+          );
+        }
+      } catch (e) {
+        logError("macos sandbox", e);
+      }
+    } else {
+      // why: The sandbox preference must be set before the first content process starts.
+      // why: Windows content sandbox requires native backslashes with a trailing backslash.
       const pref = "security.sandbox.content.read_path_whitelist";
       const sep = isWin ? "\\" : "/";
       const entry = (isWin ? dir.replace(/\//g, "\\") : dir).replace(/[\\/]?$/, sep);
@@ -148,6 +196,7 @@ function logError(where, e) {
         Services.prefs.getDefaultBranch("").setStringPref(pref, [...entries, entry].join(","));
       }
     }
+    resProtocol.setSubstitution("zenmcp-child", childURI);
 
     const load = (name) => ChromeUtils.importESModule(`resource://zenmcp/${name}.sys.mjs?v=${version}`);
     globalThis.zenMcpBrowserStart ||= Date.now();
@@ -1039,7 +1088,7 @@ function logError(where, e) {
       ChromeUtils.registerWindowActor("ZenMcp", {
         parent: { esModuleURI: `resource://zenmcp/actors/ZenMcpParent.sys.mjs?v=${version}` },
         child: {
-          esModuleURI: `resource://zenmcp/actors/ZenMcpChild.sys.mjs?v=${version}`,
+          esModuleURI: `resource://zenmcp-child/actors/ZenMcpChild.sys.mjs?v=${version}`,
           events: {
             contextmenu: { capture: true, mozSystemGroup: true },
             DOMContentLoaded: { capture: true, mozSystemGroup: true },
