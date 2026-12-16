@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      actions: read
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -36,6 +37,7 @@ jobs:
       - name: Select the package version and npm tag
         id: package
         env:
+          GH_TOKEN: ${{ github.token }}
           BEFORE: ${{ github.event.before }}
         run: |
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
@@ -47,7 +49,10 @@ jobs:
               if [[ "$decision" == skip ]]; then exit 0; fi
             fi
             version=$(node -p 'const [major, minor] = require("./package.json").version.split("."); major + "." + (+minor + 1) + ".0"')
-            npm version "$version-nightly.$GITHUB_RUN_NUMBER" --no-git-tag-version
+            # Reuse the original UTC date when a run is retried on another day.
+            created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+            day=$(date -u -d "$created" +%Y%m%d)
+            npm version "$version-nightly.$day.$GITHUB_RUN_NUMBER" --no-git-tag-version
             echo "tag=nightly" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish unless this version is already on npm

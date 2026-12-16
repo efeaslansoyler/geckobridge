@@ -77,8 +77,9 @@ build inputs qualify. Docs, site, tests, CI and a stable version bump alone do n
 To seed the channel, manually run **Publish** on main after approval. Manual runs on other
 refs are skipped. A manual run on main still requires green CI and bypasses the change filter.
 
-The runner sets the next minor prerelease version (for example `0.5.0-nightly.42` after
-`0.4.0`) with the Publish workflow run number and publishes with `--tag nightly`. It creates
+The runner sets the next minor prerelease version (for example `0.5.0-nightly.20261217.42` after
+`0.4.0`) with the Publish run’s UTC creation date and run number, then publishes with
+`--tag nightly`. It creates
 no commit, Git tag or GitHub release. Main runs queue separately from stable tags. Rerunning
 a successful publish skips the existing version. See [Nightly](installation.md#nightly) for
 manual updates and switching back.
