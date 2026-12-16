@@ -42,6 +42,43 @@ failure followed by a pass in a fresh profile. **N/A** means a Zen-specific chec
 | Record, review, save and retrieve a recipe | `check-recordings.ts` | Pass | Pass | Pass | Pass | Pass | Pass |
 | Zen workspace placement and interaction | `check-workspace.ts` | Pass | N/A | N/A | N/A | N/A | N/A |
 
+## Windows live verification (Zen 1.26b)
+
+Tested December 16, 2026 on Windows x86-64 with Zen 1.26b in an isolated headless sandbox
+(`node scripts/sandbox.ts up`). Every matrix check except the live clipboard check ran
+unattended against the sandboxed Zen instance:
+
+| Feature | Check | Zen 1.26b (Windows) |
+| --- | --- | --- |
+| Install loader and start bridge | `install / startup` | Pass |
+| Navigate, read, form fill, clicks, and screenshots | `check-compat.ts` | Pass |
+| Deploy diff and full-page screenshots | `check-screenshots.ts` | Pass |
+| Network filters and redacted HAR | `check-network-diagnostics.ts` | Pass |
+| Immediate and delayed tab-open notices | `check-opened-tabs.ts` | Pass |
+| Local Web Vitals | `check-web-vitals.ts` | Pass |
+| Text and accessibility tree diffs | `check-read-diff.ts` | Pass |
+| Click hit testing and frame coordinates | `check-hit-test.ts` | Pass |
+| Permission modes and site rules | `check-permissions.ts` | Pass |
+| Stop and cancellation | `check-cancellation.ts` | Pass |
+| Session sharing and tab access | `check-tab-access.ts` | Pass |
+| Download tracking and cancellation | `check-downloads.ts` | Pass |
+| Page watches | `check-watch.ts` | Pass |
+| React trees and axe audit | `check-inspection.ts` | Pass |
+| Multi-element picker | `check-multi-pick.ts` | Pass |
+| Held input, annotated screenshots, and device emulation | `check-input.ts` | Pass |
+| Temporary extension toolbar panels | `check-extensions.ts` | Pass |
+| Record, review, save and retrieve a recipe | `check-recordings.ts` | Pass |
+| Zen workspace placement and interaction | `check-workspace.ts` | Pass |
+| Additional behavioral checks (`takeover`, `island`, `dialogs`, `scrollers`, `shadow`, `scaled-iframes`, `tall-iframes`, `title-change`, `delivery-ack`, `boxless`, `click-outcomes`, `clickables`, `loading-reads`, `names`, `read-depth`, `skipped-text`, `stale-refs`) | 17 scripts | Pass |
+
+Notes for Windows:
+
+- `check-clipboard.ts` inspects Windows clipboard formats via PowerShell `.NET` before backing up
+  and modifying the clipboard; it refuses to run if the clipboard currently holds a non-text format
+  such as an image screenshot.
+- Interactive UI features (Island, Pop-out Agent PiP, Mini Timeline, continuous Element Picker
+  with region drag and tree navigation) were also verified in a visible Zen 1.26b window on Windows.
+
 ## Observed limits
 
 - The Firefox Spotlight startup dialog blocks native tab selection. Stable and ESR both
@@ -75,6 +112,7 @@ listed scripts sequentially with the same XDG environment and `ZEN_MCP_SOCKET`. 
 check uses `xclip` on X11 and `wl-clipboard` on Wayland. Close the disposable browser after the
 checks. The [contributor guide](../CONTRIBUTING.md#live-checks) describes the fixture coverage.
 
-This matrix covers these Linux packages and check paths. macOS, Windows, mobile, Flatpak and
-Snap were outside the test. Unit tests cover additional bridge and recipe behavior.
-Real conversation delivery through `check-pick-delivery.ts` was excluded.
+This matrix covers the Linux packages listed above plus the Windows Zen 1.26b verification
+section. macOS, mobile, Flatpak and Snap were outside the automated matrix. Unit tests cover
+additional bridge and recipe behavior. Real conversation delivery through `check-pick-delivery.ts`
+was excluded.

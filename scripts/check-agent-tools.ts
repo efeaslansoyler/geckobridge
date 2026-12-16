@@ -1,6 +1,6 @@
 // why: Use a disposable installation and runtime for a check that starts its own browser.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
 import http from "node:http";
@@ -10,12 +10,20 @@ import { agentProfile, alive, prepareProfile } from "../src/profiles.ts";
 import { call } from "../src/zen.ts";
 import { approveWhile, pageEval } from "./support/fixture.ts";
 
+const IS_WIN = process.platform === "win32";
 const runtime = process.env.XDG_RUNTIME_DIR;
-assert(runtime && (fs.statSync(runtime).mode & 0o777) === 0o700, "Use a private disposable XDG_RUNTIME_DIR.");
+assert(
+  runtime && (IS_WIN || (fs.statSync(runtime).mode & 0o777) === 0o700),
+  "Use a private disposable XDG_RUNTIME_DIR.",
+);
+const prefix = runtime + path.sep;
 for (const key of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"])
-  assert(process.env[key]?.startsWith(runtime + "/"), `${key} must be inside the disposable XDG_RUNTIME_DIR.`);
+  assert(
+    process.env[key] === runtime || process.env[key]?.startsWith(prefix),
+    `${key} must be inside the disposable XDG_RUNTIME_DIR.`,
+  );
 const binary = fs.realpathSync(process.argv[2] ?? "");
-assert(binary.startsWith(runtime + "/"), "Copy Zen into the disposable runtime directory.");
+assert(binary.startsWith(prefix), "Copy Zen into the disposable runtime directory.");
 const workspace = fs.mkdtempSync(path.join(runtime, "tools-"));
 const profile = agentProfile(path.dirname(binary));
 assert(!fs.existsSync(profile), "Use a fresh disposable agent profile.");
@@ -232,6 +240,11 @@ try {
   for (const child of children) {
     if (!child.pid || !alive(child.pid)) continue;
     const exited = once(child, "exit");
+    if (IS_WIN) {
+      spawnSync("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+      await exited.catch(() => {});
+      continue;
+    }
     process.kill(-child.pid, "SIGTERM");
     const escalation = setTimeout(() => {
       if (child.pid && alive(child.pid)) process.kill(-child.pid, "SIGKILL");

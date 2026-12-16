@@ -6,7 +6,7 @@ import net from "node:net";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
-import { LOG_FILE, RUNTIME_DIR } from "../src/paths.ts";
+import { LOG_FILE, RUNTIME_DIR, parseEndpoint } from "../src/paths.ts";
 import { call, subscribe } from "../src/zen.ts";
 import { assertBridgeRunsCheckout } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
@@ -45,7 +45,11 @@ const text = async (tool: string, args: object) => {
 const chrome = (code: string) => text("chrome_eval", { code });
 const log = () => (existsSync(LOG_FILE) ? readFileSync(LOG_FILE, "utf8") : "");
 const receiver = subscribe(() => "unavailable", options(current));
-const socket = net.createConnection(socketPath);
+const endpoint = parseEndpoint(socketPath);
+const socket =
+  endpoint.kind === "tcp"
+    ? net.createConnection({ host: endpoint.host, port: endpoint.port })
+    : net.createConnection(endpoint.path);
 const lines = createInterface({ input: socket });
 try {
   lines.on("line", (line) => {
@@ -55,7 +59,13 @@ try {
     socket.write(JSON.stringify({ event: "delivery", id, ...receipt }) + "\n");
   });
   await once(socket, "connect");
-  socket.write(JSON.stringify({ tool: "subscribe", args: options(raw) }) + "\n");
+  socket.write(
+    JSON.stringify({
+      ...(endpoint.kind === "tcp" ? { token: endpoint.token } : {}),
+      tool: "subscribe",
+      args: options(raw),
+    }) + "\n",
+  );
 
   const connected = `h.subscribers.has(${JSON.stringify(current)}) && h.subscribers.has(${JSON.stringify(raw)})`;
   for (let i = 0; i < 50 && (await chrome(connected)) !== "true"; i++) await sleep(50);

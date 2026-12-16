@@ -11,12 +11,51 @@ async function availablePort() {
   return port;
 }
 
+const IS_WIN = process.platform === "win32";
+
 function listenersOn(port: number) {
+  if (IS_WIN) {
+    const out = execFileSync("netstat.exe", ["-ano", "-p", "TCP"], { encoding: "utf8", windowsHide: true });
+    return out
+      .split(/\r?\n/)
+      .filter((line) => new RegExp(`:${port}\\s+.*LISTENING\\s+(\\d+)\\s*$`, "i").test(line))
+      .join("\n");
+  }
   return execFileSync("ss", ["-ltnpH", "sport", "=", `:${port}`], { encoding: "utf8" }).trim();
 }
 
 function groupMembers(group: number | undefined) {
   if (!group) return new Set<number>();
+  if (IS_WIN) {
+    const out = spawnSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-Command",
+        'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId) $($_.ParentProcessId)" }',
+      ],
+      { encoding: "utf8", windowsHide: true },
+    );
+    if (out.status !== 0) return new Set<number>();
+    const children = new Map<number, number[]>();
+    const alivePids = new Set<number>();
+    for (const line of out.stdout.trim().split(/\r?\n/)) {
+      const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+      if (!pid) continue;
+      alivePids.add(pid);
+      if (!children.has(ppid)) children.set(ppid, []);
+      children.get(ppid)!.push(pid);
+    }
+    const members = new Set<number>();
+    const queue = alivePids.has(group) ? [group] : [];
+    while (queue.length) {
+      const cur = queue.shift()!;
+      if (members.has(cur)) continue;
+      members.add(cur);
+      for (const child of children.get(cur) ?? []) queue.push(child);
+    }
+    return members;
+  }
   const result = spawnSync("ps", ["-s", String(group), "-o", "pid=,pgid=,stat="], { encoding: "utf8" });
   if (result.error) throw result.error;
   if (result.status === 1 && !result.stderr) return new Set<number>();
@@ -34,13 +73,19 @@ function ownedListener(port: number, group: number | undefined) {
   if (!listeners) return false;
   const members = groupMembers(group);
   return listeners.split("\n").every((line) => {
-    const pids = [...line.matchAll(/pid=(\d+)/g)];
+    const pids = IS_WIN ? [...line.matchAll(/LISTENING\s+(\d+)\s*$/gi)] : [...line.matchAll(/pid=(\d+)/g)];
     return pids.length > 0 && pids.every((match) => members.has(Number(match[1])));
   });
 }
 
 async function stopGroup(group: number | undefined) {
   if (!group) return;
+  if (IS_WIN) {
+    spawnSync("taskkill.exe", ["/PID", String(group), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    const deadline = Date.now() + 2000;
+    while (groupMembers(group).size && Date.now() < deadline) await sleep(50);
+    return;
+  }
   for (const signal of ["SIGTERM", "SIGKILL"] as const) {
     if (!groupMembers(group).size) return;
     try {
@@ -88,11 +133,10 @@ export async function withSourceStackServer(
   const url = `http://127.0.0.1:${port}/`;
   const label = `${id} (port ${port})`;
   // why: A private process group owns the foreground dev server and its descendants.
-  const server = spawn("sh", ["-c", dev.replace("PORT", String(port))], {
-    cwd: dir,
-    detached: true,
-    stdio: "ignore",
-  });
+  const cmd = dev.replace("PORT", String(port));
+  const server = IS_WIN
+    ? spawn("cmd.exe", ["/d", "/s", "/c", cmd], { cwd: dir, windowsHide: true, stdio: "ignore" })
+    : spawn("sh", ["-c", cmd], { cwd: dir, detached: true, stdio: "ignore" });
   server.unref();
 
   let failure: { error: unknown } | undefined;
