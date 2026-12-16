@@ -1,3 +1,36 @@
+function shortUrl(url) {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname === "/" ? "" : parsed.pathname;
+    const text = `${parsed.host}${path}`;
+    return text.length > 42 ? `${text.slice(0, 41)}…` : text;
+  } catch {
+    const text = String(url ?? "");
+    return text.length > 42 ? `${text.slice(0, 41)}…` : text;
+  }
+}
+
+function stepDetail(tool, args) {
+  if (!args) return "";
+  if (tool === "navigate") {
+    if (["back", "forward", "reload"].includes(args.url)) return args.url;
+    return args.url ? shortUrl(args.url) : "";
+  }
+  if (tool === "find" && args.query) return `“${String(args.query).slice(0, 32)}”`;
+  if (tool === "read_page")
+    return args.filter === "interactive" ? "interactive" : args.selector ? String(args.selector).slice(0, 32) : "";
+  if (tool === "wait_for")
+    return args.text ? `“${String(args.text).slice(0, 28)}”` : args.selector ? String(args.selector).slice(0, 32) : "";
+  if (tool === "highlight") return args.clear ? "clear" : args.selector ? String(args.selector).slice(0, 32) : "";
+  if (tool === "computer") {
+    if (args.action === "scroll") return args.scroll_direction || "down";
+    if (args.action === "key" && args.text) return String(args.text).slice(0, 24);
+    if (args.action === "wait" && args.duration != null) return `${args.duration}s`;
+    if (args.ref) return args.ref;
+  }
+  return "";
+}
+
 export function toolRunner(ctx) {
   async function runTool(call, tool, args, { approvals, steps = [{ tool, args }] } = {}) {
     const { access, state } = ctx;
@@ -21,6 +54,9 @@ export function toolRunner(ctx) {
         : null;
     const entry = { t: new Date().toISOString(), tool };
     if (args.action && ["computer", "clipboard"].includes(tool)) entry.action = args.action;
+    const startedAt = Date.now();
+    let timelineStep = null;
+    let outcome = null;
     if (browser) {
       call.tabs.add(args.tabId);
       ctx.paintTab(ctx.findTab(args.tabId), call.agent);
@@ -31,6 +67,16 @@ export function toolRunner(ctx) {
       // why: Store history display names before a session disappears.
       entry.who = ctx.sessions.get(call.session)?.name;
       entry.doing = ctx.describeAction(tool, args, browser, false);
+      if (tool !== "browser_batch") {
+        timelineStep =
+          ctx.island?.recordStepStart?.(browser, {
+            session: call.session,
+            agent: call.agent,
+            tool,
+            label: entry.doing || tool,
+            detail: stepDetail(tool, args),
+          }) ?? null;
+      }
       ctx.island?.working(browser, `${ctx.describeAction(tool, args, browser)} · ${call.session.slice(-6)}`, {
         session: call.session,
         agent: call.agent,
@@ -62,7 +108,10 @@ export function toolRunner(ctx) {
       }
       if (browser && !["browser_batch", "clipboard"].includes(tool) && !cleanup) {
         const what = await ctx.describeWrite(tool, args, browser, { values: false });
-        if (what) entry.what = what;
+        if (what) {
+          entry.what = what;
+          ctx.island?.updateStep?.(timelineStep, { detail: what });
+        }
         const sameContext = (grant) => ctx.samePermissionContext(grant.context, ctx.permissionContext(browser));
         // why: An answer covers the step only while it would raise the same rule; focus moved by earlier steps can make submit or secret_field apply.
         const approved = async (grant) =>
@@ -106,6 +155,7 @@ export function toolRunner(ctx) {
       }
       ran = true;
       const result = await ctx.tools[tool](args, call);
+      outcome = result;
       if (browser && (tool === "navigate" || PAGE_READS.has(ctx.policy.operationOf(tool, args))))
         call.fresh.add(args.tabId);
       if (browser && !cleanup) ctx.assertSiteAccess(browser);
@@ -129,6 +179,15 @@ export function toolRunner(ctx) {
       throw e;
     } finally {
       releaseWake?.();
+      if (timelineStep) {
+        const status = entry.error ? (call.cancelled ? "cancelled" : "error") : outcome?.isError ? "error" : "ok";
+        ctx.island?.recordStepEnd?.(timelineStep, {
+          status,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          detail: entry.to ? shortUrl(entry.to) : entry.what || undefined,
+          error: entry.error || "",
+        });
+      }
       if (tool !== "browser_batch") ctx.logActivity(entry);
       if (browser && ran && !cleanup) noteActivity(call, tool, args);
     }

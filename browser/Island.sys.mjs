@@ -17,6 +17,7 @@ const SWITCH_EVERY = 1500;
 const RECENT = 1200;
 const UNPIN_AFTER = 5000;
 const MAX_ICONS = 5;
+const MAX_TIMELINE_STEPS = 6;
 const HOLD_REFRESH = 30_000;
 const OPEN_FOR = 4000;
 const HOVER_IN = 150;
@@ -256,7 +257,7 @@ const CSS = `
     }
     &[taken] .workers .mode, &[taken]:not([state="working"]) .workers .stop { display: none; }
     &[taken] .workers :is(.host, .favicon) { display: none; }
-    &[taken] .preview { display: none !important; }
+    &[taken] .preview, &[taken] .timeline { display: none !important; }
     & .back-note {
       display: grid;
       grid-template-rows: 0fr;
@@ -513,6 +514,120 @@ const CSS = `
     }
     /* while a question is shown, the preview must not cover the page next to the buttons */
     &[previewing][state="working"] .preview { display: block; }
+    &[timeline-open] .preview canvas { max-height: 185px; }
+
+    /* live mini timeline: recent tool steps for the shown agent tab */
+    & .timeline {
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      width: ${PREVIEW_WIDTH}px;
+      max-width: calc(100% - 12px);
+      box-sizing: border-box;
+      margin: 0 6px 8px;
+      padding: 4px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 11px;
+    }
+    &[previewing][state="working"] .timeline[has-steps] { display: flex; }
+    & .tl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      & button.tl-toggle {
+        flex: 1;
+        min-width: 0;
+        height: 20px;
+        padding: 0 2px;
+        background: none;
+        text-align: left;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        opacity: 0.72;
+        &:hover { opacity: 1; background: none; }
+      }
+      & button.tl-history {
+        height: 18px;
+        padding: 0 7px;
+        font-size: 10.5px;
+        font-weight: 500;
+        background: none;
+        opacity: 0.68;
+        &:hover { opacity: 1; background: rgba(255, 255, 255, 0.1); }
+        &[hidden] { display: none; }
+      }
+    }
+    & .timeline[open] .tl-head {
+      padding-bottom: 3px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    & .tl-list {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 132px;
+      overflow-y: auto;
+    }
+    & .timeline[open] .tl-list { display: flex; }
+    & .tl-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 19px;
+      padding: 1px 2px;
+      border-radius: 5px;
+      &[status="running"] { background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.14); }
+      &[status="error"] { background: rgba(248, 113, 113, 0.12); }
+    }
+    & .tl-dot {
+      flex: none;
+      width: 13px;
+      text-align: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      &[status="running"] {
+        color: var(--zen-agent-accent, #d97757);
+        animation: zen-mcp-rec 1.1s ease-in-out infinite;
+      }
+      &[status="ok"] { color: #34d399; }
+      &[status="error"] { color: #f87171; }
+      &[status="cancelled"] { color: #fbbf24; }
+    }
+    & .tl-label {
+      flex: none;
+      max-width: 44%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      color: rgba(243, 243, 243, 0.92);
+    }
+    & .tl-detail {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      opacity: 0.65;
+      &[error] { color: #fca5a5; opacity: 0.92; }
+    }
+    & .tl-dur {
+      flex: none;
+      margin-left: auto;
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      opacity: 0.52;
+      white-space: nowrap;
+    }
 
     & .pick-bar {
       display: flex;
@@ -600,6 +715,8 @@ export class Island {
   #workers = new Map();
   #lastOn = new WeakMap();
   #drafts = new WeakMap();
+  #steps = new WeakMap();
+  #nextStep = 1;
   #shownWorker = null;
   #switchedAt = 0;
   // why: Manual row selection must stay in place while the user examines it.
@@ -726,6 +843,16 @@ export class Island {
     const popout = node("button", "popout", L("⧉ Pop out", "⧉ Ayır"));
     popout.title = L("Watch this tab in a floating pop-out view", "Bu sekmeyi yüzen pop-out pencerede izle");
     preview.append(canvas, popout);
+    const timeline = node("div", "timeline");
+    const tlHead = node("div", "tl-head");
+    const tlToggle = node("button", "tl-toggle", L("▸ Recent steps", "▸ Son adımlar"));
+    tlToggle.title = L("Show or hide recent steps", "Son adımları göster veya gizle");
+    const tlHistory = node("button", "tl-history", L("History ↗", "Geçmiş ↗"));
+    tlHistory.title = L("Open full agent history", "Tüm ajan geçmişini aç");
+    tlHistory.hidden = !this.#actions.openHistory;
+    tlHead.append(tlToggle, tlHistory);
+    const tlList = node("div", "tl-list");
+    timeline.append(tlHead, tlList);
     const compose = node("div", "compose");
     const note = node("textarea");
     note.placeholder = L("What should the agent do?", "Ne yapılsın?");
@@ -748,7 +875,7 @@ export class Island {
     pickBar.hidden = true;
     compose.append(note, elementNotes, pickBar, composeFooter);
     const reviewHost = node("div", "review-host");
-    el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview);
+    el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview, timeline);
     doc.documentElement.append(el);
 
     const submit = () => {
@@ -809,6 +936,18 @@ export class Island {
         this.#stopPreview(win);
         this.#actions.popOut?.(targetBrowser);
       }
+    });
+    tlToggle.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const parts = this.#windows.get(win);
+      if (!parts) return;
+      parts.tlOpen = !parts.tlOpen;
+      this.#render();
+    });
+    tlHistory.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.#stopPreview(win);
+      this.#actions.openHistory?.(win);
     });
     const setOpen = (reason, on) => {
       const parts = this.#windows.get(win);
@@ -970,6 +1109,11 @@ export class Island {
       target,
       send,
       canvas,
+      timeline,
+      tlToggle,
+      tlHistory,
+      tlList,
+      tlOpen: false,
       cardPager,
       cardPrev,
       cardCount,
@@ -1348,6 +1492,7 @@ export class Island {
   release(browser) {
     this.#lastOn.delete(browser);
     this.#drafts.delete(browser);
+    this.#steps.delete(browser);
     for (const [session, worker] of this.#workers) {
       if (worker.browser.deref() !== browser) continue;
       this.#clearTimeout(worker.ending);
@@ -1630,6 +1775,48 @@ export class Island {
     this.#look = { waiting, since: Date.now(), timer };
   }
 
+  recordStepStart(browser, { session = "", agent = this.#agent, tool = "", label = "", detail = "" } = {}) {
+    if (!browser) return null;
+    const step = {
+      id: this.#nextStep++,
+      session,
+      agent: agentTheme(agent),
+      tool,
+      label: label || tool,
+      detail: String(detail ?? ""),
+      status: "running",
+      startedAt: Date.now(),
+      durationMs: null,
+      error: "",
+    };
+    const list = this.#steps.get(browser) ?? [];
+    list.push(step);
+    if (list.length > MAX_TIMELINE_STEPS) list.splice(0, list.length - MAX_TIMELINE_STEPS);
+    this.#steps.set(browser, list);
+    this.#render();
+    return step;
+  }
+
+  updateStep(step, patch = {}) {
+    if (!step) return;
+    if (patch.label !== undefined) step.label = String(patch.label);
+    if (patch.detail !== undefined) step.detail = String(patch.detail);
+    this.#render();
+  }
+
+  recordStepEnd(step, { status = "ok", durationMs = null, detail, error = "" } = {}) {
+    if (!step) return;
+    step.status = status;
+    step.durationMs = durationMs ?? Math.max(0, Date.now() - step.startedAt);
+    if (detail !== undefined) step.detail = String(detail);
+    if (error) step.error = String(error);
+    this.#render();
+  }
+
+  stepsOf(browser) {
+    return browser ? [...(this.#steps.get(browser) ?? [])] : [];
+  }
+
   activityOf(browser) {
     if (!browser) return null;
     const active = [...this.#workers.values()].filter((w) => w.browser.deref() === browser);
@@ -1804,6 +1991,7 @@ export class Island {
       const winRows = winWorker === taken ? [taken, ...workers.filter((w) => w.session !== taken.session)] : workers;
       this.#renderWorkers(win, parts, winWorker, winWorker === rowWorker ? workerHolds : null, winRows, now);
       this.#renderTake(win, parts, winWorker, winState);
+      this.#renderTimeline(win, parts, winWorker, winState);
       if (visible) this.#place(win);
       el.hidden = !visible;
     }
@@ -1886,6 +2074,60 @@ export class Island {
       backField.value = this.#drafts.get(browser) ?? "";
     }
     if (takeover.taken && this.#drafts.get(browser)?.trim()) parts.wText.textContent = `✎ ${parts.wText.textContent}`;
+  }
+
+  #renderTimeline(win, parts, worker, state) {
+    const { el, timeline, tlToggle, tlHistory, tlList } = parts;
+    const browser = state === "working" ? worker?.browser?.deref() : null;
+    const steps = browser ? (this.#steps.get(browser) ?? []) : [];
+    const hasSteps = steps.length > 0;
+    const open = hasSteps && parts.tlOpen;
+    timeline.toggleAttribute("has-steps", hasSteps);
+    timeline.toggleAttribute("open", open);
+    el.toggleAttribute("timeline-open", open);
+    tlHistory.hidden = !this.#actions.openHistory;
+    if (!hasSteps) {
+      tlList.replaceChildren();
+      return;
+    }
+    const arrow = open ? "▾" : "▸";
+    tlToggle.textContent = L(`${arrow} Recent steps (${steps.length})`, `${arrow} Son adımlar (${steps.length})`);
+    if (!open) {
+      tlList.replaceChildren();
+      return;
+    }
+    const formatDuration = (step) => {
+      if (step.status === "running") return "…";
+      if (step.durationMs == null) return "";
+      if (step.durationMs < 1000) return `${Math.round(step.durationMs)}ms`;
+      if (step.durationMs < 10_000) return `${(step.durationMs / 1000).toFixed(1)}s`;
+      return `${Math.round(step.durationMs / 1000)}s`;
+    };
+    const glyphFor = { running: "●", ok: "✓", error: "✕", cancelled: "⊘" };
+    const rows = [...steps].reverse().map((step) => {
+      const row = win.document.createElementNS(XHTML, "div");
+      row.className = "tl-row";
+      row.setAttribute("status", step.status);
+      const dot = win.document.createElementNS(XHTML, "span");
+      dot.className = "tl-dot";
+      dot.setAttribute("status", step.status);
+      dot.textContent = glyphFor[step.status] ?? "•";
+      const label = win.document.createElementNS(XHTML, "span");
+      label.className = "tl-label";
+      label.textContent = step.label || step.tool;
+      const detail = win.document.createElementNS(XHTML, "span");
+      detail.className = "tl-detail";
+      const detailText = step.status === "error" && step.error ? step.error : step.detail;
+      detail.textContent = detailText;
+      detail.toggleAttribute("error", step.status === "error" && !!step.error);
+      if (detailText) detail.title = detailText;
+      const dur = win.document.createElementNS(XHTML, "span");
+      dur.className = "tl-dur";
+      dur.textContent = formatDuration(step);
+      row.append(dot, label, detail, dur);
+      return row;
+    });
+    tlList.replaceChildren(...rows);
   }
 
   #renderMode(mode) {

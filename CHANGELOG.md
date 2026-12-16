@@ -9,6 +9,10 @@ change tool names, parameters or results.
 
 ### Added
 
+- **Island live mini timeline**: hovering over the island while an agent is working or waiting on
+  a tab now includes a collapsible **Recent steps** toggle (collapsed by default) under the
+  preview; click it to view a live feed of the last 6 steps (status indicator, action, target/URL
+  or error detail, and duration) or click **History ↗** to open the full agent activity log.
 - **Live continuous element picker, full DOM tree navigation, and region picks**: picking stays
   active on the page until you press **Send** or **Cancel**, with each of up to 8 selected items
   getting its own distinct highlight color synced between page badges and the island. The island
