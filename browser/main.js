@@ -963,6 +963,7 @@ function logError(where, e) {
           takeOver: (browser) => ctx.takeOver(browser),
           giveBack: (browser, note) => ctx.giveBack(browser, note),
           popOut: (browser) => ctx.pip?.open(browser),
+          openHistory: (win) => ctx.openHistory(win).catch((e) => logError("history", e)),
           onRender: () => ctx.pip?.refresh(),
         },
         { setTimeout, clearTimeout },
