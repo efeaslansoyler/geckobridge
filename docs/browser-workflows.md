@@ -88,14 +88,18 @@ tabs in a separate workspace. The equivalent CLI is
 ## Send an element or a recipe
 
 Choose **Show to agent…** from the page menu or start the picker with
-Ctrl+Shift+F. Click to send one element, or Ctrl-click (Cmd-click on macOS;
-Shift-click also works) up to eight elements and press Enter. A bar at the
-bottom of the page lists every picker key and how many elements are selected.
-Add a note and choose a destination. A multi-element pick also has an optional
-note per numbered element; the agent reads each one at the top of that
-element's context (Codex reads them with the general note). The pick can include
-the page URL, selector, visible crop, styles and component context. A pick
-does not grant live access to its source tab.
+Ctrl+Shift+F. Picking stays live on the page until you press **Send** or **Cancel**: keep
+clicking elements to add or remove them (up to eight items, each highlighted in its own
+distinct color matched on the island's numbered badges), use **↑ / ↓ / ← / →** (or the
+island's tree controls) to walk parent, child and sibling elements with a live breadcrumb,
+or **drag a rectangle** (or press **R**) to pick a screen region. While you pick, the island
+stays folded to a single compact pill; press **Enter** or click **Note / Send ▾** to unfold
+the note drawer (and **▴** to fold it back without losing drafted text). A bar at the bottom
+of the page lists the picker keys, count, current DOM breadcrumb and any limit notice.
+Add a general note, toggle **✎** on any item in the scrollable list for an optional per-item
+note, and choose a destination. Each pick includes the page URL, cropped screenshot,
+selectors, styles and component context (for region picks, the cropped region and key
+elements inside it). A pick does not grant live access to its source tab.
 
 On a development page of a React 19 app (for example Vite, or the Next.js app
 router with server and client components), each element also

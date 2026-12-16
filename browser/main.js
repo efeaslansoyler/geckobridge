@@ -607,6 +607,13 @@ function logError(where, e) {
         logError("record", e);
       }
     };
+    const onPickUpdate = (_subject, _topic, data) => {
+      try {
+        ctx.picks.onUpdate(JSON.parse(data));
+      } catch (e) {
+        logError("pick update", e);
+      }
+    };
 
     ctx.demonstrations = new Demonstrations({
       L,
@@ -944,6 +951,8 @@ function logError(where, e) {
             ctx.picks.send(note, targetId, elementNotes).catch((e) => logError("send", e)),
           selectTarget: (target) => ctx.picks.selectTarget(target),
           cancelPick: () => ctx.picks.end(),
+          removePick: (index) => ctx.picks.removeItem(index),
+          stepPick: (index, direction) => ctx.picks.stepItem(index, direction),
           toggleMode: () => ctx.toggleMode(),
           holdOf: (browser) => {
             const hold = ctx.holdOf(browser.browserId);
@@ -1022,6 +1031,7 @@ function logError(where, e) {
       for (const win of ctx.browserWindows()) ctx.watchWindow(win);
       Services.obs.addObserver(onWindowReady, "browser-delayed-startup-finished");
       Services.obs.addObserver(onRecordStep, STEP_TOPIC);
+      Services.obs.addObserver(onPickUpdate, "zen-mcp-pick-update");
       try {
         ChromeUtils.unregisterWindowActor("ZenMcp");
       } catch {}
@@ -1137,6 +1147,9 @@ function logError(where, e) {
       } catch {}
       try {
         Services.obs.removeObserver(onRecordStep, STEP_TOPIC);
+      } catch {}
+      try {
+        Services.obs.removeObserver(onPickUpdate, "zen-mcp-pick-update");
       } catch {}
       ctx.recordings.stopAll();
       for (const win of ctx.browserWindows()) ctx.unwatchWindow(win);

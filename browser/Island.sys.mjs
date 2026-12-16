@@ -305,16 +305,32 @@ const CSS = `
     & .compose {
       display: none;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       padding: 0 10px 10px 33px;
     }
     &[state="compose"] .compose { display: flex; }
+    &[state="compose"][pick-collapsed] .compose { display: none; }
+    & .pick-toggle, & .pick-cancel { display: none; }
+    &[state="compose"][pick-collapsible] .pick-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 9px;
+      font-size: 11.5px;
+    }
+    &[state="compose"][pick-collapsed] .pick-cancel {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      padding: 0;
+      font-size: 13px;
+    }
     & textarea {
       appearance: none;
       box-sizing: border-box;
       width: 400px;
       max-width: 100%;
-      height: 56px;
+      height: 46px;
       margin: 0;
       padding: 7px 9px;
       resize: none;
@@ -334,7 +350,10 @@ const CSS = `
     & .element-notes {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
+      max-height: min(168px, 30vh);
+      overflow-y: auto;
+      padding-right: 2px;
       &:empty { display: none; }
     }
     & .element-note {
@@ -343,6 +362,64 @@ const CSS = `
       gap: 6px;
       & .number { flex: none; width: 16px; text-align: center; opacity: 0.7; font-size: 11.5px; }
       & textarea { flex: 1; width: auto; height: 32px; }
+    }
+    & .pick-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 2px 5px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      &[data-active] { background: rgba(255, 255, 255, 0.09); }
+      & .pick-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 22px;
+      }
+      & .number {
+        flex: none;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10.5px;
+        font-weight: 700;
+        box-sizing: border-box;
+      }
+      & .pick-label {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: ui-monospace, monospace;
+        font-size: 11px;
+        opacity: 0.92;
+      }
+      & button.note-btn, & button.rm-pick {
+        flex: none;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        font-size: 11px;
+        opacity: 0.72;
+        &:hover { opacity: 1; }
+      }
+      & button.note-btn[has-note] {
+        opacity: 1;
+        background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.3);
+      }
+      & textarea.pick-item-note {
+        width: 100%;
+        height: 30px;
+        padding: 5px 8px;
+        font-size: 11.5px;
+        &[hidden] { display: none; }
+      }
     }
     & .compose-footer {
       display: flex;
@@ -437,6 +514,42 @@ const CSS = `
     /* while a question is shown, the preview must not cover the page next to the buttons */
     &[previewing][state="working"] .preview { display: block; }
 
+    & .pick-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 0;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.78);
+      &[hidden] { display: none; }
+      & .number {
+        flex: none;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10.5px;
+        font-weight: 700;
+        box-sizing: border-box;
+      }
+      & .pick-crumb {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: ui-monospace, monospace;
+      }
+      & button {
+        height: 20px;
+        min-width: 20px;
+        padding: 0 5px;
+        font-size: 10.5px;
+      }
+    }
     & .buttons {
       display: flex;
       gap: 6px;
@@ -552,7 +665,10 @@ export class Island {
     const cardCount = node("span", "count");
     const cardNext = node("button", "arr", "▶");
     cardPager.append(cardPrev, cardCount, cardNext);
-    row.append(recdot, spark, info, cardPager, recCancel, recFinish, reviewFold, stop);
+    const pickToggle = node("button", "pick-toggle");
+    const pickCancel = node("button", "pick-cancel", "×");
+    pickCancel.title = L("Cancel", "Vazgeç");
+    row.append(recdot, spark, info, cardPager, recCancel, recFinish, reviewFold, pickToggle, pickCancel, stop);
     const detail = node("div", "detail");
     const message = node("div", "message");
     const buttons = node("div", "buttons");
@@ -628,7 +744,9 @@ export class Island {
     const send = node("button", "primary", L("Send", "Gönder"));
     composeFooter.append(target, discard, send);
     const elementNotes = node("div", "element-notes");
-    compose.append(note, elementNotes, composeFooter);
+    const pickBar = node("div", "pick-bar");
+    pickBar.hidden = true;
+    compose.append(note, elementNotes, pickBar, composeFooter);
     const reviewHost = node("div", "review-host");
     el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview);
     doc.documentElement.append(el);
@@ -661,6 +779,15 @@ export class Island {
     };
     note.addEventListener("keydown", onNoteKey);
 
+    const togglePickDrawer = () => {
+      if (this.#pick?.mode !== "compose" || !this.#pick.collapsible) return;
+      this.#pick.expanded = !this.#pick.expanded;
+      this.#render();
+      if (this.#pick.expanded) note.focus();
+    };
+    pickToggle.addEventListener("click", togglePickDrawer);
+    pickCancel.addEventListener("click", () => this.#actions.cancelPick());
+
     const goTo = (browser) => {
       if (!this.#pick && browser) this.#actions.goTo(browser);
     };
@@ -668,7 +795,10 @@ export class Island {
       const card = this.#card();
       return (card && this.#stateNow() === "ask" ? card.browser : this.#browser)?.deref();
     };
-    info.addEventListener("click", () => goTo(mainBrowser()));
+    info.addEventListener("click", () => {
+      if (this.#pick?.mode === "compose" && this.#pick.collapsible) togglePickDrawer();
+      else goTo(mainBrowser());
+    });
     goto.addEventListener("click", () => goTo(mainBrowser()));
     wInfo.addEventListener("click", () => goTo(this.#worker()?.browser.deref()));
     preview.addEventListener("click", () => goTo(this.#previewBrowser()));
@@ -814,6 +944,8 @@ export class Island {
       buttonsOnLine: false,
       cardMode,
       reviewFold,
+      pickToggle,
+      pickCancel,
       hovered: false,
       focused: false,
       folded: false,
@@ -830,7 +962,10 @@ export class Island {
       ok,
       note,
       elementNotes,
+      pickBar,
       elementFields: [],
+      elementIds: [],
+      openItemNotes: new Set(),
       onNoteKey,
       target,
       send,
@@ -1259,9 +1394,14 @@ export class Island {
     this.#render();
   }
 
-  compose(browser, label, targets = [], targetId = "", count = 1) {
+  compose(browser, label, targets = [], targetId = "", count = 1, options = {}) {
+    const { items = null, activeIndex = -1, preserveDraft = false, autoFocus = true } = options;
     this.#clearTimeout(this.#pickTimer);
-    const selected = targets.find((t) => t.id === targetId);
+    const keep = preserveDraft && this.#pick?.mode === "compose" && this.#pick.browser?.deref() === browser;
+    const chosenId = keep && this.#pick.targetId ? this.#pick.targetId : targetId;
+    const selected = targets.find((t) => t.id === chosenId);
+    const collapsible = Array.isArray(items) && preserveDraft;
+    const expanded = collapsible ? (keep ? !!this.#pick.expanded : !!autoFocus) : true;
     this.#pick = {
       mode: "compose",
       browser: new WeakRef(browser),
@@ -1269,6 +1409,8 @@ export class Island {
       targets,
       targetId: selected?.id ?? "",
       agent: selected?.agent ?? agentTheme(null),
+      collapsible,
+      expanded,
     };
     for (const parts of this.#windows.values()) {
       parts.note.disabled = false;
@@ -1276,31 +1418,173 @@ export class Island {
       parts.send.disabled = false;
       parts.send.textContent = L("Send", "Gönder");
     }
+    const styleBadge = (badge, item) => {
+      if (item?.color) {
+        badge.style.background = item.color;
+        badge.style.color = item.fg ?? "#fff";
+      }
+    };
     for (const [win, parts] of this.#windows) {
-      parts.note.value = "";
+      const savedById = new Map();
+      if (keep) {
+        parts.elementFields.forEach((field, idx) => {
+          const key = parts.elementIds?.[idx] ?? idx;
+          savedById.set(key, field.value);
+        });
+      } else {
+        parts.note.value = "";
+        parts.openItemNotes.clear();
+      }
       parts.note.placeholder =
         count > 1
           ? L("Note for all elements (optional)", "Tüm öğeler için not (isteğe bağlı)")
           : L("What should the agent do?", "Ne yapılsın?");
       parts.elementFields = [];
+      parts.elementIds = [];
       const rows = [];
-      for (let number = 1; count > 1 && number <= count; number++) {
-        const row = win.document.createElementNS(XHTML, "div");
-        row.className = "element-note";
-        const badge = win.document.createElementNS(XHTML, "span");
-        badge.className = "number";
-        badge.textContent = String(number);
-        const field = win.document.createElementNS(XHTML, "textarea");
-        field.placeholder = L(`Note for element ${number} (optional)`, `${number}. öğe için not (isteğe bağlı)`);
-        field.addEventListener("keydown", parts.onNoteKey);
-        row.append(badge, field);
-        rows.push(row);
-        parts.elementFields.push(field);
+      if (Array.isArray(items)) {
+        for (let idx = 0; items.length > 1 && idx < items.length; idx++) {
+          const item = items[idx];
+          const number = idx + 1;
+          const card = win.document.createElementNS(XHTML, "div");
+          card.className = "pick-item";
+          if (idx === activeIndex) card.setAttribute("data-active", "true");
+          const top = win.document.createElementNS(XHTML, "div");
+          top.className = "pick-row";
+          const badge = win.document.createElementNS(XHTML, "span");
+          badge.className = "number";
+          badge.textContent = String(number);
+          styleBadge(badge, item);
+          const itemLabel = win.document.createElementNS(XHTML, "span");
+          itemLabel.className = "pick-label";
+          itemLabel.textContent = item.label;
+          itemLabel.title = item.breadcrumb || item.label;
+          const field = win.document.createElementNS(XHTML, "textarea");
+          field.className = "pick-item-note";
+          field.placeholder = L(`Note for ${item.label} (optional)`, `${item.label} için not (isteğe bağlı)`);
+          const saved = keep ? (savedById.get(item.id) ?? "") : "";
+          field.value = saved;
+          const open = !!saved.trim() || parts.openItemNotes.has(item.id);
+          field.hidden = !open;
+          field.addEventListener("keydown", parts.onNoteKey);
+          const noteBtn = win.document.createElementNS(XHTML, "button");
+          noteBtn.className = "note-btn";
+          noteBtn.textContent = "✎";
+          noteBtn.title = L("Add note for this item", "Bu öğeye not ekle");
+          noteBtn.toggleAttribute("has-note", !!saved.trim());
+          field.addEventListener("input", () => {
+            noteBtn.toggleAttribute("has-note", !!field.value.trim());
+          });
+          noteBtn.addEventListener("click", () => {
+            field.hidden = !field.hidden;
+            if (!field.hidden) {
+              parts.openItemNotes.add(item.id);
+              field.focus();
+            } else {
+              parts.openItemNotes.delete(item.id);
+            }
+          });
+          top.append(badge, itemLabel, noteBtn);
+          if (this.#actions.removePick) {
+            const rm = win.document.createElementNS(XHTML, "button");
+            rm.className = "rm-pick";
+            rm.textContent = "×";
+            rm.title = L("Remove item", "Öğeyi çıkar");
+            rm.addEventListener("click", () => this.#actions.removePick(idx));
+            top.append(rm);
+          }
+          card.append(top, field);
+          rows.push(card);
+          parts.elementFields.push(field);
+          parts.elementIds.push(item.id);
+        }
+      } else {
+        for (let number = 1; count > 1 && number <= count; number++) {
+          const idx = number - 1;
+          const row = win.document.createElementNS(XHTML, "div");
+          row.className = "element-note";
+          const badge = win.document.createElementNS(XHTML, "span");
+          badge.className = "number";
+          badge.textContent = String(number);
+          const field = win.document.createElementNS(XHTML, "textarea");
+          field.placeholder = L(`Note for element ${number} (optional)`, `${number}. öğe için not (isteğe bağlı)`);
+          if (keep) field.value = savedById.get(idx) ?? "";
+          field.addEventListener("keydown", parts.onNoteKey);
+          row.append(badge, field);
+          rows.push(row);
+          parts.elementFields.push(field);
+          parts.elementIds.push(idx);
+        }
       }
       parts.elementNotes.replaceChildren(...rows);
+
+      if (parts.pickBar) {
+        let barIdx = -1;
+        if (Array.isArray(items) && items.length) {
+          if (items.length === 1) barIdx = 0;
+          else if (activeIndex >= 0 && activeIndex < items.length && items[activeIndex].kind === "element") {
+            barIdx = activeIndex;
+          } else {
+            for (let i = items.length - 1; i >= 0; i--) {
+              if (items[i].kind === "element") {
+                barIdx = i;
+                break;
+              }
+            }
+          }
+        }
+        const barItem = barIdx >= 0 ? items[barIdx] : null;
+        parts.pickBar.hidden = !barItem;
+        if (barItem) {
+          const barNodes = [];
+          const badge = win.document.createElementNS(XHTML, "span");
+          badge.className = "number";
+          badge.textContent = String(barIdx + 1);
+          styleBadge(badge, barItem);
+          barNodes.push(badge);
+          const crumb = win.document.createElementNS(XHTML, "span");
+          crumb.className = "pick-crumb";
+          crumb.textContent = barItem.breadcrumb || barItem.label;
+          barNodes.push(crumb);
+          if (barItem.kind === "element" && this.#actions.stepPick) {
+            for (const [dir, glyph, title] of [
+              ["up", "↑", L("Parent element", "Üst öğe")],
+              ["down", "↓", L("Child element", "Alt öğe")],
+              ["left", "←", L("Previous sibling", "Önceki kardeş")],
+              ["right", "→", L("Next sibling", "Sonraki kardeş")],
+            ]) {
+              const btn = win.document.createElementNS(XHTML, "button");
+              btn.textContent = glyph;
+              btn.title = title;
+              btn.addEventListener("click", () => this.#actions.stepPick(barIdx, dir));
+              barNodes.push(btn);
+            }
+          }
+          if (items.length === 1 && this.#actions.removePick) {
+            const rm = win.document.createElementNS(XHTML, "button");
+            rm.textContent = "×";
+            rm.title = L("Remove item", "Öğeyi çıkar");
+            rm.addEventListener("click", () => this.#actions.removePick(0));
+            barNodes.push(rm);
+          }
+          parts.pickBar.replaceChildren(...barNodes);
+        }
+      }
     }
     this.#render();
-    const owner = browser.ownerDocument?.defaultView;
+    if (autoFocus && expanded) {
+      const owner = browser.ownerDocument?.defaultView;
+      this.#windows.get(owner)?.note.focus();
+    }
+  }
+
+  focusPickNote() {
+    if (this.#pick?.mode === "compose" && this.#pick.collapsible && !this.#pick.expanded) {
+      this.#pick.expanded = true;
+      this.#render();
+    }
+    const browser = this.#pick?.browser?.deref();
+    const owner = browser?.ownerDocument?.defaultView;
     this.#windows.get(owner)?.note.focus();
   }
 
@@ -1383,9 +1667,11 @@ export class Island {
     if (pick) {
       siteName = "";
       if (pick.mode === "picking") {
-        action = L("Select elements (up to 8)", "Öğeleri seç (en çok 8)");
-        const mod = Services.appinfo?.OS === "Darwin" ? "Cmd" : "Ctrl";
-        hintText = L(`${mod}-click: add/remove · Enter: done · Esc`, `${mod}+tık: ekle/çıkar · Enter: bitir · Esc`);
+        action = L("Select elements or drag a region (up to 8)", "Öğe seç ya da alan çiz (en çok 8)");
+        hintText = L(
+          `Click: add/remove · Drag/R: region · ↑↓←→: tree · Esc`,
+          `Tık: ekle/çıkar · Sürükle/R: alan · ↑↓←→: ağaç · Esc`,
+        );
       } else if (pick.mode === "compose") {
         try {
           siteName = browser.currentURI.host;
@@ -1441,6 +1727,17 @@ export class Island {
       const open = !!waiting && (parts.hovered || parts.focused || waiting.left > 0);
       const closed = !!waiting && !open;
       el.toggleAttribute("open", open);
+      const pickCollapsible = pick?.mode === "compose" && !!pick.collapsible;
+      const pickCollapsed = pickCollapsible && !pick.expanded;
+      el.toggleAttribute("pick-collapsible", pickCollapsible);
+      el.toggleAttribute("pick-collapsed", pickCollapsed);
+      if (pickCollapsible) {
+        parts.pickToggle.textContent = pickCollapsed ? L("Note / Send ▾", "Not / Gönder ▾") : "▴";
+        parts.pickToggle.classList.toggle("primary", pickCollapsed);
+        parts.pickToggle.title = pickCollapsed
+          ? L("Open note and send panel (Enter)", "Not ve gönder panelini aç (Enter)")
+          : L("Fold panel to keep picking", "Seçime devam etmek için paneli katla");
+      }
 
       const asked = card ? card.message : this.#message;
       const draft = card && parts.answerNote.value.trim() ? "✎ " : "";
