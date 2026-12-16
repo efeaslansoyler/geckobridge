@@ -62,6 +62,13 @@ change tool names, parameters or results.
 
 ### Fixed
 
+- Click targeting on Windows when a short control sits inside an `overflow: auto` container whose
+  overlay scrollbar covers the control's midpoint: `#locate` now falls back to an unobstructed
+  visible point on the control when the midpoint hits its own ancestor container.
+- Rapid `config.json` updates within the same Windows NTFS timestamp tick are now detected via
+  `fileSize` alongside `lastModifiedTime`, and the Windows live check suite (`sandbox.ts`,
+  `check-multi-pick.ts`, `check-delivery-ack.ts`, `check-clipboard.ts`, `check-agent-tools.ts`,
+  `source-stack-server.ts`) works natively on Windows.
 - Slow iframes share one 30-second query budget per `get_page_text`, `read_page` or `find` call.
   Partial results flag unread frames. `wait_for` counts all frame checks and polling delays
   against the requested timeout.

@@ -7,6 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
+import { prepareProfile } from "../src/profiles.ts";
+import { call } from "../src/zen.ts";
 
 const CHECKOUT = fileURLToPath(new URL("..", import.meta.url));
 const IS_WIN = process.platform === "win32";
@@ -49,9 +51,10 @@ function up(installDir: string, runtime: string, copy: string) {
     stdio: "ignore",
   });
   const profile = path.join(runtime, "profile");
-  fs.mkdirSync(profile);
+  prepareProfile(profile);
   const bin = IS_WIN ? path.join(copy, "zen.exe") : path.join(copy, "zen-bin");
-  const browser = spawn(bin, ["--headless", "--no-remote", "--profile", profile, "about:blank"], {
+  // why: Passing a startup URL makes Zen mark the window unsynced and skip workspace persistence.
+  const browser = spawn(bin, ["--headless", "--no-remote", "--profile", profile], {
     env: { ...process.env, ...env },
     stdio: "ignore",
     detached: true,
@@ -97,6 +100,27 @@ if (command === "up" || command === "check") {
     for (let i = 0; i < 300 && !fs.existsSync(socket); i++) await sleep(100);
     const stat = fs.lstatSync(socket, { throwIfNoEntry: false });
     assert(IS_WIN ? stat?.isFile() : stat?.isSocket(), `No sandbox socket at ${socket}`);
+    // why: Wait until the first browser window finishes delayed startup so immediate checks see gBrowser and workspaces.
+    const savedEnv = Object.fromEntries(Object.keys(env).map((k) => [k, process.env[k]]));
+    Object.assign(process.env, env);
+    try {
+      for (let i = 0; i < 100; i++) {
+        const ready = await call(
+          "chrome_eval",
+          { code: "h.browserWindows().some(w => w.gBrowser && w.gBrowserInit?.delayedStartupFinished)" },
+          2000,
+        )
+          .then((res) => (res[0] as { text?: string } | undefined)?.text === "true")
+          .catch(() => false);
+        if (ready) break;
+        await sleep(100);
+      }
+    } finally {
+      for (const [k, v] of Object.entries(savedEnv)) {
+        if (v === undefined) delete process.env[k];
+        else process.env[k] = v;
+      }
+    }
     if (command === "up") {
       console.log(
         IS_WIN

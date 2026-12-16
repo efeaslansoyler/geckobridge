@@ -50,10 +50,12 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   On Linux use a short directory under `/run/user/<uid>` for disposable profiles.
 - On Windows (`WINNT`), `nsIServerSocket.initWithFilename()` fails with
   `NS_ERROR_SOCKET_ADDRESS_NOT_SUPPORTED` (`0x804b0035`), `nsIFile.permissions` always reports
-  `0o666`, and `IOUtils` / `nsIFile.initWithPath()` expect native backslashes. Use an ephemeral
-  loopback TCP listener (`server.init(-1, true, -1)`) authenticated with a per-instance random
-  token stored in the user's private `%LOCALAPPDATA%\zen-mcp\runtime` metadata file, and check
-  `parent.lock` with exclusive open (`EBUSY` / `EACCES`) to detect an active profile.
+  `0o666`, `IOUtils` / `nsIFile.initWithPath()` expect native backslashes, and NTFS
+  `lastModifiedTime` can stay identical across rapid config writes within the same tick (check
+  `fileSize` alongside `lastModifiedTime`). Use an ephemeral loopback TCP listener
+  (`server.init(-1, true, -1)`) authenticated with a per-instance random token stored in the user's
+  private `%LOCALAPPDATA%\zen-mcp\runtime` metadata file, and check `parent.lock` with exclusive
+  open (`EBUSY` / `EACCES`) to detect an active profile.
 - In Zen, `CurProcD` is the installation's `browser/` subdirectory. Use `GreD`
   for the directory that matches the installer.
 - On Linux, file input streams cannot report `available()` for `/proc/self/status`.
@@ -90,6 +92,14 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   offset alone, without transforms and zoom, so it lands elsewhere. Send it through the outermost
   window of the process, at the mapped point (`ZenMcpChild`). `getBoxQuads({ box: "content" })`
   has the transforms, also those of ancestors; the bounding rect doesn't tell rotation.
+- Passing a startup URL (such as `about:blank`) when launching Zen on a fresh profile marks the
+  window `zen-unsynced-window` (`gZenWorkspaces.currentWindowIsSyncing === false`), which makes
+  `gZenWorkspaces.saveWorkspace()` return without persisting new spaces. Launch sandboxed Zen
+  without a positional URL and wait for `gBrowserInit.delayedStartupFinished`.
+- On Windows Zen, an ancestor `overflow: auto` container's overlay horizontal or vertical scrollbar
+  can intercept `elementFromPoint` at the midpoint of a short control inside it (reporting the
+  ancestor container as the hit target). `#locate` probes upper/left visible points when the
+  midpoint hits an ancestor of the target element.
 - A page can stop propagation in its own event group without suppressing a listener in
   Gecko's system event group. For a user's answer or a recording, check event trust separately.
 - In a background tab a click doesn't move focus (call `focus()` yourself) and the wheel
