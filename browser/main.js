@@ -1,9 +1,38 @@
 "use strict";
 
 const zenMcpApp = typeof zenMcpName === "string" ? zenMcpName : "zen-mcp";
-const zenMcpRuntimeDir = () =>
-  Services.env.get("XDG_RUNTIME_DIR") || globalThis.zenMcpRuntime || Services.env.get("TMPDIR") || "/tmp";
-const zenMcpSharedTemp = () => /\/(?:var\/)?tmp\/?$/.test(zenMcpRuntimeDir());
+const zenMcpIsWin = () => Services.appinfo.OS === "WINNT";
+const zenMcpSep = () => (zenMcpIsWin() ? "\\" : "/");
+const zenMcpJoin = (...parts) => {
+  const sep = zenMcpSep();
+  return parts
+    .filter((p) => typeof p === "string" && p.length > 0)
+    .map((p, i) => (i === 0 ? p.replace(/[\\/]+$/, "") : p.replace(/^[\\/]+|[\\/]+$/g, "")))
+    .join(sep);
+};
+const zenMcpWinDir = (envKey, dirsvcKey, fallback) => {
+  const fromEnv = Services.env.get(envKey);
+  if (fromEnv) return fromEnv;
+  try {
+    return Services.dirsvc.get(dirsvcKey, Components.interfaces.nsIFile).path;
+  } catch {
+    return fallback;
+  }
+};
+const zenMcpRuntimeDir = () => {
+  const xdg = Services.env.get("XDG_RUNTIME_DIR");
+  if (xdg) return xdg;
+  if (zenMcpIsWin()) {
+    const base = zenMcpWinDir(
+      "LOCALAPPDATA",
+      "LocalAppData",
+      zenMcpJoin(Services.env.get("USERPROFILE") || "", "AppData", "Local"),
+    );
+    return zenMcpJoin(base, zenMcpApp, "runtime");
+  }
+  return globalThis.zenMcpRuntime || Services.env.get("TMPDIR") || "/tmp";
+};
+const zenMcpSharedTemp = () => !zenMcpIsWin() && /\/(?:var\/)?tmp\/?$/.test(zenMcpRuntimeDir());
 // why: Other users can plant symlinks at fixed names in a shared temp directory; use the private instance folder there.
 const zenMcpFilesDir = () => {
   if (!zenMcpSharedTemp()) return zenMcpRuntimeDir();
@@ -15,7 +44,8 @@ function logError(where, e) {
   const msg = `${new Date().toISOString()} ${where}: ${e}\n${e?.stack ?? ""}\n`;
   try {
     const f = Components.classes["@mozilla.org/file/local;1"].createInstance(Components.interfaces.nsIFile);
-    f.initWithPath(`${zenMcpFilesDir()}/${zenMcpApp}.log`);
+    f.initWithPath(zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}.log`));
+    if (!f.parent.exists()) f.parent.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o700);
     const out = Components.classes["@mozilla.org/network/file-output-stream;1"].createInstance(
       Components.interfaces.nsIFileOutputStream,
     );
@@ -38,17 +68,36 @@ function logError(where, e) {
     );
 
     const dir = zenMcpDir;
+    const isWin = zenMcpIsWin();
     // why: The browser locale is for UI, while agent-visible errors and results use English.
     const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
     const dirURI = Services.io.newFileURI(localFile(dir)).spec.replace(/\/?$/, "/");
     const version = (globalThis.zenMcpVersion = (globalThis.zenMcpVersion || 0) + 1);
     const socketOverride = Services.env.get("ZEN_MCP_SOCKET");
-    const configHome = Services.env.get("XDG_CONFIG_HOME") || Services.env.get("HOME") + "/.config";
-    const stateHome = Services.env.get("XDG_STATE_HOME") || Services.env.get("HOME") + "/.local/state";
+    const winLocalAppData = isWin
+      ? zenMcpWinDir(
+          "LOCALAPPDATA",
+          "LocalAppData",
+          zenMcpJoin(Services.env.get("USERPROFILE") || "", "AppData", "Local"),
+        )
+      : "";
+    const winAppData = isWin
+      ? zenMcpWinDir("APPDATA", "AppData", zenMcpJoin(Services.env.get("USERPROFILE") || "", "AppData", "Roaming"))
+      : "";
+    const configDir = Services.env.get("XDG_CONFIG_HOME")
+      ? zenMcpJoin(Services.env.get("XDG_CONFIG_HOME"), zenMcpApp)
+      : isWin
+        ? zenMcpJoin(winAppData, zenMcpApp)
+        : `${Services.env.get("HOME")}/.config/${zenMcpApp}`;
+    const stateDir = Services.env.get("XDG_STATE_HOME")
+      ? zenMcpJoin(Services.env.get("XDG_STATE_HOME"), zenMcpApp)
+      : isWin
+        ? zenMcpJoin(winLocalAppData, zenMcpApp, "state")
+        : `${Services.env.get("HOME")}/.local/state/${zenMcpApp}`;
 
     function localFile(path) {
       const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-      f.initWithPath(path);
+      f.initWithPath(isWin ? path.replace(/\//g, "\\") : path);
       return f;
     }
 
@@ -89,11 +138,14 @@ function logError(where, e) {
       .setSubstitution("zenmcp", Services.io.newURI(dirURI));
 
     // why: The sandbox preference must be set before the first content process starts.
+    // why: Windows content sandbox requires native backslashes with a trailing backslash.
     {
       const pref = "security.sandbox.content.read_path_whitelist";
+      const sep = isWin ? "\\" : "/";
+      const entry = (isWin ? dir.replace(/\//g, "\\") : dir).replace(/[\\/]?$/, sep);
       const entries = Services.prefs.getStringPref(pref, "").split(",").filter(Boolean);
-      if (!entries.includes(dir + "/")) {
-        Services.prefs.getDefaultBranch("").setStringPref(pref, [...entries, dir + "/"].join(","));
+      if (!entries.includes(entry)) {
+        Services.prefs.getDefaultBranch("").setStringPref(pref, [...entries, entry].join(","));
       }
     }
 
@@ -220,10 +272,10 @@ function logError(where, e) {
       keyName,
       sameReadContext,
       activityView,
-      configPath: `${configHome}/${zenMcpApp}/config.json`,
-      permissionsPath: `${configHome}/${zenMcpApp}/permissions.jsonc`,
+      configPath: zenMcpJoin(configDir, "config.json"),
+      permissionsPath: zenMcpJoin(configDir, "permissions.jsonc"),
       policy,
-      activityPath: `${stateHome}/${zenMcpApp}/activity.jsonl`,
+      activityPath: zenMcpJoin(stateDir, "activity.jsonl"),
       browserStart: globalThis.zenMcpBrowserStart,
       MAX_PAGE_TEXT: 100000,
       MAX_UPLOAD: 100 * 1048576,
@@ -497,7 +549,7 @@ function logError(where, e) {
         return ctx.island;
       },
       maxEdge: MAX_EDGE,
-      shotsDir: `${zenMcpFilesDir()}/${zenMcpApp}-picks`,
+      shotsDir: zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-picks`),
       hasAccess: (browserId, session) => access.has(browserId, session),
       assertSiteAccess: (browser) => ctx.assertSiteAccess(browser),
       logError,
@@ -541,7 +593,7 @@ function logError(where, e) {
       now: () => Date.now(),
       capture: (step) => captureStep({ ...step, color: ctx.lastAgent.accent }),
     });
-    ctx.recipes = new Recipes({ dir: `${stateHome}/${zenMcpApp}/recipes`, io: geckoIO });
+    ctx.recipes = new Recipes({ dir: zenMcpJoin(stateDir, "recipes"), io: geckoIO });
     ctx.ReviewModel = ReviewModel;
     ctx.originOf = originOf;
     ctx.fileURL = (path) => Services.io.newFileURI(localFile(path)).spec;
@@ -565,12 +617,12 @@ function logError(where, e) {
     });
 
     ctx.assertAgentDataMode = assertAgentDataMode;
-    ctx.artifacts = new Artifacts(`${zenMcpFilesDir()}/${zenMcpApp}-artifacts`, { setTimeout });
+    ctx.artifacts = new Artifacts(zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-artifacts`), { setTimeout });
     ctx.video = new TabVideo(videoEnvironment(ctx));
     ctx.networkControl = new NetworkControl();
     const { HarCapture, validateHarProjection } = load("HarCapture");
     ctx.validateHarProjection = validateHarProjection;
-    const harDir = `${zenMcpFilesDir()}/zen-mcp-har`;
+    const harDir = zenMcpJoin(zenMcpFilesDir(), "zen-mcp-har");
     ctx.har = new HarCapture({
       allowed: (tabId, session, host) => !state.paused && access.has(tabId, session) && ctx.siteAllowed(host),
       setTimeout,
@@ -619,7 +671,7 @@ function logError(where, e) {
 
     const eventFiles = (name) =>
       new EventFiles({
-        dir: `${zenMcpFilesDir()}/${zenMcpApp}-${name}`,
+        dir: zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-${name}`),
         setTimeout,
         logError,
       });
@@ -664,7 +716,7 @@ function logError(where, e) {
 
     function fileVersion() {
       try {
-        const f = localFile(dir + "/.version");
+        const f = localFile(zenMcpJoin(dir, ".version"));
         return f.exists() ? readTextFile(f).trim() : "dev";
       } catch {
         return "?";
@@ -760,6 +812,15 @@ function logError(where, e) {
     };
 
     let lifecycle;
+    let authToken = null;
+    function validToken(candidate) {
+      if (!authToken) return true;
+      if (typeof candidate !== "string" || candidate.length !== authToken.length) return false;
+      let diff = 0;
+      for (let i = 0; i < authToken.length; i++) diff |= candidate.charCodeAt(i) ^ authToken.charCodeAt(i);
+      return diff === 0;
+    }
+
     function onConnection(transport) {
       const input = transport.openInputStream(0, 0, 0);
       // why: Buffered output could be truncated on close (docs/gecko-pitfalls.md, Sockets and streams).
@@ -793,6 +854,10 @@ function logError(where, e) {
             }
             if (handled) return;
             handled = true;
+            if (!validToken(request?.token)) {
+              transport.close(Cr.NS_OK);
+              return;
+            }
             if (request?.tool === "profile_lease") {
               try {
                 if (!lifecycle) throw new Error("This browser is not managed by the MCP launcher.");
@@ -853,7 +918,7 @@ function logError(where, e) {
     let sessionSweep = null;
 
     function start() {
-      const file = listener.prepare();
+      const endpoint = listener.prepare();
       if (zenMcpSharedTemp()) {
         const files = localFile(zenMcpFilesDir());
         if (!files.exists()) files.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
@@ -893,7 +958,7 @@ function logError(where, e) {
       ctx.artifacts.sweep().catch((e) => logError("exported files", e));
       // why: Sweep temporary captures left by a reload or restart that interrupted recording.
       Promise.resolve()
-        .then(() => ctx.recipes.io.remove(`${zenMcpFilesDir()}/${zenMcpApp}-recordings`))
+        .then(() => ctx.recipes.io.remove(zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-recordings`)))
         .catch(() => {});
       ctx.downloads.start().catch((e) => logError("downloads", e));
       ctx.watches.env.events.start().catch((e) => logError("watch", e));
@@ -931,7 +996,13 @@ function logError(where, e) {
       });
 
       const socket = Cc["@mozilla.org/network/server-socket;1"].createInstance(Ci.nsIServerSocket);
-      socket.initWithFilename(file, 0o600, -1);
+      if (endpoint.kind === "tcp") {
+        authToken = endpoint.token;
+        socket.init(endpoint.port, true, -1);
+      } else {
+        authToken = null;
+        socket.initWithFilename(endpoint.file, 0o600, -1);
+      }
       server = socket;
       try {
         server.asyncListen({
@@ -944,7 +1015,7 @@ function logError(where, e) {
           },
           onStopListening() {},
         });
-        const identity = browserIdentity(`${stateHome}/${zenMcpApp}/profiles`, localFile);
+        const identity = browserIdentity(zenMcpJoin(stateDir, "profiles"), localFile);
         ctx.browserMode = identity.browserMode;
         ctx.autonomous = isAutonomousMode(identity.browserMode);
         if (identity.launchedByMcp && identity.browserMode !== "together") {
@@ -957,9 +1028,10 @@ function logError(where, e) {
           });
           lifecycle.start();
         }
-        listener.publish(loadedVersion, version, identity);
+        listener.publish(loadedVersion, version, identity, endpoint.kind === "tcp" ? server.port : undefined);
         Services.obs.addObserver(stop, "quit-application");
       } catch (e) {
+        authToken = null;
         lifecycle?.stop();
         lifecycle = null;
         listener.stop(true);
@@ -980,6 +1052,7 @@ function logError(where, e) {
         server?.close();
       } catch {}
       server = null;
+      authToken = null;
       ctx.shuttingDown = true;
       ctx.releaseAllInputs();
       ctx.browserSettings.destroy();

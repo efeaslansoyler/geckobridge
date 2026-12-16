@@ -5,7 +5,7 @@ import os from "node:os";
 import { THREAD_ID } from "./delivery.ts";
 import { ensureCodexRelay, stopCodexRelays } from "./codex-relay.ts";
 import { ensureCodexWatch } from "./codex-watch.ts";
-import { PACKAGE_DIR } from "./paths.ts";
+import { IS_WINDOWS, PACKAGE_DIR } from "./paths.ts";
 
 export type CodexHookInput = { session_id: string; cwd: string; hook_event_name: string };
 export function parseHookInput(value: unknown): CodexHookInput {
@@ -33,7 +33,8 @@ export async function handleCodexHook(value: unknown) {
 }
 
 const description = "Zen MCP: automatically connect this Codex conversation to the browser.";
-const shellQuote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
+const shellQuote = (s: string) =>
+  IS_WINDOWS ? `"${s.replaceAll('"', '\\"')}"` : "'" + s.replaceAll("'", "'\\''") + "'";
 export function codexHookCommand() {
   return `${shellQuote(process.execPath)} ${shellQuote(path.join(PACKAGE_DIR, "dist/cli.js"))} codex-hook`;
 }

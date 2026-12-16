@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { STATE_DIR } from "./paths.ts";
+import { IS_WINDOWS, STATE_DIR } from "./paths.ts";
 
 // why: Resolve existing ancestors so a new profile can still have a canonical path.
 function realDirectory(dir: string): string {
@@ -57,6 +57,17 @@ function linkTarget(file: string) {
 }
 
 export function geckoProfileInUse(profile: string) {
+  if (IS_WINDOWS) {
+    const lock = path.join(profile, "parent.lock");
+    if (!fs.existsSync(lock)) return false;
+    try {
+      const fd = fs.openSync(lock, "r+");
+      fs.closeSync(fd);
+      return false;
+    } catch (error) {
+      return ["EBUSY", "EACCES", "EPERM"].includes((error as NodeJS.ErrnoException).code ?? "");
+    }
+  }
   const locks = [".parentlock", "lock"].map((name) => path.join(profile, name));
   for (const lock of locks) {
     const stat = fs.lstatSync(lock, { throwIfNoEntry: false });
@@ -79,18 +90,25 @@ export function geckoProfileInUse(profile: string) {
 export function reserveAgentProfile(profile: string) {
   const file = path.join(path.dirname(profile), "starting");
   const owner = `${process.pid}:${randomUUID()}`;
+  const readOwner = () => {
+    try {
+      return fs.readFileSync(file, "utf8");
+    } catch {
+      return linkTarget(file);
+    }
+  };
   fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   try {
-    fs.symlinkSync(owner, file);
+    fs.writeFileSync(file, owner, { flag: "wx", mode: 0o600 });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-    const previous = linkTarget(file);
-    if (previous && !alive(Number(previous.split(":")[0])) && linkTarget(file) === previous)
+    const previous = readOwner();
+    if (previous && !alive(Number(previous.split(":")[0])) && readOwner() === previous)
       fs.rmSync(file, { force: true });
     return undefined;
   }
   return () => {
-    if (linkTarget(file) === owner) fs.rmSync(file, { force: true });
+    if (readOwner() === owner) fs.rmSync(file, { force: true });
   };
 }
 

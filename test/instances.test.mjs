@@ -6,7 +6,14 @@ import os from "node:os";
 import path from "node:path";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
-import { BrowserResolver, deliveryScope, discoverInstances, parseBrowserFlags } from "../dist/instances.js";
+import {
+  BrowserResolver,
+  canonicalPath,
+  deliveryScope,
+  discoverInstances,
+  parseBrowserFlags,
+} from "../dist/instances.js";
+import { IS_WINDOWS, formatTcpEndpoint } from "../dist/paths.js";
 import { config } from "../browser/Config.sys.mjs";
 import { normalizeConfig } from "../browser/SiteRules.sys.mjs";
 
@@ -22,22 +29,30 @@ function fixture(t, { discoverable = false } = {}) {
   });
   async function listen(socket, onClient = (client) => client.end()) {
     const server = net.createServer(onClient);
-    await new Promise((resolve, reject) => server.once("error", reject).listen(socket, resolve));
+    if (IS_WINDOWS) {
+      await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+      if (socket) fs.writeFileSync(socket, JSON.stringify({ port: server.address().port }));
+    } else {
+      await new Promise((resolve, reject) => server.once("error", reject).listen(socket, resolve));
+    }
     servers.add(server);
-    return async () => {
+    const close = async () => {
       await new Promise((resolve) => server.close(resolve));
       servers.delete(server);
     };
+    close.port = IS_WINDOWS ? server.address().port : undefined;
+    return close;
   }
   async function instance(index, fields = {}, onClient) {
     const id = String(index).padStart(16, "0");
-    const socket = path.join(dir, id + ".sock");
     const metadata = path.join(dir, id + ".json");
-    const close = await listen(socket, onClient);
+    const token = IS_WINDOWS ? String(index).padStart(32, "a") : undefined;
+    const close = await listen(IS_WINDOWS ? null : path.join(dir, id + ".sock"), onClient);
+    const socket = IS_WINDOWS ? formatTcpEndpoint(close.port, token) : path.join(dir, id + ".sock");
     const data = {
       browser: "Zen",
-      installationDir: "/opt/zen",
-      profileDir: `/profiles/profile-${index}`,
+      installationDir: canonicalPath("/opt/zen"),
+      profileDir: canonicalPath(`/profiles/profile-${index}`),
       profileName: `Profile ${index}`,
       pid: process.pid,
       bridgeVersion: "dev",
@@ -45,6 +60,7 @@ function fixture(t, { discoverable = false } = {}) {
       startedAt: index,
       focusedAt: index * 10,
       ...fields,
+      ...(IS_WINDOWS ? { port: close.port, token } : {}),
     };
     const write = (changes = {}) =>
       fs.writeFileSync(metadata, JSON.stringify({ ...data, ...changes }), { mode: 0o600 });
@@ -61,12 +77,16 @@ test("discovery returns live metadata and removes dead and refused entries", asy
   const live = await instance(1);
   const dead = await instance(2, { pid: 2147483647 });
   const refused = await instance(3);
-  fs.renameSync(refused.socket, refused.socket + ".moved");
-  await refused.close();
-  fs.renameSync(refused.socket + ".moved", refused.socket);
+  if (IS_WINDOWS) {
+    await refused.close();
+  } else {
+    fs.renameSync(refused.socket, refused.socket + ".moved");
+    await refused.close();
+    fs.renameSync(refused.socket + ".moved", refused.socket);
+  }
   assert.deepEqual(await discoverInstances(dir), [{ ...live.data, socket: live.socket }]);
   for (const entry of [dead, refused]) {
-    assert(!fs.existsSync(entry.socket));
+    if (!IS_WINDOWS) assert(!fs.existsSync(entry.socket));
     assert(!fs.existsSync(entry.metadata));
   }
 });
@@ -215,16 +235,18 @@ test("browser mode precedence and profile isolation apply before focus", async (
   const { agentProfile, profileOwner, TEMPORARY_DIR } = await import("../dist/profiles.js");
   const { resolver, instance, listen, legacy } = fixture(t);
   const user = await instance(1);
+  const firefoxDir = canonicalPath("/opt/firefox");
+  const zenDir = canonicalPath("/opt/zen");
   const firefox = await instance(2, {
     browser: "Firefox",
-    installationDir: "/opt/firefox",
+    installationDir: firefoxDir,
     browserMode: "autonomous-agent",
-    profileDir: agentProfile("/opt/firefox"),
+    profileDir: agentProfile(firefoxDir),
   });
   const agent = await instance(3, {
     browserMode: "agent",
     launchedByMcp: false,
-    profileDir: agentProfile("/opt/zen"),
+    profileDir: agentProfile(zenDir),
   });
   const scratch = await instance(4, {
     browserMode: "scratch",
@@ -244,7 +266,7 @@ test("browser mode precedence and profile isolation apply before focus", async (
     profileOwner: "another MCP process",
     profileDir: path.join(TEMPORARY_DIR, "other"),
   });
-  await instance(7, { profileDir: agentProfile("/opt/zen") });
+  await instance(7, { profileDir: agentProfile(zenDir) });
   await instance(8, { browserMode: "scratch", profileOwner });
   assert.equal((await resolver().resolve()).socket, user.socket);
   const config = () => ({ browser: "Zen", profile: "Missing", browserMode: "autonomous-agent" });
@@ -270,9 +292,9 @@ test("private runtime directories are tightened when ours and refused when forei
   try {
     const loose = path.join(base, "loose");
     fs.mkdirSync(loose, { mode: 0o755 });
-    fs.chmodSync(loose, 0o755);
+    if (!IS_WINDOWS) fs.chmodSync(loose, 0o755);
     privateDir(loose);
-    assert.equal(fs.statSync(loose).mode & 0o777, 0o700);
+    if (!IS_WINDOWS) assert.equal(fs.statSync(loose).mode & 0o777, 0o700);
     const file = path.join(base, "file");
     fs.writeFileSync(file, "");
     assert.throws(() => privateDir(file));
@@ -291,18 +313,24 @@ test("the installer keeps writes and removals inside the browser folder", async 
     fs.mkdirSync(outside);
     assertInside(root, path.join(root, "defaults", "pref", "zen-mcp-prefs.js"));
     const link = path.join(base, "link");
-    fs.symlinkSync(root, link);
+    const dirType = IS_WINDOWS ? "junction" : "dir";
+    fs.symlinkSync(root, link, dirType);
     assert.equal(assertInside(link, path.join(link, "zen-mcp.cfg")), path.join(fs.realpathSync(root), "zen-mcp.cfg"));
-    fs.symlinkSync(outside, path.join(root, "defaults", "pref"));
+    fs.symlinkSync(outside, path.join(root, "defaults", "pref"), dirType);
     assert.throws(() => assertInside(root, path.join(root, "defaults", "pref", "zen-mcp-prefs.js")), /outside/);
-    fs.symlinkSync(path.join(outside, "x.cfg"), path.join(root, "zen-mcp.cfg"));
-    assert.throws(() => assertInside(root, path.join(root, "zen-mcp.cfg")), /outside/);
+    try {
+      fs.symlinkSync(path.join(outside, "x.cfg"), path.join(root, "zen-mcp.cfg"));
+      assert.throws(() => assertInside(root, path.join(root, "zen-mcp.cfg")), /outside/);
+    } catch (error) {
+      if (!IS_WINDOWS || error.code !== "EPERM") throw error;
+    }
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
 });
 
 test("sudo writes need a path that only root can change", async () => {
+  if (IS_WINDOWS) return;
   const { assertRootChain } = await import("../dist/install.js");
   assertRootChain("/usr/zen-mcp-test/zen-mcp.cfg");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-chain-"));
@@ -310,5 +338,38 @@ test("sudo writes need a path that only root can change", async () => {
     if (process.getuid?.() !== 0) assert.throws(() => assertRootChain(path.join(dir, "zen-mcp.cfg")), /non-root/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("loopback TCP endpoints validate loopback host, redact tokens, and send the auth token on the wire", async () => {
+  const { displayEndpoint, parseEndpoint } = await import("../dist/paths.js");
+  const { call } = await import("../dist/zen.js");
+  const token = "0123456789abcdef0123456789abcdef";
+  assert.deepEqual(parseEndpoint(`tcp://127.0.0.1:43210#${token}`), {
+    kind: "tcp",
+    host: "127.0.0.1",
+    port: 43210,
+    token,
+  });
+  assert.equal(displayEndpoint(`tcp://127.0.0.1:43210#${token}`), "tcp://127.0.0.1:43210");
+  assert.throws(() => parseEndpoint("tcp://192.168.1.5:43210#" + token), /Invalid loopback bridge endpoint/);
+  assert.throws(() => parseEndpoint("tcp://127.0.0.1:99999#" + token), /Invalid loopback bridge endpoint/);
+
+  let received;
+  const server = net.createServer((peer) => {
+    peer.once("data", (bytes) => {
+      received = JSON.parse(bytes.toString());
+      peer.end(JSON.stringify({ ok: true, content: [{ type: "text", text: "pong" }] }) + "\n");
+    });
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const endpoint = formatTcpEndpoint(server.address().port, token);
+    const reply = await call("ping", {}, 2000, undefined, undefined, { socket: endpoint, reason: "test" });
+    assert.deepEqual(reply, [{ type: "text", text: "pong" }]);
+    assert.equal(received.token, token);
+    assert.equal(received.tool, "ping");
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
   }
 });

@@ -21,7 +21,7 @@ Claude Code, Codex ve diğer MCP ajanları hâlihazırda kullandığınız taray
 
 ## Hızlı başlangıç
 
-Node.js 22 veya üzeri, Linux ya da macOS ve yazma izninizin olduğu bir klasöre kurulmuş Zen veya Firefox tabanlı bir tarayıcı gerekir.
+Node.js 22 veya üzeri, Linux, Windows ya da macOS ve yazma izninizin olduğu bir klasöre kurulmuş Zen veya Firefox tabanlı bir tarayıcı gerekir (gerekirse `sudo` veya Windows yönetici onayı ile).
 
 > [!WARNING]
 > **macOS test edilmedi, kullanım riski size aittir.** Kodda macOS desteği var ancak şimdiye
@@ -50,7 +50,7 @@ Diğer istemciler, `doctor` komutu, güncelleme, kaldırma ve kaynak koddan çal
 MCP istemcisi ──stdio──▶ zen-browser-mcp ──yerel soket──▶ tarayıcı içindeki köprü ──▶ web sayfaları
 ```
 
-`install` komutu, tarayıcıya küçük bir otomatik yapılandırma yükleyicisi ekler. Bu yükleyici, tarayıcı içinde özel bir Unix soketi üzerinden bağlantıları dinleyen bir köprü başlatır. Kullandığınız MCP istemcisinin çalıştırdığı sunucu da bu köprüyle iletişim kurar. Etkileşimler, sayfanın kendi işleminden gelen güvenilir olaylar olarak sayfaya iletilir. Böylece siz tarayıcıyı kullanmaya devam ederken ajanlar arka plan sekmelerinde çalışabilir.
+`install` komutu, tarayıcıya küçük bir otomatik yapılandırma yükleyicisi ekler. Bu yükleyici, tarayıcı içinde Linux/macOS'ta özel bir Unix soketi (Windows'ta ise token doğrulamalı bir `127.0.0.1` loopback portu) üzerinden bağlantıları dinleyen bir köprü başlatır. Kullandığınız MCP istemcisinin çalıştırdığı sunucu da bu köprüyle iletişim kurar. Etkileşimler, sayfanın kendi işleminden gelen güvenilir olaylar olarak sayfaya iletilir. Böylece siz tarayıcıyı kullanmaya devam ederken ajanlar arka plan sekmelerinde çalışabilir.
 
 ## Güvenlik
 

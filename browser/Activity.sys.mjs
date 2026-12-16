@@ -108,7 +108,7 @@ export function activity(ctx) {
   async function openHistory(win) {
     const { readRecent, renderPage } = ctx.activityView;
     const entries = (await readRecent(ctx.activityPath, 2 * 1048576)).slice(-500);
-    const path = `${ctx.runtimeDir}/${ctx.app}-history.html`;
+    const path = PathUtils.join(ctx.runtimeDir, `${ctx.app}-history.html`);
     await IOUtils.writeUTF8(path, renderPage(entries, ctx.L, ctx.activityPath), { mode: "overwrite" });
     await IOUtils.setPermissions(path, 0o600).catch(() => {});
     const tab = win.gBrowser.addTrustedTab(Services.io.newFileURI(ctx.localFile(path)).spec, { inBackground: false });

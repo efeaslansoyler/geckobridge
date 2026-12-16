@@ -41,7 +41,7 @@ export type LaunchApproval = (label: string) => Promise<"open" | "always" | "dec
 type StartBrowser = (file: string, args: string[], options: SpawnOptions) => ChildProcess;
 
 export function installationFor(browser: string | undefined, installed: () => Browser[]): Browser {
-  if (browser?.includes("/")) {
+  if (browser && /[\\/]/.test(browser)) {
     const installation = browserAt(installationDirectory(browser));
     if (installation) return installation;
   } else {
@@ -72,19 +72,20 @@ export async function resetAgentProfile(browser?: string) {
 
 export function browserExecutable(installation: Browser, platform = process.platform): string {
   const { dir, name } = installation;
-  if (platform !== "linux" && platform !== "darwin")
-    throw new Error("On-demand browser startup is supported on Linux and macOS.");
+  if (platform !== "linux" && platform !== "darwin" && platform !== "win32")
+    throw new Error("On-demand browser startup is supported on Linux, macOS and Windows.");
   const binDir = platform === "darwin" ? path.join(dir, "..", "MacOS") : dir;
   const ini = fs.readFileSync(path.join(dir, "application.ini"), "utf8");
   const remote = /^RemotingName=(.+)$/m.exec(ini)?.[1].trim();
   const app = name.toLowerCase();
+  const ext = platform === "win32" ? ".exe" : "";
   // why: Distro packages may give their remoting identity and executable different names.
   for (const candidate of [app, remote, app.replaceAll(" ", "-"), path.basename(dir)]) {
     if (!candidate || !/^[a-z0-9][a-z0-9 ._-]*$/i.test(candidate)) continue;
-    const file = path.join(binDir, candidate);
+    const file = path.join(binDir, ext && !candidate.toLowerCase().endsWith(ext) ? candidate + ext : candidate);
     try {
       if (!fs.statSync(file).isFile()) continue;
-      fs.accessSync(file, fs.constants.X_OK);
+      if (platform !== "win32") fs.accessSync(file, fs.constants.X_OK);
       return file;
     } catch {}
   }

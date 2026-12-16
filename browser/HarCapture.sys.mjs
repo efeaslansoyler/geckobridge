@@ -329,7 +329,7 @@ export class HarCapture {
     const name = Services.uuid.generateUUID().toString().slice(1, -1);
     const path = PathUtils.join(this.env.dir, `capture-${name}.har`);
     await IOUtils.writeUTF8(path, JSON.stringify(data), { tmpPath: path + ".tmp", mode: "create" });
-    await IOUtils.setPermissions(path, 0o600);
+    await IOUtils.setPermissions(path, 0o600).catch(() => {});
     this.env.setTimeout(() => IOUtils.remove(path).catch(() => {}), RETENTION);
     return path;
   }

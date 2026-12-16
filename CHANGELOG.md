@@ -9,6 +9,11 @@ change tool names, parameters or results.
 
 ### Added
 
+- Native Windows support for Zen and Firefox-based browsers: token-authenticated loopback TCP
+  bridge transport (`127.0.0.1`), standard `%APPDATA%` / `%LOCALAPPDATA%` paths, Windows
+  browser discovery and UAC-elevated `install`/`uninstall`, on-demand `.exe` launching,
+  `parent.lock` profile lock checks, Windows Named Pipe local relays, and a `windows-latest` CI
+  matrix.
 - **Take over** on the island's row: on an agent's tab, one click gives you the tab for a while and
   **Give back**, at the same place, returns it, with an optional note. Meanwhile agents can neither
   act nor look there; the running call is interrupted, watches pause, a video recording ends and

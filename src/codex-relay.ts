@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CODEX_RUNTIME_DIR, foreignOwned, privateDir } from "./paths.ts";
+import { CODEX_RUNTIME_DIR, IS_WINDOWS, foreignOwned, privateDir, windowsPipeName } from "./paths.ts";
 import { subscribe } from "./zen.ts";
 import { browserResolver, deliveryScope, type Selection } from "./instances.ts";
 import { THREAD_ID, deliverCodexPick } from "./delivery.ts";
@@ -12,7 +12,8 @@ import { THREAD_ID, deliverCodexPick } from "./delivery.ts";
 export type RelayOptions = { threadId: string; cwd: string; label?: string };
 export function relaySocket(threadId: string, scope = deliveryScope()) {
   if (!THREAD_ID.test(threadId)) throw new Error("An exact Codex thread UUID is required.");
-  return path.join(CODEX_RUNTIME_DIR, `${scope ? scope + "." : ""}${threadId}.sock`);
+  const name = `${scope ? scope + "." : ""}${threadId}`;
+  return IS_WINDOWS ? windowsPipeName(`codex-relay-${name}`) : path.join(CODEX_RUNTIME_DIR, `${name}.sock`);
 }
 
 export function contactRelay(
@@ -102,7 +103,8 @@ export async function runCodexRelay(initial: RelayOptions, target: Selection) {
   browserResolver.pinDelivery(target);
   const scope = deliveryScope(target);
   const socketPath = relaySocket(initial.threadId, scope);
-  privateDir(path.dirname(socketPath));
+  const markerPath = path.join(CODEX_RUNTIME_DIR, `${scope ? scope + "." : ""}${initial.threadId}.sock`);
+  privateDir(CODEX_RUNTIME_DIR);
   if (await contactRelay(initial.threadId, "ping", undefined, scope)) return;
   let options = initial;
   let subscription: ReturnType<typeof subscribe> | undefined;
@@ -172,9 +174,13 @@ export async function runCodexRelay(initial: RelayOptions, target: Selection) {
       }
     });
   });
+  const cleanupMarker = () => {
+    if (IS_WINDOWS) fs.rmSync(markerPath, { force: true });
+  };
   const listen = () => server.listen(socketPath);
   server.once("listening", () => {
-    fs.chmodSync(socketPath, 0o600);
+    if (IS_WINDOWS) fs.writeFileSync(markerPath, String(process.pid));
+    else fs.chmodSync(socketPath, 0o600);
     connect();
   });
   server.on("error", (error) => {
@@ -182,6 +188,7 @@ export async function runCodexRelay(initial: RelayOptions, target: Selection) {
       console.error(error.message);
       process.exit(1);
     }
+    if (IS_WINDOWS) process.exit(0);
     // why: A receiver that is listening or still starting must keep its endpoint.
     let inode: number;
     try {
@@ -211,9 +218,11 @@ export async function runCodexRelay(initial: RelayOptions, target: Selection) {
   });
   listen();
   const stop = () => {
+    cleanupMarker();
     subscription?.close();
     server.close(() => process.exit(0));
   };
+  process.once("exit", cleanupMarker);
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
 }

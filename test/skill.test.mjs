@@ -167,16 +167,24 @@ test("the skill is never installed by a refresh, and a link is never written thr
     fs.renameSync(skill.dir, elsewhere);
     refreshSkills(skill.targets);
     assert.equal(fs.existsSync(skill.dir), false);
-    fs.symlinkSync(elsewhere, skill.dir);
+    fs.symlinkSync(elsewhere, skill.dir, process.platform === "win32" ? "junction" : "dir");
     refreshSkills(skill.targets);
     assert.equal(fs.readFileSync(path.join(elsewhere, "SKILL.md"), "utf8"), "older");
     fs.rmSync(skill.dir);
     fs.mkdirSync(skill.dir);
     fs.copyFileSync(path.join(elsewhere, ".installed"), path.join(skill.dir, ".installed"));
-    fs.symlinkSync(path.join(elsewhere, "SKILL.md"), skill.file);
-    refreshSkills(skill.targets);
-    assert.equal(skill.read(), "older");
-    assert(fs.lstatSync(skill.file).isSymbolicLink());
+    let fileLinked = true;
+    try {
+      fs.symlinkSync(path.join(elsewhere, "SKILL.md"), skill.file);
+    } catch (error) {
+      if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+      fileLinked = false;
+    }
+    if (fileLinked) {
+      refreshSkills(skill.targets);
+      assert.equal(skill.read(), "older");
+      assert(fs.lstatSync(skill.file).isSymbolicLink());
+    }
   } finally {
     skill.remove();
   }

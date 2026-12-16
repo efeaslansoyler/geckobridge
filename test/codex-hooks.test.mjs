@@ -73,12 +73,17 @@ function readControl(threadId) {
 test("a connected watcher leaves hooks available for unconfirmed threads; relay refresh and cleanup still work", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-relay-"));
   const previous = process.env.ZEN_MCP_SOCKET;
+  const isWin = process.platform === "win32";
+  const { windowsPipeName } = await import("../dist/paths.js");
   process.env.ZEN_MCP_SOCKET = path.join(dir, "browser.sock");
   const threadId = randomUUID();
   const confirmedId = randomUUID();
   const input = { session_id: threadId, cwd: dir, hook_event_name: "SessionStart" };
-  const watchSocket = path.join(path.dirname(relaySocket(threadId)), `watch.${deliveryScope()}.sock`);
-  fs.mkdirSync(path.dirname(watchSocket), { recursive: true, mode: 0o700 });
+  const scope = deliveryScope();
+  const watchSocket = isWin
+    ? windowsPipeName(scope ? `codex-watch-${scope}` : "codex-watch")
+    : path.join(path.dirname(relaySocket(threadId)), `watch.${scope}.sock`);
+  if (!isWin) fs.mkdirSync(path.dirname(watchSocket), { recursive: true, mode: 0o700 });
   const watcher = net.createServer((socket) => {
     socket.once("data", (bytes) => {
       const request = JSON.parse(bytes.toString());
@@ -116,7 +121,12 @@ test("a connected watcher leaves hooks available for unconfirmed threads; relay 
       socket.on("data", (update) => updates.push(JSON.parse(update.toString())));
     });
   });
-  await new Promise((resolve) => browser.listen(process.env.ZEN_MCP_SOCKET, resolve));
+  if (isWin) {
+    await new Promise((resolve) => browser.listen(0, "127.0.0.1", resolve));
+    fs.writeFileSync(process.env.ZEN_MCP_SOCKET, JSON.stringify({ port: browser.address().port }));
+  } else {
+    await new Promise((resolve) => browser.listen(process.env.ZEN_MCP_SOCKET, resolve));
+  }
   await new Promise((resolve) => watcher.listen(watchSocket, resolve));
   try {
     await handleCodexHook({ ...input, session_id: confirmedId });
@@ -150,6 +160,7 @@ test("a connected watcher leaves hooks available for unconfirmed threads; relay 
     await new Promise((resolve) => browser.close(resolve));
     if (previous === undefined) delete process.env.ZEN_MCP_SOCKET;
     else process.env.ZEN_MCP_SOCKET = previous;
-    fs.rmSync(dir, { recursive: true, force: true });
+    await waitUntil(() => alive().length === 0).catch(() => {});
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }
 });

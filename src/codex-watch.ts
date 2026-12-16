@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { CODEX_RUNTIME_DIR, NAME, foreignOwned, privateDir } from "./paths.ts";
+import { CODEX_RUNTIME_DIR, IS_WINDOWS, NAME, foreignOwned, privateDir, windowsPipeName } from "./paths.ts";
 import { subscribe } from "./zen.ts";
 import { browserResolver, deliveryScope, listening, type Selection } from "./instances.ts";
 import { THREAD_ID, deliverCodexPick } from "./delivery.ts";
@@ -15,7 +15,10 @@ import { contactRelay } from "./codex-relay.ts";
 
 const CODEX_HOME = process.env.CODEX_HOME || path.join(os.homedir(), ".codex");
 export const DAEMON_SOCKET = path.join(CODEX_HOME, "app-server-control", "app-server-control.sock");
-const watchSocket = (scope: string) => path.join(CODEX_RUNTIME_DIR, scope ? `watch.${scope}.sock` : "watch.sock");
+const watchSocket = (scope: string) =>
+  IS_WINDOWS
+    ? windowsPipeName(scope ? `codex-watch-${scope}` : "codex-watch")
+    : path.join(CODEX_RUNTIME_DIR, scope ? `watch.${scope}.sock` : "watch.sock");
 const POLL_MS = 2000;
 const IDLE_EXIT_MS = 10 * 60_000; // why: Exit a watcher with no visible windows and let the next hook or MCP connection restart it.
 
@@ -390,7 +393,7 @@ export async function runCodexWatch(target: Selection) {
       server.once("error", reject);
       server.listen(socketPath, () => {
         server.off("error", reject);
-        fs.chmodSync(socketPath, 0o600);
+        if (!IS_WINDOWS) fs.chmodSync(socketPath, 0o600);
         resolve();
       });
     });
@@ -400,6 +403,7 @@ export async function runCodexWatch(target: Selection) {
     await listen();
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EADDRINUSE") throw error;
+    if (IS_WINDOWS) return;
     const before = fs.lstatSync(socketPath, { throwIfNoEntry: false });
     if (await listening(socketPath)) return;
     const after = fs.lstatSync(socketPath, { throwIfNoEntry: false });

@@ -19,7 +19,10 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   browser windows are ready. Zen's stderr may go to `/dev/null`, so the bridge writes early
   errors to a runtime log even when the browser console is unavailable.
 - `security.sandbox.content.read_path_whitelist` must be set before the first content process
-  starts (`main.js` writes it to the default branch during autoconfig).
+  starts (`main.js` writes it to the default branch during autoconfig). On Windows (`WINNT`),
+  entries must use native backslashes with a trailing backslash (`C:\...\`); forward slashes or
+  omitting the pref causes the Windows content sandbox to silently block `JSWindowActor` child
+  modules.
 - Tool group factories (`readTools(ctx)` …) destructure `ctx` when they are created, so
   `main.js` builds them last; other modules read `ctx` at call time.
 - A `.sys.mjs` module has its own global: `globalThis` there is not `main.js`'s autoconfig
@@ -45,6 +48,12 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
 - The full Unix socket path is limited to 107 UTF-8 bytes on Linux and 103 on macOS.
   Long `XDG_RUNTIME_DIR` values can exceed the limit even with a short filename.
   On Linux use a short directory under `/run/user/<uid>` for disposable profiles.
+- On Windows (`WINNT`), `nsIServerSocket.initWithFilename()` fails with
+  `NS_ERROR_SOCKET_ADDRESS_NOT_SUPPORTED` (`0x804b0035`), `nsIFile.permissions` always reports
+  `0o666`, and `IOUtils` / `nsIFile.initWithPath()` expect native backslashes. Use an ephemeral
+  loopback TCP listener (`server.init(-1, true, -1)`) authenticated with a per-instance random
+  token stored in the user's private `%LOCALAPPDATA%\zen-mcp\runtime` metadata file, and check
+  `parent.lock` with exclusive open (`EBUSY` / `EACCES`) to detect an active profile.
 - In Zen, `CurProcD` is the installation's `browser/` subdirectory. Use `GreD`
   for the directory that matches the installer.
 - On Linux, file input streams cannot report `available()` for `/proc/self/status`.

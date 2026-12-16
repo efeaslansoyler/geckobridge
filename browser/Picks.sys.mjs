@@ -270,7 +270,9 @@ export class Picks {
     const { IOUtils } = win;
     const dir = this.env.shotsDir;
     await IOUtils.makeDirectory(dir, { permissions: 0o700 });
-    const path = `${dir}/${Date.now()}-${String(++this.shotId).padStart(6, "0")}.png`;
+    const path = win.PathUtils
+      ? win.PathUtils.join(dir, `${Date.now()}-${String(++this.shotId).padStart(6, "0")}.png`)
+      : `${dir}/${Date.now()}-${String(++this.shotId).padStart(6, "0")}.png`;
     await IOUtils.write(path, new Uint8Array(await blob.arrayBuffer()));
     const files = (await IOUtils.getChildren(dir)).sort();
     for (const old of files.slice(0, -MAX_SHOTS)) await IOUtils.remove(old).catch(() => {});

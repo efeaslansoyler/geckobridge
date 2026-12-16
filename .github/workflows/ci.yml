@@ -12,10 +12,11 @@ jobs:
   test:
     # Unit tests only: they run the real bridge and actor code against in-memory fixtures.
     # The live checks in scripts/ need a real browser and are run by hand (see CONTRIBUTING.md).
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest, windows-latest]
         node: [22, 24]
     steps:
       - uses: actions/checkout@v7

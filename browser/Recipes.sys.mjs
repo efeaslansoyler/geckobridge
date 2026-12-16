@@ -83,6 +83,8 @@ export function describeStep(step) {
   }
 }
 
+const joinPath = (base, name) => `${base}${base.includes("\\") ? "\\" : "/"}${name}`;
+
 export function formatRecipe(recipe, { dir, images = false } = {}) {
   const lines = [
     `Recipe ${quote(recipe.name)} (id ${recipe.id}), shown by the user on ${localDay(recipe.createdAt)}.`,
@@ -105,7 +107,7 @@ export function formatRecipe(recipe, { dir, images = false } = {}) {
     }
     const frame = step.frameUrl ? ` [in frame ${plain(step.frameUrl)}]` : "";
     lines.push(`${i + 1}. ${describeStep(step)}${frame}`);
-    if (images && dir && step.image) lines.push(`   image: ${dir}/${step.image}`);
+    if (images && dir && step.image) lines.push(`   image: ${joinPath(dir, step.image)}`);
   });
   if (!images && recipe.steps.some((s) => s.image))
     lines.push("Each step has a screenshot: get the recipe with images: true for their paths.");
@@ -121,14 +123,14 @@ export class Recipes {
 
   #path(id) {
     if (!/^[a-z0-9-]+$/.test(String(id))) throw new Error(`Unknown recipe: ${id}`);
-    return `${this.dir}/${id}`;
+    return joinPath(this.dir, id);
   }
 
   async #unusedId(name) {
     const base = slug(name);
     for (let n = 1; ; n++) {
       const id = n === 1 ? base : `${base}-${n}`;
-      if (!(await this.io.exists(`${this.dir}/${id}`))) return id;
+      if (!(await this.io.exists(joinPath(this.dir, id)))) return id;
     }
   }
 
@@ -160,7 +162,7 @@ export class Recipes {
       for (const key of ["image", "crop"]) {
         if (!kept[key]) continue;
         try {
-          await this.io.move(`${imagesDir}/${kept[key]}`, `${folder}/${kept[key]}`);
+          await this.io.move(joinPath(imagesDir, kept[key]), joinPath(folder, kept[key]));
         } catch {
           delete kept[key];
         }
@@ -177,18 +179,18 @@ export class Recipes {
       createdAt: this.now().toISOString(),
       steps,
     };
-    await this.io.writeText(`${folder}/recipe.json`, JSON.stringify(recipe, null, 2) + "\n");
+    await this.io.writeText(joinPath(folder, "recipe.json"), JSON.stringify(recipe, null, 2) + "\n");
     return recipe;
   }
 
   text(recipe, { images = false } = {}) {
-    return formatRecipe(recipe, { dir: `${this.dir}/${recipe.id}`, images });
+    return formatRecipe(recipe, { dir: joinPath(this.dir, recipe.id), images });
   }
 
   async get(id) {
     let text;
     try {
-      text = await this.io.readText(`${this.#path(id)}/recipe.json`);
+      text = await this.io.readText(joinPath(this.#path(id), "recipe.json"));
     } catch {
       throw new Error(`Unknown recipe: ${id}. List them with recipes action: list.`);
     }
@@ -200,7 +202,7 @@ export class Recipes {
     const recipes = [];
     for (const folder of await this.io.children(this.dir)) {
       try {
-        const recipe = JSON.parse(await this.io.readText(`${folder}/recipe.json`));
+        const recipe = JSON.parse(await this.io.readText(joinPath(folder, "recipe.json")));
         if (origin && recipe.origin !== origin) continue;
         const { id, name, note, startUrl, createdAt, steps } = recipe;
         recipes.push({ id, name, note, origin: recipe.origin, startUrl, createdAt, steps: steps.length });
@@ -211,7 +213,7 @@ export class Recipes {
 
   async remove(id) {
     const folder = this.#path(id);
-    if (!(await this.io.exists(`${folder}/recipe.json`))) throw new Error(`Unknown recipe: ${id}`);
+    if (!(await this.io.exists(joinPath(folder, "recipe.json")))) throw new Error(`Unknown recipe: ${id}`);
     await this.io.remove(folder);
   }
 }
@@ -241,7 +243,7 @@ export function recipeTools(ctx) {
       if (!id) throw new Error(`${action} needs the recipe id (from recipes action: list).`);
       if (action === "get") {
         const recipe = await store.get(id);
-        return text(formatRecipe(recipe, { dir: `${store.dir}/${id}`, images }));
+        return text(formatRecipe(recipe, { dir: joinPath(store.dir, id), images }));
       }
       if (action === "delete") {
         const recipe = await store.get(id);

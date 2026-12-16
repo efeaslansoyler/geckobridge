@@ -4,11 +4,11 @@
 
 - Node.js 22 or newer.
 - An MCP client: Claude Code, Codex, OpenCode or any client that runs a local stdio server.
-- Linux, or macOS **(untested: use it at your own risk)**, and a Gecko browser installed in a
-  folder you can write to (with `sudo` if
-  needed). The [compatibility matrix](browser-compatibility.md) lists the tested Linux builds
-  of Zen, Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox. Flatpak and Snap installations
-  are read-only and not supported.
+- Linux, Windows, or macOS **(untested: use it at your own risk)**, and a Gecko browser installed
+  in a folder you can write to (with `sudo` on Linux/macOS or UAC elevation on Windows if needed).
+  The [compatibility matrix](browser-compatibility.md) lists the tested Linux builds of Zen,
+  Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox. Flatpak and Snap installations are
+  read-only and not supported.
 
 ## Install
 
@@ -24,7 +24,8 @@ rather than running npm as root.
 `zen-browser-mcp install` adds a small
 [autoconfig](https://support.mozilla.org/kb/customizing-firefox-using-autoconfig) loader to
 every supported browser installation it finds and copies the bridge files to
-`~/.local/share/zen-mcp`. It asks for `sudo` when an installation is not writable. If it
+`~/.local/share/zen-mcp` (`%LOCALAPPDATA%\zen-mcp\data` on Windows). It asks for `sudo` (or
+Windows UAC approval) when an installation is not writable. If it
 doesn't find your browser, pass the folder that contains `application.ini`:
 
 ```sh
@@ -87,8 +88,9 @@ npm uninstall -g zen-browser-mcp
 ```
 
 `uninstall` removes the loader and the bridge files. Restart the browser and remove the `zen`
-server from your MCP client. Settings in `~/.config/zen-mcp` and the activity log and recipes
-in `~/.local/state/zen-mcp` stay until you delete them.
+server from your MCP client. Settings in `~/.config/zen-mcp` (`%APPDATA%\zen-mcp` on Windows)
+and the activity log and recipes in `~/.local/state/zen-mcp` (`%LOCALAPPDATA%\zen-mcp\state` on
+Windows) stay until you delete them.
 
 ## From source
 

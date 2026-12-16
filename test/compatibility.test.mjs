@@ -4,6 +4,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer } from "../dist/server.js";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import { identifyAgent, agentTheme, applyTheme, agentIcon, commonAgent } from "../browser/Agent.sys.mjs";
 
 test("client identity uses initialization metadata and provides safe theme fallbacks", () => {
@@ -28,7 +29,7 @@ test("each known agent has its own icon file, others a drawn one", () => {
   for (const id of ["claude", "codex", "antigravity", "opencode", "multi"]) {
     const url = new URL(agentIcon({ id }));
     assert.equal(url.protocol, "file:");
-    assert.ok(fs.existsSync(url.pathname), url.pathname);
+    assert.ok(fs.existsSync(fileURLToPath(url)), url.pathname);
   }
   assert.match(agentIcon(identifyAgent("Other Client")), /^data:image\/svg\+xml,/);
 });
