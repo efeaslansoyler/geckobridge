@@ -9,6 +9,14 @@ change tool names, parameters or results.
 
 ### Added
 
+- **Live continuous element picker, full DOM tree navigation, and region picks**: picking stays
+  active on the page until you press **Send** or **Cancel**, with each of up to 8 selected items
+  getting its own distinct highlight color synced between page badges and the island. The island
+  stays folded to a single compact pill while you pick so small windows remain unobstructed; press
+  **Enter** or click **Note / Send ▾** to expand the scrollable item list with optional per-item
+  notes (preserving drafts), use **↑ / ↓ / ← / →** (or the island's tree stepper) to move between
+  parent, child and sibling elements with a live breadcrumb, or drag any rectangle (or press **R**)
+  to send a cropped region screenshot with the elements and source locations inside it.
 - **Agent pop-out view** (in-browser picture-in-picture): click **Pop out** on the island's hover
   preview, or choose **Watch in pop-out** from an agent tab's context menu, to keep a draggable,
   resizable live view of an agent tab floating across tabs and workspaces. It hides automatically

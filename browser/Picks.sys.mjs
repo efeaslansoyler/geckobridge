@@ -39,7 +39,7 @@ export class Picks {
   #begin(win, browser) {
     if (this.current) this.end();
     const onTabSelect = () => {
-      if (this.current?.browser === browser && !this.current.info) this.end();
+      if (this.current?.browser === browser && !this.current.info && !this.current.liveItems?.length) this.end();
     };
     win.gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
     const target = this.env.channels.target();
@@ -50,6 +50,8 @@ export class Picks {
       onTabSelect,
       targetId: target?.id ?? "",
       agent: target?.agent ?? this.env.theme(null),
+      live: false,
+      liveItems: [],
     };
     this.env.island?.picking(browser, this.current.agent);
     return this.current;
@@ -64,18 +66,69 @@ export class Picks {
     const current = this.#begin(win, browser);
     browser.focus();
     try {
-      const info = await this.pageQuery(browser, "pick_start", { fromContext, agent: current.agent });
+      const info = await this.pageQuery(browser, "pick_start", {
+        fromContext,
+        agent: current.agent,
+        continuous: true,
+      });
       if (this.current !== current) return;
-      if (!info || info.cancelled) this.end();
-      else await this.compose(current, info);
+      if (info?.started) {
+        current.live = true;
+      } else if (!info || info.cancelled) {
+        this.end();
+      } else {
+        await this.compose(current, info);
+      }
     } catch (e) {
       this.env.logError("pick", e);
       if (this.current === current) this.end();
     }
   }
 
-  async compose(current, result) {
+  onUpdate(message) {
+    const current = this.current;
+    if (!current?.live || !message?.isTop || message.browserId !== current.browser.browserId) return;
+    if (message.cancelled) {
+      this.end();
+      return;
+    }
+    if (message.focusNote) {
+      this.env.island?.focusPickNote?.();
+      return;
+    }
+    const items = Array.isArray(message.items) ? message.items : [];
+    current.liveItems = items;
+    if (!items.length) {
+      this.env.island?.picking(current.browser, current.agent);
+      return;
+    }
     const { L } = this.env;
+    const label =
+      items.length === 1
+        ? L(`1/8 selected · ${items[0].label}`, `1/8 seçili · ${items[0].label}`)
+        : L(`${items.length}/8 selected`, `${items.length}/8 seçili`);
+    const targets = this.env.targets().map(({ id, label: targetLabel, agent }) => ({ id, name: targetLabel, agent }));
+    this.env.island?.compose(current.browser, label, targets, current.targetId, items.length, {
+      items,
+      activeIndex: message.activeIndex ?? -1,
+      preserveDraft: true,
+      autoFocus: false,
+    });
+  }
+
+  removeItem(index) {
+    const current = this.current;
+    if (!current?.live) return;
+    this.pageQuery(current.browser, "pick_remove", { index }).catch(() => {});
+  }
+
+  stepItem(index, direction) {
+    const current = this.current;
+    if (!current?.live) return;
+    this.pageQuery(current.browser, "pick_step", { index, direction }).catch(() => {});
+  }
+
+  async #prepareItems(current, result) {
     const infos = result.items || [result];
     if (!infos.length || infos.length > 8) throw new Error("Choose between 1 and 8 elements.");
     if (current.document && current.document !== current.browser.browsingContext?.currentWindowGlobal)
@@ -86,7 +139,7 @@ export class Picks {
     current.preparing = true;
     const sources = infos.map((info) => this.source(current, info));
     for (const [index, info] of infos.entries()) {
-      if (this.current !== current) return;
+      if (this.current !== current) return null;
       if (current.browser.browsingContext?.currentWindowGlobal !== current.document)
         throw new Error("The page changed; select the elements again.");
       const shot = await this.shot(current.browser, info).catch((e) => {
@@ -95,10 +148,17 @@ export class Picks {
       });
       current.items.push({ info, shot, source: await sources[index] });
     }
-    if (this.current !== current) return;
+    if (this.current !== current) return null;
     current.preparing = false;
     current.shot = current.items[0].shot;
     current.source = current.items[0].source;
+    return infos;
+  }
+
+  async compose(current, result) {
+    const { L } = this.env;
+    const infos = await this.#prepareItems(current, result);
+    if (!infos || this.current !== current) return;
     const info = infos[0];
     const label =
       infos.length > 1
@@ -146,12 +206,23 @@ export class Picks {
     const { L } = this.env;
     const current = this.current;
     if (current) this.env.assertSiteAccess(current.browser);
-    if (!current?.info || current.sending || current.preparing) return;
+    if (!current || current.sending || current.preparing) return;
+    if (!current.info && !(current.live && current.liveItems?.length)) return;
     if (current.document && current.browser.browsingContext?.currentWindowGlobal !== current.document) {
       this.end();
       throw new Error("The page changed before sending; select the elements again.");
     }
     current.sending = true;
+    if (!current.info && current.live) {
+      const snap = await this.pageQuery(current.browser, "pick_snapshot", {});
+      if (this.current !== current) return;
+      if (!snap || snap.cancelled) {
+        this.end();
+        return;
+      }
+      const prepared = await this.#prepareItems(current, snap);
+      if (!prepared || this.current !== current) return;
+    }
     const { content, meta } = this.message(current, note, targetId, elementNotes);
     const notes = current.items?.length > 1 ? current.items.map((_, i) => elementNotes[i]?.trim() ?? "") : [];
     // why: A disconnect cannot silently redirect a pick to a different session.
@@ -198,6 +269,38 @@ export class Picks {
       };
     }
     const { rect, viewport } = info;
+    if (info.kind === "region") {
+      const lines = [
+        note,
+        "",
+        `Page: ${info.title ? `${oneLine(info.title)} — ` : ""}${oneLine(info.url)}`,
+        `Region: ${Math.round(rect.width)}×${Math.round(rect.height)} at (${Math.round(rect.x)}, ${Math.round(rect.y)}) in a ${Math.round(viewport.width)}×${Math.round(viewport.height)} viewport`,
+      ];
+      if (shot) lines.push(`Screenshot: ${shot}`);
+      if (info.elements?.length) {
+        lines.push("Elements in region:");
+        for (const el of info.elements) {
+          const acc =
+            el.role || el.name ? ` (${oneLine(el.role || "element")}${el.name ? ` "${oneLine(el.name)}"` : ""})` : "";
+          const txt = el.text ? ` — "${oneLine(el.text)}"` : "";
+          lines.push(`- ${oneLine(el.selector)}${acc}${txt}`);
+        }
+      }
+      if (info.components) {
+        const { framework, chain, file } = info.components;
+        lines.push(
+          `Components (${oneLine(framework)}): ${chain.map(oneLine).join(" > ")}${file ? `  (${oneLine(file)})` : ""}`,
+        );
+      }
+      if (source?.unknown) lines.push("Source: unknown");
+      if (source?.chain) lines.push(...sourceLines(source));
+      if (source?.cssRules?.length) lines.push(...cssLines(source.cssRules));
+      const meta = { url: info.url, kind: "region" };
+      if (targetId && this.env.hasAccess(browser.browserId, targetId)) meta.tab_id = String(browser.browserId);
+      else meta.source_tab = String(browser.browserId);
+      if (shot) meta.screenshot = shot;
+      return { content: lines.join("\n"), meta };
+    }
     const lines = [
       note,
       "",

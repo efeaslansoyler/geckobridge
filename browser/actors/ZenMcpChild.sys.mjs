@@ -83,6 +83,11 @@ export class ZenMcpChild extends JSWindowActorChild {
     elementLabel: reader.elementLabel,
     describeHit: (el, expected) => this.#reader.describeHit(el, expected),
     ripple: (x, y) => ripple(this.#env, x, y),
+    onPickUpdate: (payload) => {
+      try {
+        this.sendAsyncMessage("pick_update", payload);
+      } catch {}
+    },
   };
   #reader = new reader.PageReader(this.#env);
   #cursor = (this.#env.cursor = new VirtualCursor(this.#env));
@@ -273,6 +278,12 @@ export class ZenMcpChild extends JSWindowActorChild {
           return { value: this.#fileUpload(data.ref, data.files) };
         case "pick_start":
           return await this.#picker.start(data);
+        case "pick_snapshot":
+          return this.#picker.snapshot();
+        case "pick_remove":
+          return { removed: this.#picker.remove(data.index) };
+        case "pick_step":
+          return { moved: this.#picker.step(data.index, data.direction) };
         case "pick_theme":
           this.#picker.retheme();
           return null;
