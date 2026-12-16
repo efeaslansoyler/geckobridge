@@ -39,12 +39,15 @@ export class TabMenu {
     const release = win.document.createXULElement("menuitem");
     release.id = MENU_ID + "-release";
     menu.insertBefore(release, item.nextSibling);
+    const pip = win.document.createXULElement("menuitem");
+    pip.id = MENU_ID + "-pip";
+    menu.insertBefore(pip, release.nextSibling);
     const permissionsMenu = win.document.createXULElement("menu");
     permissionsMenu.id = MENU_ID + "-permissions";
     permissionsMenu.setAttribute("label", L("Agent settings", "Ajan ayarları"));
     const permissionsPopup = win.document.createXULElement("menupopup");
     permissionsMenu.append(permissionsPopup);
-    menu.insertBefore(permissionsMenu, release.nextSibling);
+    menu.insertBefore(permissionsMenu, pip.nextSibling);
     const give = win.document.createXULElement("menu");
     give.className = "menu-iconic";
     const targets = win.document.createXULElement("menupopup");
@@ -118,6 +121,15 @@ export class TabMenu {
       const hold = tabs.length === 1 && tab.hasAttribute(MARK) ? env.holdLabel(tab) : null;
       release.hidden = !hold;
       if (hold) release.setAttribute("label", L("Remove hold", "Tutmayı kaldır") + ` · ${hold}`);
+      const canPip = tabs.length === 1 && tab.hasAttribute(MARK) && !!env.togglePip;
+      pip.hidden = !canPip;
+      if (canPip)
+        pip.setAttribute(
+          "label",
+          env.watchingPip?.(tab.linkedBrowser)
+            ? L("Close agent pop-out", "Ajan pop-out'unu kapat")
+            : L("Watch in pop-out", "Pop-out'ta izle"),
+        );
       const members = tab && env.memberNames(tab);
       item.setAttribute("label", L("Take back from agent", "Ajandan geri al") + (members ? ` · ${members}` : ""));
       permissionsPopup.replaceChildren();
@@ -229,14 +241,20 @@ export class TabMenu {
     const onRelease = () => {
       for (const tab of shownTabs) if (tab.isConnected) env.releaseHold(tab);
     };
+    const onPip = () => {
+      const tab = shownTabs[0];
+      if (tab?.isConnected && tab.hasAttribute(MARK)) env.togglePip?.(tab.linkedBrowser);
+    };
     menu.addEventListener("popupshowing", onShowing);
     item.addEventListener("command", onCommand);
     release.addEventListener("command", onRelease);
+    pip.addEventListener("command", onPip);
     this.cleanups.add(() => {
       this.builders.delete(win);
       menu.removeEventListener("popupshowing", onShowing);
       item.remove();
       release.remove();
+      pip.remove();
       give.remove();
       permissionsMenu.remove();
       historyMenu.remove();

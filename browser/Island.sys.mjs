@@ -401,6 +401,7 @@ const CSS = `
     }
     /* live preview: on hover, a small live view of the agent's tab */
     & .preview {
+      position: relative;
       display: none;
       padding: 0 6px 6px;
       cursor: pointer;
@@ -413,6 +414,24 @@ const CSS = `
         object-position: top;
         border-radius: 11px;
         background: #000;
+      }
+
+      & button.popout {
+        position: absolute;
+        top: 8px;
+        right: 14px;
+        height: 24px;
+        padding: 0 8px;
+        border-radius: 8px;
+        background: rgba(14, 14, 14, 0.82);
+        color: #f3f3f3;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+        font-size: 11px;
+        opacity: 0.92;
+        &:hover {
+          background: rgba(30, 30, 30, 0.96);
+          opacity: 1;
+        }
       }
     }
     /* while a question is shown, the preview must not cover the page next to the buttons */
@@ -588,7 +607,9 @@ export class Island {
     const preview = node("div", "preview");
     preview.title = L("Go to tab", "Sekmeye git");
     const canvas = node("canvas");
-    preview.append(canvas);
+    const popout = node("button", "popout", L("⧉ Pop out", "⧉ Ayır"));
+    popout.title = L("Watch this tab in a floating pop-out view", "Bu sekmeyi yüzen pop-out pencerede izle");
+    preview.append(canvas, popout);
     const compose = node("div", "compose");
     const note = node("textarea");
     note.placeholder = L("What should the agent do?", "Ne yapılsın?");
@@ -651,6 +672,14 @@ export class Island {
     goto.addEventListener("click", () => goTo(mainBrowser()));
     wInfo.addEventListener("click", () => goTo(this.#worker()?.browser.deref()));
     preview.addEventListener("click", () => goTo(this.#previewBrowser()));
+    popout.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const targetBrowser = this.#previewBrowser();
+      if (targetBrowser) {
+        this.#stopPreview(win);
+        this.#actions.popOut?.(targetBrowser);
+      }
+    });
     const setOpen = (reason, on) => {
       const parts = this.#windows.get(win);
       if (!parts || parts[reason] === on) return;
@@ -1317,6 +1346,18 @@ export class Island {
     this.#look = { waiting, since: Date.now(), timer };
   }
 
+  activityOf(browser) {
+    if (!browser) return null;
+    const active = [...this.#workers.values()].filter((w) => w.browser.deref() === browser);
+    if (active.length) {
+      const latest = active.reduce((a, b) => (b.at > a.at ? b : a));
+      const action = latest.text.includes(" — ") ? latest.text.split(" — ").slice(1).join(" — ") : latest.text;
+      return { agent: latest.agent, action, active: true, at: latest.at };
+    }
+    const last = this.#lastOn.get(browser);
+    return last ? { agent: last.agent, action: "", active: false, at: last.at } : null;
+  }
+
   #previewBrowser() {
     return this.#stateNow() === "working" ? this.#worker()?.browser.deref() : this.#browser?.deref();
   }
@@ -1469,6 +1510,7 @@ export class Island {
       if (visible) this.#place(win);
       el.hidden = !visible;
     }
+    this.#actions.onRender?.();
   }
 
   #renderWorkers(win, parts, worker, hold, workers, now) {

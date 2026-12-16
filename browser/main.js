@@ -311,6 +311,7 @@ function logError(where, e) {
       calls: new Set(),
       stopGeneration: 0,
       island: null,
+      pip: null,
       shuttingDown: false,
 
       setLastAgent(theme) {
@@ -498,6 +499,8 @@ function logError(where, e) {
         ctx.access.release(tab.linkedBrowser.browserId);
         ctx.island?.refresh();
       },
+      togglePip: (browser) => ctx.pip?.toggle(browser),
+      watchingPip: (browser) => !!ctx.pip?.watching(browser),
       readConfig: () => ctx.readConfig(),
       writeConfig: (changes) => ctx.writeConfig(changes),
       setMode: (mode) => ctx.island?.setMode(mode),
@@ -894,6 +897,7 @@ function logError(where, e) {
     function attachWindow(win) {
       listener.attach(win);
       ctx.island?.attach(win);
+      ctx.pip?.attach(win);
       ctx.tabMenu.attach(win);
       ctx.picks.attachPageMenu(win);
       ctx.demonstrations.attachPageMenu(win);
@@ -928,6 +932,7 @@ function logError(where, e) {
       ctx.shuttingDown = false;
       sss.loadAndRegisterSheet(markSheet, sss.USER_SHEET);
       const { Island } = load("Island");
+      const { AgentPip } = load("AgentPip");
       ctx.island = new Island(
         {
           stop: () => ctx.stopClaude(),
@@ -948,8 +953,53 @@ function logError(where, e) {
           takeover: (browser) => ctx.takeoverOf(browser),
           takeOver: (browser) => ctx.takeOver(browser),
           giveBack: (browser, note) => ctx.giveBack(browser, note),
+          popOut: (browser) => ctx.pip?.open(browser),
+          onRender: () => ctx.pip?.refresh(),
         },
         { setTimeout, clearTimeout },
+      );
+      ctx.pip = new AgentPip(
+        {
+          goTo: (browser) => ctx.goToTab(browser),
+          takeOver: (browser) => ctx.takeOver(browser),
+          stop: () => ctx.stopClaude(),
+          resume: () => ctx.resumeClaude(),
+          stopped: () => !!state.paused,
+          takeover: (browser) => ctx.takeoverOf(browser),
+          isAgentTab: (browser) => !!browser?.isConnected && state.tabs.has(browser.browserId),
+          agentBrowsers: () => {
+            const entries = [];
+            for (const tabId of state.tabs) {
+              const tab = ctx.findTab(tabId);
+              const browser = tab?.linkedBrowser;
+              if (!browser?.isConnected) continue;
+              const activity = ctx.island?.activityOf(browser);
+              let host = "";
+              try {
+                host = browser.currentURI.host;
+              } catch {}
+              const agent =
+                activity?.agent ??
+                agentTheme({
+                  id: tab.getAttribute("data-zen-agent") || ctx.lastAgent.id,
+                  name: tab.getAttribute("zen-mcp-agent-name") || ctx.lastAgent.name,
+                });
+              entries.push({
+                browser,
+                tabId,
+                agent,
+                host,
+                title: browser.contentTitle || "",
+                action: activity?.action || "",
+                active: !!activity?.active,
+                at: activity?.at ?? 0,
+              });
+            }
+            return entries.sort((a, b) => Number(b.active) - Number(a.active) || b.at - a.at || b.tabId - a.tabId);
+          },
+        },
+        { setTimeout, clearTimeout },
+        (globalThis.zenMcpPipGeometry ||= {}),
       );
       for (const win of ctx.browserWindows()) attachWindow(win);
       if (state.paused) ctx.island.stopped();
@@ -1067,6 +1117,10 @@ function logError(where, e) {
       try {
         sss.unregisterSheet(markSheet, sss.USER_SHEET);
       } catch {}
+      try {
+        ctx.pip?.destroy();
+      } catch {}
+      ctx.pip = null;
       try {
         ctx.island?.destroy();
       } catch {}
