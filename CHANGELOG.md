@@ -9,6 +9,11 @@ change tool names, parameters or results.
 
 ### Added
 
+- **Agent pop-out view** (in-browser picture-in-picture): click **Pop out** on the island's hover
+  preview, or choose **Watch in pop-out** from an agent tab's context menu, to keep a draggable,
+  resizable live view of an agent tab floating across tabs and workspaces. It hides automatically
+  when you switch onto the mirrored tab, pauses when stopped, closes on take-over or take-back,
+  and includes quick **Go to tab**, **Take over**, **Stop** and multi-tab switcher controls.
 - Native Windows support for Zen and Firefox-based browsers: token-authenticated loopback TCP
   bridge transport (`127.0.0.1`), standard `%APPDATA%` / `%LOCALAPPDATA%` paths, Windows
   browser discovery and UAC-elevated `install`/`uninstall`, on-demand `.exe` launching,

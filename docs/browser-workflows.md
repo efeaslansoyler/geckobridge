@@ -11,6 +11,13 @@ the activity to go to the agent's tab. Ctrl+Shift+Esc also stops browser
 automation. When several agents are active, use the arrows or agent icons to
 switch between them.
 
+Hover over the island to see a live preview of the agent's tab, and click **Pop out**
+(or choose **Watch in pop-out** from an agent tab's context menu) to detach a draggable,
+resizable floating view that follows you across tabs and Zen workspaces. The pop-out hides
+automatically when you view the mirrored tab itself, closes if you take over or take back
+the tab, and gives quick **Go to tab** (or double-click), **Take over**, **Stop** and
+multi-tab switcher controls.
+
 On an agent's tab, **Take over** on the island's row gives you that tab for a while:
 the agent's running call is interrupted, and until you press **Give back** no agent can
 act or look there. Their place in the tab stays, and other tabs go on. Hover over the row

@@ -305,6 +305,7 @@ export function tabs(ctx) {
       ctx.SessionStore.deleteCustomTabValue(tab, MARK);
     } catch {}
     ctx.island?.release(browser);
+    ctx.pip?.release(browser);
   }
 
   function restoreMark(tab) {
