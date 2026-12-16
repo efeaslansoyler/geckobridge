@@ -8,7 +8,16 @@ import path from "node:path";
 import { BROWSER_MODES, isTemporaryMode, parseBrowserMode, type BrowserMode } from "../browser/SiteRules.sys.mjs";
 import { agentProfile, alive, isManagedProfile, profileOwner } from "./profiles.ts";
 import { readConfig } from "./config.ts";
-import { INSTANCES_DIR, LEGACY_SOCKET, PACKAGE, foreignOwned } from "./paths.ts";
+import {
+  INSTANCES_DIR,
+  IS_WINDOWS,
+  LEGACY_SOCKET,
+  PACKAGE,
+  displayEndpoint,
+  foreignOwned,
+  formatTcpEndpoint,
+  parseEndpoint,
+} from "./paths.ts";
 
 export type BrowserChoice = { browser?: string; profile?: string; browserMode?: BrowserMode };
 
@@ -17,6 +26,8 @@ type Metadata = {
   installationDir: string;
   profileDir: string;
   profileName?: string;
+  port?: number;
+  token?: string;
   pid: number;
   browserMode?: BrowserMode;
   launchedByMcp?: boolean;
@@ -30,6 +41,7 @@ export type Instance = Metadata & { socket: string };
 
 export const profileLabel = (entry: Instance) => entry.profileName ?? path.basename(entry.profileDir);
 export const instanceLabel = (entry: Instance) => `${entry.browser} / ${profileLabel(entry)}`;
+const samePath = (a: string, b: string) => (IS_WINDOWS ? a.toLowerCase() === b.toLowerCase() : a === b);
 
 function validMetadata(entry: Metadata | null): entry is Metadata {
   return (
@@ -38,6 +50,8 @@ function validMetadata(entry: Metadata | null): entry is Metadata {
       (value) => typeof value === "string" && value.length > 0,
     ) &&
     (entry.profileName === undefined || typeof entry.profileName === "string") &&
+    (entry.port === undefined || (Number.isInteger(entry.port) && entry.port >= 1 && entry.port <= 65535)) &&
+    (entry.token === undefined || (typeof entry.token === "string" && /^[a-f0-9]{16,128}$/i.test(entry.token))) &&
     (entry.browserMode === undefined || BROWSER_MODES.includes(entry.browserMode)) &&
     (entry.launchedByMcp === undefined || typeof entry.launchedByMcp === "boolean") &&
     (entry.profileOwner === undefined || typeof entry.profileOwner === "string") &&
@@ -52,16 +66,29 @@ const lstat = (file: string) => fs.lstatSync(file, { throwIfNoEntry: false });
 
 // why: Permission errors and timeouts do not establish that an endpoint is dead.
 export function listening(socketPath: string): Promise<boolean> {
+  let target;
+  try {
+    target = parseEndpoint(socketPath);
+  } catch {
+    return Promise.resolve(false);
+  }
+  if (IS_WINDOWS && target.kind === "unix" && !target.path.startsWith("\\\\.\\pipe\\")) {
+    return Promise.resolve(false);
+  }
   return new Promise((resolve, reject) => {
-    const socket = net.createConnection(socketPath);
-    socket.setTimeout(1000, () => socket.destroy(new Error(`Timed out probing browser socket: ${socketPath}`)));
+    const socket =
+      target.kind === "tcp"
+        ? net.createConnection({ host: target.host, port: target.port })
+        : net.createConnection(target.path);
+    const label = displayEndpoint(socketPath);
+    socket.setTimeout(1000, () => socket.destroy(new Error(`Timed out probing browser socket: ${label}`)));
     socket.once("connect", () => {
       socket.destroy();
       resolve(true);
     });
     socket.once("error", (error: NodeJS.ErrnoException) => {
       if (error.code === "ECONNREFUSED" || error.code === "ENOENT") resolve(false);
-      else reject(new Error(`Could not probe browser socket ${socketPath}: ${error.message}`));
+      else reject(new Error(`Could not probe browser socket ${label}: ${error.message}`));
     });
   });
 }
@@ -82,8 +109,7 @@ export async function discoverInstances(dir = INSTANCES_DIR): Promise<Instance[]
   if (!directory) return [];
   if (
     !directory.isDirectory() ||
-    (directory.mode & 0o077) !== 0 ||
-    (process.getuid && directory.uid !== process.getuid())
+    (!IS_WINDOWS && ((directory.mode & 0o077) !== 0 || (process.getuid && directory.uid !== process.getuid())))
   )
     throw new Error(`Instance directory must belong to the current user and be private (0700): ${dir}`);
 
@@ -94,7 +120,7 @@ export async function discoverInstances(dir = INSTANCES_DIR): Promise<Instance[]
       .map(async (name) => {
         const metadataPath = path.join(dir, name);
         const metadataStat = lstat(metadataPath);
-        if (!metadataStat?.isFile() || (metadataStat.mode & 0o077) !== 0) return null;
+        if (!metadataStat?.isFile() || (!IS_WINDOWS && (metadataStat.mode & 0o077) !== 0)) return null;
         let entry: Metadata;
         try {
           entry = JSON.parse(fs.readFileSync(metadataPath, "utf8"));
@@ -103,6 +129,12 @@ export async function discoverInstances(dir = INSTANCES_DIR): Promise<Instance[]
           throw error;
         }
         if (!validMetadata(entry)) return null;
+        if (entry.port !== undefined) {
+          const socket = formatTcpEndpoint(entry.port, entry.token);
+          if (alive(entry.pid) && (await listening(socket))) return { ...entry, socket };
+          removeIfSame(metadataPath, metadataStat);
+          return null;
+        }
         const socket = path.join(dir, name.replace(/\.json$/, ".sock"));
         const socketStat = lstat(socket);
         if (socketStat && !socketStat.isSocket()) return null;
@@ -132,7 +164,7 @@ export function parseBrowserFlags(args: string[]): BrowserChoice {
 }
 
 export function canonicalPath(input: string) {
-  const dir = path.resolve(input.replace(/^~(?=\/|$)/, os.homedir()));
+  const dir = path.resolve(input.replace(/^~(?=[\\/]|$)/, os.homedir()));
   try {
     return fs.realpathSync(dir);
   } catch {
@@ -145,11 +177,12 @@ export function installationDirectory(input: string) {
   return dir.endsWith(".app") ? canonicalPath(path.join(dir, "Contents", "Resources")) : dir;
 }
 
-export const profileDirectory = (profile?: string) => (profile?.includes("/") ? canonicalPath(profile) : undefined);
+export const profileDirectory = (profile?: string) =>
+  profile && /[\\/]/.test(profile) ? canonicalPath(profile) : undefined;
 
 export function matchesProfile(entry: Instance, profile?: string) {
   const dir = profileDirectory(profile);
-  return !profile || (dir ? canonicalPath(entry.profileDir) === dir : profileLabel(entry) === profile);
+  return !profile || (dir ? samePath(canonicalPath(entry.profileDir), dir) : profileLabel(entry) === profile);
 }
 
 export function matchesMode(entry: Instance, mode: BrowserMode = "together") {
@@ -159,7 +192,7 @@ export function matchesMode(entry: Instance, mode: BrowserMode = "together") {
   if (isTemporaryMode(mode)) return actual === mode && entry.launchedByMcp && entry.profileOwner === profileOwner;
   return (
     (actual === "agent" || actual === "autonomous-agent") &&
-    profile === agentProfile(canonicalPath(entry.installationDir))
+    samePath(profile, agentProfile(canonicalPath(entry.installationDir)))
   );
 }
 
@@ -170,7 +203,7 @@ function selectInstance(instances: Instance[], choice: BrowserChoice, source: st
     (entry) =>
       (!browser ||
         entry.browser.toLowerCase() === browser.toLowerCase() ||
-        canonicalPath(entry.installationDir) === installation) &&
+        samePath(canonicalPath(entry.installationDir), installation!)) &&
       matchesMode(entry, browserMode) &&
       matchesProfile(entry, profile),
   );
@@ -340,8 +373,8 @@ export class BrowserResolver {
 
   browserChange(next: Selection) {
     if (!this.previous || next !== this.selected) return;
-    const from = this.previous.instance ? instanceLabel(this.previous.instance) : this.previous.socket;
-    const to = next.instance ? instanceLabel(next.instance) : next.socket;
+    const from = this.previous.instance ? instanceLabel(this.previous.instance) : displayEndpoint(this.previous.socket);
+    const to = next.instance ? instanceLabel(next.instance) : displayEndpoint(next.socket);
     this.previous = undefined;
     return `The browser changed from ${from} to ${to}. Previous tab IDs and element references are invalid. Call tabs_context_mcp again.`;
   }

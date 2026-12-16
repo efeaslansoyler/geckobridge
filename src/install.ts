@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { L } from "./i18n.ts";
-import { DATA_DIR, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
+import { DATA_DIR, IS_WINDOWS, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
 import { call } from "./zen.ts";
 
 const BEGIN = `// BEGIN ${NAME}`;
@@ -14,13 +14,33 @@ const LEGACY = "resource://zenmcp/main.js";
 
 export type Browser = { name: string; dir: string };
 
-// why: Resolve loader paths at browser startup so they match the current XDG environment.
+// why: Resolve loader paths at browser startup so they match the current OS and XDG environment.
 function loaderBlock() {
   return `${BEGIN}: loads ${PACKAGE} (browser bridge for AI agents). Remove with \`${PACKAGE} uninstall\`.
 try {
   const { classes: Cc, interfaces: Ci } = Components;
-  const dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-  dir.initWithPath((Services.env.get("XDG_DATA_HOME") || Services.env.get("HOME") + "/.local/share") + "/${NAME}");
+  let dir;
+  if (Services.appinfo.OS === "WINNT") {
+    const xdg = Services.env.get("XDG_DATA_HOME");
+    if (xdg) {
+      dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      dir.initWithPath(xdg);
+      dir.append("${NAME}");
+    } else {
+      const base = Services.env.get("LOCALAPPDATA");
+      if (base) {
+        dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        dir.initWithPath(base);
+      } else {
+        dir = Services.dirsvc.get("LocalAppData", Ci.nsIFile);
+      }
+      dir.append("${NAME}");
+      dir.append("data");
+    }
+  } else {
+    dir = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+    dir.initWithPath((Services.env.get("XDG_DATA_HOME") || Services.env.get("HOME") + "/.local/share") + "/${NAME}");
+  }
   if (dir.exists()) {
     // the content sandbox sees the real path, not a symlink
     dir.normalize();
@@ -49,7 +69,37 @@ export function browserAt(dir: string): Browser | null {
 export function findBrowsers(): Browser[] {
   const home = os.homedir();
   const dirs: string[] = [];
-  if (process.platform === "darwin") {
+  if (process.platform === "win32") {
+    const roots = [
+      process.env.ProgramFiles,
+      process.env["ProgramFiles(x86)"],
+      process.env.LOCALAPPDATA,
+      process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs"),
+    ].filter((v): v is string => !!v);
+    for (const root of roots) {
+      for (const app of [
+        "Zen Browser",
+        "Zen",
+        "Mozilla Firefox",
+        "Firefox Developer Edition",
+        "Firefox Nightly",
+        "LibreWolf",
+        "Floorp",
+        "Waterfox",
+      ]) {
+        dirs.push(path.join(root, app));
+      }
+    }
+    for (const bin of ["zen.exe", "zen-browser.exe", "firefox.exe", "librewolf.exe", "floorp.exe", "waterfox.exe"]) {
+      for (const p of (process.env.PATH ?? "").split(path.delimiter)) {
+        if (!p) continue;
+        try {
+          const real = fs.realpathSync(path.join(p, bin));
+          dirs.push(path.dirname(real));
+        } catch {}
+      }
+    }
+  } else if (process.platform === "darwin") {
     for (const app of [
       "Zen",
       "Zen Browser",
@@ -84,7 +134,7 @@ export function findBrowsers(): Browser[] {
       "/usr/lib/waterfox",
     );
     for (const bin of ["zen-browser", "zen", "firefox", "librewolf", "floorp", "waterfox"]) {
-      for (const p of (process.env.PATH ?? "").split(":")) {
+      for (const p of (process.env.PATH ?? "").split(path.delimiter)) {
         try {
           const real = fs.realpathSync(path.join(p, bin));
           dirs.push(path.dirname(real));
@@ -110,6 +160,7 @@ export function findBrowsers(): Browser[] {
 }
 
 export function unsupportedInstalls(): string[] {
+  if (IS_WINDOWS) return [];
   const out: string[] = [];
   for (const [id, label] of [
     ["app.zen_browser.zen", "Zen (Flatpak)"],
@@ -269,6 +320,38 @@ export function assertRootChain(file: string) {
   }
 }
 
+const psSingle = (s: string) => "'" + s.replaceAll("'", "''") + "'";
+
+function runElevatedWindows(lines: string[]): { ok: boolean; error?: string } {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}-`));
+  const errFile = path.join(tmp, "error.txt");
+  const script = [
+    "$ErrorActionPreference = 'Stop'",
+    "try {",
+    ...lines.map((line) => "  " + line),
+    "} catch {",
+    `  $_ | Out-String | Set-Content -LiteralPath ${psSingle(errFile)} -Encoding UTF8`,
+    "  exit 1",
+    "}",
+  ].join("\r\n");
+  try {
+    // why: UTF-16LE Base64 avoids every PowerShell/CreateProcess quoting edge case for paths with spaces or Unicode.
+    const inner = Buffer.from(script, "utf16le").toString("base64");
+    const outer = Buffer.from(
+      `$ProgressPreference = 'SilentlyContinue'; $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','${inner}'); if ($null -eq $p) { exit 1 }; exit $p.ExitCode`,
+      "utf16le",
+    ).toString("base64");
+    const res = spawnSync("powershell.exe", ["-NoProfile", "-EncodedCommand", outer], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    const error = fs.existsSync(errFile) ? fs.readFileSync(errFile, "utf8").trim() : undefined;
+    return { ok: res.status === 0 && !error, error };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
 function writeFiles(root: string, planned: { file: string; content: string }[]) {
   const writes = planned.map((w) => ({ ...w, file: assertInside(root, w.file) }));
   const needSudo: { file: string; content: string }[] = [];
@@ -282,6 +365,37 @@ function writeFiles(root: string, planned: { file: string; content: string }[]) 
     }
   }
   if (!needSudo.length) return;
+
+  if (IS_WINDOWS) {
+    console.log(
+      L(
+        "The browser folder requires Administrator permission; Windows UAC will ask to approve.",
+        "Tarayıcı klasörü Yönetici izni gerektiriyor; Windows UAC onay isteyecek.",
+      ),
+    );
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}-`));
+    try {
+      const lines: string[] = [];
+      for (const [i, w] of needSudo.entries()) {
+        const src = path.join(tmp, String(i));
+        fs.writeFileSync(src, w.content);
+        lines.push(`New-Item -ItemType Directory -Force -Path ${psSingle(path.dirname(w.file))} | Out-Null`);
+        lines.push(`Copy-Item -LiteralPath ${psSingle(src)} -Destination ${psSingle(w.file)} -Force`);
+      }
+      const result = runElevatedWindows(lines);
+      const missing = needSudo.find((w) => !fs.existsSync(w.file));
+      if (!result.ok || missing)
+        throw new Error(
+          L(
+            `Could not write ${(missing ?? needSudo[0]).file}${result.error ? `: ${result.error}` : "."}`,
+            `${(missing ?? needSudo[0]).file} yazılamadı${result.error ? `: ${result.error}` : "."}`,
+          ),
+        );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+    return;
+  }
   for (const w of needSudo) assertRootChain(w.file);
   console.log(
     L(
@@ -307,16 +421,39 @@ function writeFiles(root: string, planned: { file: string; content: string }[]) 
 
 function removeFiles(root: string, planned: string[]) {
   const files = planned.map((f) => assertInside(root, f));
+  const needElevated: string[] = [];
   for (const f of files) {
     try {
       fs.rmSync(f);
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code === "ENOENT") continue;
+      if (IS_WINDOWS) {
+        needElevated.push(f);
+        continue;
+      }
       assertRootChain(f);
       if (spawnSync("sudo", ["rm", "-f", f], { stdio: "inherit" }).status !== 0)
         throw new Error(L(`Could not remove ${f}.`, `${f} silinemedi.`), { cause: e });
     }
   }
+  if (!needElevated.length) return;
+  console.log(
+    L(
+      "The browser folder requires Administrator permission; Windows UAC will ask to approve.",
+      "Tarayıcı klasörü Yönetici izni gerektiriyor; Windows UAC onay isteyecek.",
+    ),
+  );
+  const result = runElevatedWindows(
+    needElevated.map((f) => `Remove-Item -LiteralPath ${psSingle(f)} -Force -ErrorAction SilentlyContinue`),
+  );
+  const remaining = needElevated.find((f) => fs.existsSync(f));
+  if (!result.ok || remaining)
+    throw new Error(
+      L(
+        `Could not remove ${remaining ?? needElevated[0]}${result.error ? `: ${result.error}` : "."}`,
+        `${remaining ?? needElevated[0]} silinemedi${result.error ? `: ${result.error}` : "."}`,
+      ),
+    );
 }
 
 // why: A symlinked data directory is a live development checkout and must not be replaced.
@@ -339,6 +476,7 @@ export function installedVersion(): string | null {
 
 function copyBrowserFiles() {
   if (isDevLink()) return;
+  fs.mkdirSync(path.dirname(DATA_DIR), { recursive: true });
   const tmp = `${DATA_DIR}.new`;
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.cpSync(path.join(PACKAGE_DIR, "browser"), tmp, { recursive: true });
@@ -464,8 +602,12 @@ export async function uninstall(args: string[]) {
   }
   console.log(
     L(
-      "Restart the browser to unload it. Settings and the activity log are kept in ~/.config and ~/.local/state.",
-      "Tamamen çıkması için tarayıcıyı yeniden başlat. Ayarlar ve etkinlik günlüğü ~/.config ve ~/.local/state'te kalır.",
+      IS_WINDOWS
+        ? "Restart the browser to unload it. Settings and the activity log are kept in %APPDATA%\\zen-mcp and %LOCALAPPDATA%\\zen-mcp."
+        : "Restart the browser to unload it. Settings and the activity log are kept in ~/.config and ~/.local/state.",
+      IS_WINDOWS
+        ? "Tamamen çıkması için tarayıcıyı yeniden başlat. Ayarlar ve etkinlik günlüğü %APPDATA%\\zen-mcp ve %LOCALAPPDATA%\\zen-mcp içinde kalır."
+        : "Tamamen çıkması için tarayıcıyı yeniden başlat. Ayarlar ve etkinlik günlüğü ~/.config ve ~/.local/state'te kalır.",
     ),
   );
 }

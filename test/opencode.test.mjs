@@ -30,11 +30,13 @@ test("the OpenCode plugin prompts the last session with what the MCP process pus
     asked.push([tool, args]);
     return [{ type: "text", text: asked.length === 1 ? "The user sent you this…" : "" }];
   };
-  const stale = path.join(path.dirname(openCodeSocket(pid)), "999999999.sock");
-  fs.mkdirSync(path.dirname(stale), { recursive: true });
-  fs.writeFileSync(stale, "");
+  const stale = process.platform === "win32" ? null : path.join(path.dirname(openCodeSocket(pid)), "999999999.sock");
+  if (stale) {
+    fs.mkdirSync(path.dirname(stale), { recursive: true });
+    fs.writeFileSync(stale, "");
+  }
   const hooks = await openCodePlugin({ client }, browser, pid, servers);
-  assert.equal(fs.existsSync(stale), false);
+  if (stale) assert.equal(fs.existsSync(stale), false);
   try {
     assert.equal(await pushToOpenCode("early", pid), false);
     const output = { parts: [{ type: "text", text: "hi" }] };

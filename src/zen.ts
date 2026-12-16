@@ -1,6 +1,6 @@
 import net from "node:net";
 import { randomUUID } from "node:crypto";
-import { PACKAGE, foreignOwned } from "./paths.ts";
+import { PACKAGE, displayEndpoint, foreignOwned, parseEndpoint } from "./paths.ts";
 import { browserResolver, instanceLabel, type Selection } from "./instances.ts";
 
 export type Content = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
@@ -51,6 +51,17 @@ export async function call(
   return content;
 }
 
+function openEndpoint(socketPath: string): { socket: net.Socket; token?: string } {
+  const target = parseEndpoint(socketPath);
+  if (target.kind === "tcp") {
+    return { socket: net.createConnection({ host: target.host, port: target.port }), token: target.token };
+  }
+  if (foreignOwned(target.path)) {
+    throw new Error(`Refusing the browser socket ${target.path}: it belongs to another user.`);
+  }
+  return { socket: net.createConnection(target.path) };
+}
+
 function request(
   socketPath: string,
   tool: string,
@@ -60,11 +71,22 @@ function request(
   as: string,
 ): Promise<BrowserContent> {
   return new Promise((resolve, reject) => {
-    if (foreignOwned(socketPath)) {
-      reject(new Error(`Refusing the browser socket ${socketPath}: it belongs to another user.`));
+    const label = displayEndpoint(socketPath);
+    let socket: net.Socket;
+    let token: string | undefined;
+    try {
+      ({ socket, token } = openEndpoint(socketPath));
+    } catch (e) {
+      const err = e as NodeJS.ErrnoException;
+      reject(
+        err.code === "ENOENT"
+          ? new Error(
+              `Could not connect to the browser (ENOENT, socket: ${label}). Is it open? Install with \`${PACKAGE} install\`, check with \`${PACKAGE} doctor\`.`,
+            )
+          : err,
+      );
       return;
     }
-    const socket = net.createConnection(socketPath);
     let buffer = "";
     socket.setTimeout(timeout, () =>
       socket.destroy(
@@ -75,7 +97,9 @@ function request(
     );
     socket.on("connect", () => {
       const startBefore = timeout > 0 ? Date.now() + timeout : undefined;
-      socket.write(ascii(JSON.stringify({ tool, args, session: as, agent, startBefore })) + "\n");
+      socket.write(
+        ascii(JSON.stringify({ ...(token ? { token } : {}), tool, args, session: as, agent, startBefore })) + "\n",
+      );
     });
     socket.on("data", (chunk) => {
       buffer += chunk.toString("latin1");
@@ -85,18 +109,18 @@ function request(
       reject(
         e.code === "ENOENT" || e.code === "ECONNREFUSED"
           ? new Error(
-              `Could not connect to the browser (${e.code}, socket: ${socketPath}). Is it open? Install with \`${PACKAGE} install\`, check with \`${PACKAGE} doctor\`.`,
+              `Could not connect to the browser (${e.code}, socket: ${label}). Is it open? Install with \`${PACKAGE} install\`, check with \`${PACKAGE} doctor\`.`,
             )
           : e.code === "EPERM" || e.code === "EACCES"
             ? new Error(
-                `Access denied to the browser socket (${e.code}, socket: ${socketPath}). Check the MCP client's sandbox and socket permissions.`,
+                `Access denied to the browser socket (${e.code}, socket: ${label}). Check the MCP client's sandbox and socket permissions.`,
               )
             : e,
       ),
     );
     socket.on("close", () => {
       if (!buffer) {
-        reject(new Error(`The browser closed the connection without a reply (socket: ${socketPath}).`));
+        reject(new Error(`The browser closed the connection without a reply (socket: ${label}).`));
         return;
       }
       try {
@@ -149,15 +173,20 @@ export function subscribe(
       return;
     }
     if (closed) return;
-    if (foreignOwned(socketPath)) {
+    let socket: net.Socket;
+    let token: string | undefined;
+    try {
+      ({ socket, token } = openEndpoint(socketPath));
+    } catch {
       reconnect = setTimeout(connect, 3000);
       return;
     }
-    const socket = net.createConnection(socketPath);
     current = socket;
     let buffer = "";
     socket.on("connect", () =>
-      socket.write(ascii(JSON.stringify({ tool: "subscribe", args: { session, ...info } })) + "\n"),
+      socket.write(
+        ascii(JSON.stringify({ ...(token ? { token } : {}), tool: "subscribe", args: { session, ...info } })) + "\n",
+      ),
     );
     socket.on("data", (chunk) => {
       if (closed) return;
@@ -222,11 +251,19 @@ export function leaseProfile(target: Selection) {
 
   const open = (socketPath: string) => {
     ready = false;
-    socket = net.createConnection(socketPath);
+    let token: string | undefined;
+    try {
+      ({ socket, token } = openEndpoint(socketPath));
+    } catch (error) {
+      return Promise.reject(error);
+    }
     const connected = new Promise<void>((resolve, reject) => {
       socket.setTimeout(2000, () => socket.destroy(new Error("Timed out connecting the browser profile lease.")));
       socket.once("connect", () =>
-        socket.write(ascii(JSON.stringify({ tool: "profile_lease", owner: instance.profileOwner })) + "\n"),
+        socket.write(
+          ascii(JSON.stringify({ ...(token ? { token } : {}), tool: "profile_lease", owner: instance.profileOwner })) +
+            "\n",
+        ),
       );
       let response = "";
       socket.on("data", (chunk) => {

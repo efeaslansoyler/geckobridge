@@ -65,10 +65,10 @@ test("hooks install covers the clients that are installed", () => {
   fs.mkdirSync(path.join(home, ".gemini", "antigravity-cli"), { recursive: true });
   fs.mkdirSync(path.join(home, ".config", "opencode"), { recursive: true });
   const out = hooksCommand("install", home, {});
-  assert.match(out, /OpenCode: plugin in .*\.config\/opencode\/plugins\/zen-browser\.js/);
-  assert.match(out, /Antigravity CLI: prompt hook in .*\.gemini\/config\/hooks\.json/);
-  assert.match(out, /Claude Code: prompt hook in .*\.claude\/settings\.json/);
-  assert.match(out, /Codex: hooks in .*\.codex\/hooks\.json/);
+  assert.match(out, /OpenCode: plugin in .*\.config[\\/]opencode[\\/]plugins[\\/]zen-browser\.js/);
+  assert.match(out, /Antigravity CLI: prompt hook in .*\.gemini[\\/]config[\\/]hooks\.json/);
+  assert.match(out, /Claude Code: prompt hook in .*\.claude[\\/]settings\.json/);
+  assert.match(out, /Codex: hooks in .*\.codex[\\/]hooks\.json/);
   assert.equal(claudeHookInstalled(path.join(home, ".claude", "settings.json")), true);
   hooksCommand("uninstall", home, {});
   assert.equal(claudeHookInstalled(path.join(home, ".claude", "settings.json")), false);
@@ -123,7 +123,7 @@ test("hooks refuse to point at the npx cache", async () => {
 test("sockets owned by another OS user are refused", async () => {
   const { foreignOwned } = await import("../dist/paths.js");
   const { call } = await import("../dist/zen.js");
-  if (process.getuid?.() === 0) return;
+  if (process.platform === "win32" || process.getuid?.() === 0) return;
   assert.equal(foreignOwned("/etc/passwd"), true);
   assert.equal(foreignOwned(import.meta.filename), false);
   assert.equal(foreignOwned("/nonexistent/zen-mcp.sock"), false);

@@ -224,7 +224,8 @@ export async function captureStep({ recording, index, rect, frameId, color }) {
       height: round(box.height / canvas.height),
       aspect: round(canvas.height / canvas.width),
     };
-  await IOUtils.write(`${dir}/${files.image}`, await jpeg(canvas));
+  const join = (file) => (typeof PathUtils !== "undefined" ? PathUtils.join(dir, file) : `${dir}/${file}`);
+  await IOUtils.write(join(files.image), await jpeg(canvas));
   if (box) {
     const left = Math.max(0, Math.floor(box.x - PAD));
     const top = Math.max(0, Math.floor(box.y - PAD));
@@ -236,7 +237,7 @@ export async function captureStep({ recording, index, rect, frameId, color }) {
       crop.height = height;
       crop.getContext("2d").drawImage(canvas, left, top, width, height, 0, 0, width, height);
       files.crop = `${name}-crop.jpg`;
-      await IOUtils.write(`${dir}/${files.crop}`, await jpeg(crop));
+      await IOUtils.write(join(files.crop), await jpeg(crop));
     }
   }
   return files;

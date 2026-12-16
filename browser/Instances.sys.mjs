@@ -9,12 +9,33 @@ export function instanceSocket({
   clearTimeout,
   lifetime,
 }) {
+  const isWindows = Services.appinfo?.OS === "WINNT";
+  const sep = isWindows ? "\\" : "/";
   const windows = new Set();
   let file;
   let metadataFile;
   let metadata;
+  let endpoint;
   let timer;
   let lastWrite = 0;
+
+  function randomHex(bytes = 32) {
+    try {
+      const rng = Cc["@mozilla.org/security/random-generator;1"].getService(Ci.nsIRandomGenerator);
+      return Array.from(rng.generateRandomBytes(bytes), (b) => b.toString(16).padStart(2, "0")).join("");
+    } catch {
+      return (
+        Services.uuid
+          .generateUUID()
+          .toString()
+          .replace(/[^a-f0-9]/g, "") +
+        Services.uuid
+          .generateUUID()
+          .toString()
+          .replace(/[^a-f0-9]/g, "")
+      ).slice(0, bytes * 2);
+    }
+  }
 
   function write() {
     writeTextFile(metadataFile, JSON.stringify({ ...metadata, focusedAt: lifetime.focusedAt }) + "\n", {
@@ -55,6 +76,36 @@ export function instanceSocket({
     },
 
     prepare() {
+      file = null;
+      metadataFile = null;
+      endpoint = null;
+      if (isWindows) {
+        if (socketOverride) {
+          const match = /^tcp:\/\/127\.0\.0\.1:(\d+)(?:#([a-f0-9]{16,128}))?$/i.exec(socketOverride);
+          if (match) {
+            endpoint = { kind: "tcp", port: Number(match[1]) || -1, token: match[2] || randomHex(32) };
+            return endpoint;
+          }
+          file = localFile(socketOverride);
+          if (!file.parent.exists()) file.parent.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+          endpoint = { kind: "tcp", port: -1, token: randomHex(32), file };
+          return endpoint;
+        }
+        const directory = localFile(`${runtime}${sep}${app}`);
+        if (!directory.exists()) {
+          try {
+            directory.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
+          } catch (error) {
+            if (!directory.exists()) throw error;
+          }
+        }
+        if (directory.isSymlink() || !directory.isDirectory())
+          throw new Error(`Instance directory must be a directory: ${directory.path}`);
+        const id = randomHex(8);
+        metadataFile = localFile(`${directory.path}${sep}${id}.json`);
+        endpoint = { kind: "tcp", port: -1, token: randomHex(32) };
+        return endpoint;
+      }
       let socket = socketOverride;
       let directory;
       if (!socket) {
@@ -91,11 +142,19 @@ export function instanceSocket({
       }
       file = localFile(socket);
       if (file.exists()) throw new Error(`Browser socket path already exists: ${socket}`);
-      return file;
+      endpoint = { kind: "unix", file };
+      return endpoint;
     },
 
-    publish(bridgeVersion, bridgeGeneration, identity) {
-      if (socketOverride) return;
+    publish(bridgeVersion, bridgeGeneration, identity, boundPort) {
+      if (socketOverride) {
+        if (endpoint?.kind === "tcp" && endpoint.file && boundPort) {
+          writeTextFile(endpoint.file, JSON.stringify({ port: boundPort, token: endpoint.token }) + "\n", {
+            atomic: true,
+          });
+        }
+        return;
+      }
       const profile = Services.dirsvc.get("ProfD", Ci.nsIFile);
       const installation = Services.dirsvc.get("GreD", Ci.nsIFile);
       let profileName;
@@ -109,6 +168,7 @@ export function instanceSocket({
         installationDir: installation.path,
         profileDir: profile.path,
         ...(profileName ? { profileName } : {}),
+        ...(endpoint?.kind === "tcp" ? { port: boundPort, token: endpoint.token } : {}),
         pid: Services.appinfo.processID,
         bridgeVersion,
         bridgeGeneration,
@@ -133,6 +193,7 @@ export function instanceSocket({
         }
       }
       metadata = null;
+      endpoint = null;
     },
   };
 }
@@ -142,7 +203,14 @@ export function browserIdentity(profilesDir, localFile) {
   const profile = Services.dirsvc.get("ProfD", Ci.nsIFile).path;
   const root = localFile(profilesDir);
   if (root.exists()) root.normalize();
-  const relative = profile.startsWith(root.path + "/") ? profile.slice(root.path.length + 1) : "";
+  const normalize = (value) => value.replace(/\\/g, "/");
+  const normProfile = normalize(profile);
+  const normRoot = normalize(root.path).replace(/\/$/, "");
+  const isWindows = Services.appinfo?.OS === "WINNT";
+  const starts = isWindows
+    ? normProfile.toLowerCase().startsWith(normRoot.toLowerCase() + "/")
+    : normProfile.startsWith(normRoot + "/");
+  const relative = starts ? normProfile.slice(normRoot.length + 1) : "";
   const [group, name, ...rest] = relative.split("/");
   const persistent = !rest.length && group && group !== "temporary" && name === "agent";
   const temporary = !rest.length && group === "temporary" && !!name;

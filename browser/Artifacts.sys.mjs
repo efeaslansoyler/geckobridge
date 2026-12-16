@@ -24,9 +24,11 @@ export class Artifacts {
   async save(path) {
     const { size } = await IOUtils.stat(path);
     if (!size) throw new Error("The exported file is empty.");
-    const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
-    file.initWithPath(path);
-    file.permissions = 0o600;
+    if (Services.appinfo?.OS !== "WINNT") {
+      const file = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+      file.initWithPath(path);
+      file.permissions = 0o600;
+    }
     this.timers.setTimeout(() => this.remove(path), TTL);
     return size;
   }

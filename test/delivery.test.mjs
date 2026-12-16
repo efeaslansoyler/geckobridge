@@ -115,6 +115,7 @@ test("a T3 Code thread gets the event through `t3 thread send`, the message on s
   assert.match(message, /^\[zen\] The user sent you this from the browser/);
   assert.match(message, /Make the button blue\n\nBrowser metadata: \{"url":"https:\/\/x\.test\/"\}$/);
 
+  if (process.platform === "win32") return;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-t3-"));
   const cli = path.join(dir, "t3");
   fs.writeFileSync(cli, `#!/bin/sh\necho "$@" > "${dir}/args"\ncat > "${dir}/stdin"\n`, { mode: 0o755 });

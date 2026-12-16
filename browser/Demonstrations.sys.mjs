@@ -20,7 +20,8 @@ export async function demonstrate(
 ) {
   const { L } = ctx;
   if (ctx.recordings.isRecording(browser.browserId)) throw new Error("This tab is already being recorded.");
-  const dir = `${ctx.runtimeDir}/${ctx.app}-recordings/${Date.now()}-${++recordingId}`;
+  const sep = ctx.runtimeDir.includes("\\") ? "\\" : "/";
+  const dir = `${ctx.runtimeDir}${sep}${ctx.app}-recordings${sep}${Date.now()}-${++recordingId}`;
   const title = (n) =>
     n === 0
       ? L("Recording · do it in the tab", "Kaydediliyor · sekmede yap")
@@ -57,7 +58,7 @@ export async function demonstrate(
   if (!recording?.steps.length) return end("empty");
 
   const existing = await ctx.recipes.list();
-  const image = (file) => (file ? ctx.fileURL(`${dir}/${file}`) : null);
+  const image = (file) => (file ? ctx.fileURL(`${dir}${sep}${file}`) : null);
   const model = new ctx.ReviewModel({
     name: name?.trim() || browser.contentTitle || hostOf(recording.startUrl) || "Recipe",
     steps: recording.steps,

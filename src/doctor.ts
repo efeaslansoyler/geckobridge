@@ -8,7 +8,16 @@ import { findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } fro
 import { installationFor } from "./launch.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
 import { readConfig, readPermissions } from "./config.ts";
-import { CONFIG_FILE, DATA_DIR, LOG_FILE, PACKAGE, PERMISSIONS_FILE, SERVER_NAME, VERSION } from "./paths.ts";
+import {
+  CONFIG_FILE,
+  DATA_DIR,
+  LOG_FILE,
+  PACKAGE,
+  PERMISSIONS_FILE,
+  SERVER_NAME,
+  VERSION,
+  displayEndpoint,
+} from "./paths.ts";
 import { call } from "./zen.ts";
 import { browserResolver, instanceLabel } from "./instances.ts";
 
@@ -109,7 +118,9 @@ export async function doctor() {
       `Agent profile: ${installation ? agentProfile(installation) : path.join(PROFILES_DIR, "<installation>", "agent")}`,
     );
     const { socket, instance, reason } = selected ?? (await browserResolver.resolve());
-    console.log(`Selected: ${instance ? `${instanceLabel(instance)} (pid ${instance.pid})` : socket} (${reason})`);
+    console.log(
+      `Selected: ${instance ? `${instanceLabel(instance)} (pid ${instance.pid})` : displayEndpoint(socket)} (${reason})`,
+    );
     const [reply] = await call("ping", {}, 5000);
     const info = JSON.parse(reply.type === "text" ? reply.text : "{}");
     ok(

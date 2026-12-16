@@ -23,7 +23,40 @@ export function channelArgs(args: string[]): boolean {
   return !headless && args.some((a) => a.split(/[\s,=]+/).some((t) => names.has(t)));
 }
 
+function splitWindowsArgs(commandLine: string): string[] {
+  const args: string[] = [];
+  let current = "";
+  let quote = false;
+  for (let i = 0; i < commandLine.length; i++) {
+    const ch = commandLine[i];
+    if (ch === '"') quote = !quote;
+    else if (!quote && /\s/.test(ch)) {
+      if (current) {
+        args.push(current);
+        current = "";
+      }
+    } else current += ch;
+  }
+  if (current) args.push(current);
+  return args;
+}
+
 export function processInfo(pid: number): { args: string[]; ppid: number } | null {
+  if (process.platform === "win32") {
+    try {
+      const script = `$p = Get-CimInstance Win32_Process -Filter 'ProcessId=${Math.trunc(pid)}'; if ($p) { ConvertTo-Json -Compress @{ ppid = [int]$p.ParentProcessId; cmd = [string]$p.CommandLine } }`;
+      const out = execFileSync("powershell.exe", ["-NoProfile", "-Command", script], {
+        encoding: "utf8",
+        timeout: 3000,
+        windowsHide: true,
+      }).trim();
+      if (!out) return null;
+      const parsed = JSON.parse(out) as { ppid?: number; cmd?: string };
+      return { args: splitWindowsArgs(parsed.cmd ?? ""), ppid: Number(parsed.ppid ?? 0) };
+    } catch {
+      return null;
+    }
+  }
   try {
     const args = readFileSync(`/proc/${pid}/cmdline`, "utf8").split("\0");
     const ppid = Number(readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].split(" ")[1]);
@@ -38,21 +71,23 @@ export function processInfo(pid: number): { args: string[]; ppid: number } | nul
   }
 }
 
-const LAUNCHER = /^-?((ba|da|z|k|fi)?sh|npm|npx|pnpm|yarn)(-cli)?(\.[cm]?js)?$/;
-const programName = (word = "") => path.basename(word.split(" ")[0]);
+const LAUNCHER = /^-?((ba|da|z|k|fi)?sh|cmd|powershell|pwsh|npm|npx|pnpm|yarn)(-cli)?(\.(exe|cmd|bat|[cm]?js))?$/i;
+const programName = (word = "") => path.basename(word.split(" ")[0]).toLowerCase();
 
 // why: npx or a shell may stand between the client and the MCP server or prompt hook it starts.
 export function clientPid(): number {
   let pid = process.ppid;
   for (let proc = processInfo(pid); proc && proc.ppid > 1; proc = processInfo(pid)) {
     const [command, script] = proc.args;
-    if (!LAUNCHER.test(programName(programName(command) === "node" ? script : command))) break;
+    const base = programName(command);
+    if (!LAUNCHER.test(programName(base === "node" || base === "node.exe" ? script : command))) break;
     pid = proc.ppid;
   }
   return pid;
 }
 
 function environmentValue(pid: number, name: string): string | undefined {
+  if (process.platform === "win32") throw new Error("Ancestor environment inspection is unavailable on Windows.");
   const entries =
     process.platform === "linux"
       ? readFileSync(`/proc/${pid}/environ`, "utf8").split("\0")

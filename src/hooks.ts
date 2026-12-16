@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { L } from "./i18n.ts";
-import { PACKAGE_DIR } from "./paths.ts";
+import { IS_WINDOWS, PACKAGE_DIR } from "./paths.ts";
 import { call } from "./zen.ts";
 import { configureCodexHooks } from "./codex-hooks.ts";
 import { clientPid } from "./claude.ts";
@@ -39,13 +39,14 @@ export async function promptHook(
   return text ? JSON.stringify(contextOutput(client, text)) : "";
 }
 
-const shellQuote = (s: string) => "'" + s.replaceAll("'", "'\\''") + "'";
+const shellQuote = (s: string) =>
+  IS_WINDOWS ? `"${s.replaceAll('"', '\\"')}"` : "'" + s.replaceAll("'", "'\\''") + "'";
 export function hookCommand(client: HookClient) {
   return `${shellQuote(process.execPath)} ${shellQuote(path.join(PACKAGE_DIR, "dist/cli.js"))} hook ${client}`;
 }
 // why: Recognize prior install paths and Node versions so upgrades can replace old hook entries.
 const isOurs = (command: unknown, client: HookClient) =>
-  typeof command === "string" && /dist\/cli\.js'? hook /.test(command) && command.endsWith(` hook ${client}`);
+  typeof command === "string" && /dist[\\/]cli\.js['"]? hook /.test(command) && command.endsWith(` hook ${client}`);
 
 export function claudeSettingsFile(env = process.env, home = os.homedir()) {
   return path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "settings.json");

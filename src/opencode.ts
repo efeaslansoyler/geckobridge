@@ -4,10 +4,20 @@ import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { OPENCODE_RUNTIME_DIR, PACKAGE, PACKAGE_DIR, foreignOwned, privateDir } from "./paths.ts";
+import { pathToFileURL } from "node:url";
+import {
+  IS_WINDOWS,
+  OPENCODE_RUNTIME_DIR,
+  PACKAGE,
+  PACKAGE_DIR,
+  foreignOwned,
+  privateDir,
+  windowsPipeName,
+} from "./paths.ts";
 import { call } from "./zen.ts";
 
-export const openCodeSocket = (pid: number) => path.join(OPENCODE_RUNTIME_DIR, `${pid}.sock`);
+export const openCodeSocket = (pid: number) =>
+  IS_WINDOWS ? windowsPipeName(`opencode-${pid}`) : path.join(OPENCODE_RUNTIME_DIR, `${pid}.sock`);
 
 export function pushToOpenCode(text: string, pid = process.ppid): Promise<boolean> {
   return new Promise((resolve) => {
@@ -45,19 +55,21 @@ export async function openCodePlugin(
 ) {
   let last: ChatInput | undefined;
   const file = openCodeSocket(pid);
-  privateDir(path.dirname(file));
-  // why: Killed OpenCode processes can leave a socket behind because their exit handler did not run.
-  for (const name of fs.readdirSync(path.dirname(file))) {
-    const other = Number(name.replace(/\.sock$/, ""));
-    if (other === pid || !Number.isInteger(other)) continue;
-    try {
-      process.kill(other, 0);
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ESRCH")
-        fs.rmSync(path.join(path.dirname(file), name), { force: true });
+  if (!IS_WINDOWS) {
+    privateDir(path.dirname(file));
+    // why: Killed OpenCode processes can leave a socket behind because their exit handler did not run.
+    for (const name of fs.readdirSync(path.dirname(file))) {
+      const other = Number(name.replace(/\.sock$/, ""));
+      if (other === pid || !Number.isInteger(other)) continue;
+      try {
+        process.kill(other, 0);
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code === "ESRCH")
+          fs.rmSync(path.join(path.dirname(file), name), { force: true });
+      }
     }
+    fs.rmSync(file, { force: true });
   }
-  fs.rmSync(file, { force: true });
   const server = net.createServer((socket) => {
     let data = "";
     socket.setEncoding("utf8");
@@ -84,7 +96,7 @@ export async function openCodePlugin(
   server.listen(file);
   server.unref();
   servers.push(server);
-  process.once("exit", () => fs.rmSync(file, { force: true }));
+  if (!IS_WINDOWS) process.once("exit", () => fs.rmSync(file, { force: true }));
 
   return {
     "chat.message": async (input: ChatInput, output: ChatOutput) => {
@@ -108,8 +120,9 @@ export function openCodePluginFile(env = process.env, home = os.homedir()) {
 const MARKER = "// zen-browser-mcp plugin";
 export function openCodePluginSource() {
   const module = path.join(PACKAGE_DIR, "dist", "opencode.js");
+  const specifier = IS_WINDOWS ? pathToFileURL(module).href : module;
   return `${MARKER}: delivers what you send from the browser. Remove with \`${PACKAGE} hooks uninstall\`.
-import { openCodePlugin } from ${JSON.stringify(module)};
+import { openCodePlugin } from ${JSON.stringify(specifier)};
 export const ZenBrowser = (input) => openCodePlugin(input);
 `;
 }

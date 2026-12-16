@@ -28,8 +28,8 @@ your logins, real input, and an island at the top of the window that shows what 
 
 ## Quick start
 
-You need Node.js 22+, Linux or macOS, and a Zen or Firefox-based browser installed in a
-folder you can write to.
+You need Node.js 22+, Linux, Windows or macOS, and a Zen or Firefox-based browser installed in a
+folder you can write to (with `sudo` or Windows UAC elevation if needed).
 
 > [!WARNING]
 > **macOS is untested. Use it at your own risk.** The code has macOS paths, but every test
@@ -61,7 +61,8 @@ MCP client ──stdio──▶ zen-browser-mcp ──local socket──▶ brid
 ```
 
 `install` adds a small autoconfig loader to the browser. It starts a bridge in the browser
-that listens on a private Unix socket; the MCP server your client runs talks to it. Input
+that listens on a private Unix socket on Linux/macOS (or a token-authenticated `127.0.0.1`
+loopback port on Windows); the MCP server your client runs talks to it. Input
 reaches pages as trusted events from the page's own process, so agents can work in background
 tabs while you use the browser.
 

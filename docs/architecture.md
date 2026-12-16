@@ -106,11 +106,15 @@ another session, and a bridge reload or quit cancel calls in the browser.
 
 ## Browser instances
 
-Every bridge binds a private socket in `$XDG_RUNTIME_DIR/zen-mcp/` (directory mode
-`0700`, socket and metadata mode `0600`). Linux falls back to `/run/user/<uid>`
-when available. With a shared temporary directory the instance directory has a
-per-user suffix. The socket name is a short random ID minted on each bind. The
-matching `<id>.json` contains `browser`, `installationDir`, `profileDir`,
+Every bridge binds a private socket in `$XDG_RUNTIME_DIR/zen-mcp/` on Linux/macOS (directory
+mode `0700`, socket and metadata mode `0600`). Linux falls back to `/run/user/<uid>` when
+available. With a shared temporary directory the instance directory has a per-user suffix. On
+Windows, where Gecko does not support Unix domain sockets (`nsIServerSocket.initWithFilename`),
+the bridge binds an ephemeral `127.0.0.1` loopback TCP port with a per-instance random auth
+token and stores `port` and `token` in `%LOCALAPPDATA%\zen-mcp\runtime\zen-mcp\<id>.json`
+(clients include `token` in the first JSON line of every connection, and error messages redact
+it). The socket name is a short random ID minted on each bind. The matching `<id>.json` contains
+`browser`, `installationDir`, `profileDir`,
 optional `profileName`, `browserMode`, `launchedByMcp`, temporary `profileOwner`, `pid`, `bridgeVersion` (the installed files' version),
 `bridgeGeneration` (the in-process reload counter), `startedAt` and `focusedAt`
 (Unix time in milliseconds, with zero for no recorded activation). A bridge

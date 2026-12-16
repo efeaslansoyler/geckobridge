@@ -1,13 +1,19 @@
 // why: Without a pinned socket a check finds the browser the user works in.
 import { existsSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const { XDG_RUNTIME_DIR: runtime, ZEN_MCP_SOCKET: socket } = process.env;
-const own = process.getuid && `/run/user/${process.getuid()}`;
+const own =
+  process.platform === "win32"
+    ? path.resolve(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "zen-mcp", "runtime")
+    : process.getuid
+      ? `/run/user/${process.getuid()}`
+      : undefined;
 if (
   !runtime ||
   !socket ||
-  path.resolve(runtime) === own ||
+  (own && path.resolve(runtime) === path.resolve(own)) ||
   path.resolve(socket) !== path.resolve(runtime, "zen-mcp.sock") ||
   !existsSync(socket)
 ) {

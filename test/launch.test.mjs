@@ -29,11 +29,14 @@ const { CONFIG_FILE, PERMISSIONS_FILE, INSTANCES_DIR, LOG_FILE } = await import(
 const { readConfig, launchRule, configCommand } = await import("../dist/config.js");
 const { examplePermissions, parsePermissions } = await import("../browser/Policy.sys.mjs");
 
+const isWin = process.platform === "win32";
 function installation(name, dir, binary = name.toLowerCase(), binDir = dir) {
   fs.mkdirSync(dir, { recursive: true });
   fs.mkdirSync(binDir, { recursive: true });
   fs.writeFileSync(path.join(dir, "application.ini"), `[App]\nName=${name}\nRemotingName=${binary}\n`);
+  const exe = isWin && !binary.endsWith(".exe") ? `${binary}.exe` : binary;
   fs.writeFileSync(path.join(binDir, binary), "", { mode: 0o700 });
+  if (exe !== binary) fs.writeFileSync(path.join(binDir, exe), "", { mode: 0o700 });
   return { name, dir };
 }
 
@@ -83,14 +86,18 @@ function launcher({ exitCode = null, started, ...options } = {}) {
   return { launch, calls, list };
 }
 
-test("finds executable Linux and macOS paths", () => {
+test("finds executable Linux, macOS and Windows paths", () => {
   assert.equal(browserExecutable(zen, "linux"), path.join(zen.dir, "zen"));
   const bundle = path.join(root, "Firefox Nightly.app", "Contents");
   const mac = installation("Firefox", path.join(bundle, "Resources"), "firefox", path.join(bundle, "MacOS"));
   assert.equal(browserExecutable(mac, "darwin"), path.join(bundle, "MacOS", "firefox"));
-  fs.chmodSync(path.join(bundle, "MacOS", "firefox"), 0o600);
-  assert.throws(() => browserExecutable(mac, "darwin"), /No executable for Firefox/);
-  assert.throws(() => browserExecutable(zen, "win32"), /Linux and macOS/);
+  if (!isWin) {
+    fs.chmodSync(path.join(bundle, "MacOS", "firefox"), 0o600);
+    assert.throws(() => browserExecutable(mac, "darwin"), /No executable for Firefox/);
+  }
+  const winZen = installation("Zen", path.join(root, "zen-win"), "zen.exe");
+  assert.equal(browserExecutable(winZen, "win32"), path.join(winZen.dir, "zen.exe"));
+  assert.throws(() => browserExecutable(zen, "freebsd"), /Linux, macOS and Windows/);
 });
 
 test("launches the first installation by default and honors browser, profile name and profile path selectors", async () => {
@@ -107,7 +114,7 @@ test("launches the first installation by default and honors browser, profile nam
     assert.equal(await launch(choice, list), entry);
     assert.equal(calls.length, 1);
     const [call] = calls;
-    assert.equal(call.file, path.join(zen.dir, "zen"));
+    assert.equal(call.file, path.join(zen.dir, isWin ? "zen.exe" : "zen"));
     assert.deepEqual(call.args, [...args, "--test-extra"]);
     assert.equal(call.options.detached, true);
     assert.equal(call.options.stdio, "ignore");
@@ -119,7 +126,7 @@ test("launches the first installation by default and honors browser, profile nam
   const { launch, calls } = launcher();
   const firefoxEntry = { ...entry, browser: firefox.name, installationDir: firefox.dir };
   assert.equal(await launch({ browser: "Firefox" }, async () => (calls.length ? [firefoxEntry] : [])), firefoxEntry);
-  assert.equal(calls[0].file, path.join(firefox.dir, "firefox"));
+  assert.equal(calls[0].file, path.join(firefox.dir, isWin ? "firefox.exe" : "firefox"));
 });
 
 test("evaluates templates, explicit preferences and custom denial", () => {
@@ -207,10 +214,21 @@ for (const { action, value, expected, grant } of [
     const { launch, calls } = launcher({
       timeout: 1000,
       started() {
-        bridge.listen(socket);
-        bridge.once("listening", () =>
-          fs.writeFileSync(socket.replace(/\.sock$/, ".json"), JSON.stringify(metadata), { mode: 0o600 }),
-        );
+        if (isWin) {
+          bridge.listen(0, "127.0.0.1");
+          bridge.once("listening", () =>
+            fs.writeFileSync(
+              socket.replace(/\.sock$/, ".json"),
+              JSON.stringify({ ...metadata, port: bridge.address().port }),
+              { mode: 0o600 },
+            ),
+          );
+        } else {
+          bridge.listen(socket);
+          bridge.once("listening", () =>
+            fs.writeFileSync(socket.replace(/\.sock$/, ".json"), JSON.stringify(metadata), { mode: 0o600 }),
+          );
+        }
       },
     });
     let prompts = 0;
@@ -310,7 +328,7 @@ test("dedicated launches prepare the chosen profile and pass isolation flags and
     const dir = readonly.profileDir;
     if (temporary) assert.equal(path.dirname(dir), TEMPORARY_DIR);
     else assert.equal(dir, agentProfile(zen.dir));
-    assert.equal(request.file, path.join(zen.dir, "zen"));
+    assert.equal(request.file, path.join(zen.dir, isWin ? "zen.exe" : "zen"));
     assert.deepEqual(request.args, [
       "--profile",
       dir,
@@ -380,10 +398,30 @@ test("reset checks Gecko's locks even without a bridge and only removes the chos
   const other = agentProfile(firefox.dir);
   prepareProfile(profile);
   prepareProfile(other);
-  const lock = path.join(profile, "lock");
-  fs.symlinkSync(`127.0.0.1:+${process.pid}`, lock);
+  const lock = path.join(profile, isWin ? "parent.lock" : "lock");
+  let lockHolder;
+  if (isWin) {
+    const { spawn } = await import("node:child_process");
+    fs.writeFileSync(lock, "");
+    lockHolder = spawn(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-Command",
+        `$f = [System.IO.File]::Open('${lock.replaceAll("'", "''")}', 'Open', 'ReadWrite', 'None'); [Console]::Out.WriteLine('locked'); [Console]::In.ReadLine() | Out-Null; $f.Close()`,
+      ],
+      { stdio: ["pipe", "pipe", "ignore"], windowsHide: true },
+    );
+    await new Promise((resolve) => lockHolder.stdout.once("data", resolve));
+  } else {
+    fs.symlinkSync(`127.0.0.1:+${process.pid}`, lock);
+  }
   await assert.rejects(resetAgentProfile(zen.dir), /Close the agent browser/);
   assert(fs.existsSync(profile));
+  if (lockHolder) {
+    lockHolder.stdin.end("\n");
+    await once(lockHolder, "exit");
+  }
   fs.unlinkSync(lock);
   assert.equal(await resetAgentProfile(zen.dir), profile);
   assert(!fs.existsSync(profile));
