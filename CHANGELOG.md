@@ -42,6 +42,11 @@ change tool names, parameters or results.
 
 ### Changed
 
+- **Breaking:** When upgrading from 0.3.0 or earlier, reconnect your MCP client and restart
+  the browser once when your work is done. Future updates wait for idle time. The island shows
+  the running bridge version and sync status, and agents receive guidance on pending or failed
+  updates. To downgrade, run `zen-browser-mcp install` after installing the older package.
+
 - The `computer` tool description and browser skill guide agents to verify the expected page
   change before retrying a click or reporting success.
 - A request on the island (a permission, a question, a hand-over or a page dialog) opens for a few

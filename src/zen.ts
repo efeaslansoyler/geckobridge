@@ -120,7 +120,11 @@ function request(
     );
     socket.on("close", () => {
       if (!buffer) {
-        reject(new Error(`The browser closed the connection without a reply (socket: ${label}).`));
+        reject(
+          new Error(
+            `The browser closed the connection without a reply (socket: ${label}). A step may have completed. Check the tab before retrying.`,
+          ),
+        );
         return;
       }
       try {

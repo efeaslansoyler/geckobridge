@@ -733,6 +733,34 @@ function logError(where, e) {
       }
     }
     const loadedVersion = fileVersion();
+    const { bridgeUpdate } = load("BridgeUpdate");
+    const update = bridgeUpdate(ctx, () => {
+      const disk = fileVersion();
+      if (disk !== loadedVersion && disk !== "?" && disk !== "dev") reloadBridge();
+    });
+
+    function reloadBridge() {
+      stop();
+      delete globalThis.zenMcpStartError;
+      try {
+        Services.scriptloader.loadSubScript("resource://zenmcp/main.js?" + Date.now(), {
+          zenMcpDir: dir,
+          zenMcpName: zenMcpApp,
+        });
+      } catch (e) {
+        logError("reload", e);
+      }
+      // why: Recover the previous bridge after a failed reload so the browser remains reachable.
+      if (!(globalThis.zenMcpRunning > version)) {
+        logError("reload", new Error(`new version did not start, staying on v${version}`));
+        try {
+          globalThis.zenMcpStop?.();
+        } catch {}
+        start();
+        globalThis.zenMcpStop = stop;
+        globalThis.zenMcpRunning = version;
+      }
+    }
 
     // why: Keep development commands out of the MCP tool surface.
     Object.assign(ctx.commands, {
@@ -751,14 +779,18 @@ function logError(where, e) {
         }
         return ctx.text(session ? ctx.inboxText(ctx.inbox.take(session)) : "");
       },
-      ping() {
+      ping({ sync } = {}) {
+        const onDisk = fileVersion();
+        if (sync && sync === onDisk && loadedVersion !== onDisk && !globalThis.zenMcpStartError) update.schedule();
         return ctx.text({
           app: zenMcpApp,
           dir,
           version: loadedVersion,
           bridge: version,
           startError: globalThis.zenMcpStartError,
-          onDisk: fileVersion(),
+          onDisk,
+          safeReload: true,
+          updatePending: update.pending,
           browser: Services.appinfo.name,
           browserVersion: Services.appinfo.version,
         });
@@ -766,26 +798,7 @@ function logError(where, e) {
       reload() {
         // why: Reload closes this connection, so send the reply first.
         Services.tm.dispatchToMainThread(() => {
-          stop();
-          delete globalThis.zenMcpStartError;
-          try {
-            Services.scriptloader.loadSubScript("resource://zenmcp/main.js?" + Date.now(), {
-              zenMcpDir: dir,
-              zenMcpName: zenMcpApp,
-            });
-          } catch (e) {
-            logError("reload", e);
-          }
-          // why: Recover the previous bridge after a failed reload so the browser remains reachable.
-          if (!(globalThis.zenMcpRunning > version)) {
-            logError("reload", new Error(`new version did not start, staying on v${version}`));
-            try {
-              globalThis.zenMcpStop?.();
-            } catch {}
-            start();
-            globalThis.zenMcpStop = stop;
-            globalThis.zenMcpRunning = version;
-          }
+          if (!ctx.shuttingDown) reloadBridge();
         });
         return ctx.text(`v${version} stopping, reloading.`);
       },
@@ -881,7 +894,8 @@ function logError(where, e) {
               continue;
             }
             if (request?.tool !== "subscribe") {
-              ctx.handle(line, transport, output);
+              if (ctx.tools[request?.tool]) void update.handle(line, transport, output);
+              else ctx.handle(line, transport, output);
               return;
             }
             try {
@@ -953,6 +967,13 @@ function logError(where, e) {
           cancelPick: () => ctx.picks.end(),
           removePick: (index) => ctx.picks.removeItem(index),
           stepPick: (index, direction) => ctx.picks.stepItem(index, direction),
+          bridgeStatus: () => ({
+            version: loadedVersion,
+            onDisk: fileVersion(),
+            failed: !!globalThis.zenMcpStartError,
+            pending: update.pending,
+          }),
+          reloadBridge: update.schedule,
           toggleMode: () => ctx.toggleMode(),
           holdOf: (browser) => {
             const hold = ctx.holdOf(browser.browserId);
@@ -1103,6 +1124,7 @@ function logError(where, e) {
     }
 
     function stop() {
+      update.cancel();
       try {
         Services.obs.removeObserver(stop, "quit-application");
       } catch {}

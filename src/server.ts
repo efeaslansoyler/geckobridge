@@ -7,7 +7,7 @@ import { browserResolver, deliveryScope, type Selection } from "./instances.ts";
 import { sweepTemporaryProfiles } from "./profiles.ts";
 import { SERVER_NAME, VERSION, runsFromCheckout } from "./paths.ts";
 import { refreshSkills } from "./skill.ts";
-import { syncBrowserFiles } from "./install.ts";
+import { syncBrowserFiles, updateNotice } from "./install.ts";
 import { createBrowserLauncher, type LaunchApproval } from "./launch.ts";
 import { ensureCodexRelay } from "./codex-relay.ts";
 import { ensureCodexWatch } from "./codex-watch.ts";
@@ -199,9 +199,30 @@ async function connectCodexWatch() {
     watchStarting = false;
   }
 }
+let syncFailure: string | undefined;
+
+async function bridgeNotice(target?: Selection) {
+  if (syncFailure) return syncFailure;
+  try {
+    const [reply] = await call("ping", {}, 1000, undefined, undefined, target);
+    if (reply?.type === "text") return updateNotice(JSON.parse(reply.text));
+  } catch {
+    // why: A failed diagnostic must not hide the original tool result.
+  }
+}
+
 const callWithDelivery: typeof call = async (...args) => {
   try {
-    return await call(...args);
+    const result = await call(...args);
+    if (result.isError || args[0] === "tabs_context_mcp") {
+      const notice = await bridgeNotice(args[5]);
+      if (notice) result.push({ type: "text", text: notice });
+    }
+    return result;
+  } catch (error) {
+    const notice = await bridgeNotice(args[5]);
+    if (notice && error instanceof Error) error.message += "\n" + notice;
+    throw error;
   } finally {
     if (args[3]?.id === "codex") void connectCodexWatch();
   }
@@ -254,7 +275,10 @@ export async function serve(launch = createBrowserLauncher()) {
     connectOwner(server, agent);
   };
   await server.connect(new StdioServerTransport());
-  syncBrowserFiles().catch(() => {});
+  syncBrowserFiles().catch((error) => {
+    syncFailure = "Could not install the bridge update. Ask the user to check zen-browser-mcp doctor.";
+    console.error(syncFailure, error);
+  });
   if (!runsFromCheckout()) refreshSkills();
 
   setInterval(() => {

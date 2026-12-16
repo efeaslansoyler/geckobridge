@@ -66,7 +66,7 @@ export async function doctor() {
   else if (files === "dev") ok(L(`${DATA_DIR} → development symlink`, `${DATA_DIR} → geliştirme bağı`));
   else if (files !== VERSION)
     console.log(
-      `  ${L(`browser files ${files}, package ${VERSION}: updated when the MCP client starts the server`, `tarayıcı dosyaları ${files}, paket ${VERSION}: MCP istemcisi sunucuyu başlatınca güncellenir`)}`,
+      `  ${L(`browser files ${files}, package ${VERSION}: automatic sync only upgrades; run ${PACKAGE} install for an intentional downgrade`, `tarayıcı dosyaları ${files}, paket ${VERSION}: otomatik eşitleme yalnızca yükseltir, eski sürüme dönmek için ${PACKAGE} install çalıştırın`)}`,
     );
   else ok(L(`browser files ${files}`, `tarayıcı dosyaları ${files}`));
 
@@ -130,9 +130,17 @@ export async function doctor() {
       ),
     );
     if (info.onDisk && info.version !== info.onDisk) {
-      console.log(
-        `  ${L(`files on disk are ${info.onDisk}; the bridge reloads them next time the MCP client starts the server`, `diskteki dosyalar ${info.onDisk}; köprü MCP istemcisi sunucuyu bir sonraki başlatışında yeniden yükler`)}`,
-      );
+      const advice = info.startError
+        ? L(
+            `Reload failed. Check ${LOG_FILE} before restarting.`,
+            `Yenileme başarısız. Yeniden başlatmadan önce ${LOG_FILE} dosyasına bakın.`,
+          )
+        : !info.safeReload
+          ? L("Restart the browser once when work is finished.", "İşler bitince tarayıcıyı bir kez yeniden başlatın.")
+          : info.updatePending
+            ? L("Waiting for browser work to finish.", "Tarayıcıdaki işlemlerin bitmesi bekleniyor.")
+            : L("Reconnect the MCP client to request a reload.", "Yenilemek için MCP istemcisini yeniden bağlayın.");
+      console.log(`  ${L(`files on disk ${info.onDisk}`, `diskteki dosyalar ${info.onDisk}`)}. ${advice}`);
     }
   } catch (error) {
     fail(

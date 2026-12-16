@@ -6,6 +6,11 @@ schemas are in [src/tools.ts](../src/tools.ts).
 
 ## Tabs and the island
 
+Hover over the working island to see the running bridge version. **In sync** means it matches
+the version installed on disk. The island never checks npm. **Update pending** waits for
+browser work to finish. **Reload bridge** requests the same safe reload when different files
+are available or a previous reload failed. It never interrupts a running call.
+
 The island shows activity, permission cards and **Stop** / **Resume**. Click
 the activity to go to the agent's tab. Ctrl+Shift+Esc also stops browser
 automation. When several agents are active, use the arrows or agent icons to

@@ -40,7 +40,7 @@ function stampOf(dir: string) {
   }
 }
 
-function compareVersions(a: string, b: string) {
+export function compareVersions(a: string, b: string) {
   const [[core, pre], [otherCore, otherPre]] = [a.split("-", 2), b.split("-", 2)];
   const compare = (x = "", y = "") => x.localeCompare(y, "en", { numeric: true });
   return compare(core, otherCore) || Number(!pre) - Number(!otherPre) || compare(pre, otherPre);

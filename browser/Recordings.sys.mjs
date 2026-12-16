@@ -11,6 +11,10 @@ const TARGET_FIELDS = ["role", "name", "label", "selector", "text", "href", "typ
 const text = (value, max) => (typeof value === "string" ? value.slice(0, max) : undefined);
 
 export class Recordings {
+  get busy() {
+    return this.#active.size > 0;
+  }
+
   #active = new Map();
 
   constructor(env) {
