@@ -7,6 +7,11 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
+### Added
+
+- Opt into nightly releases with `npm install -g zen-browser-mcp@nightly`. Updates are manual.
+  See [Nightly](docs/installation.md#nightly) for returning to stable.
+
 ## [0.4.0] - 2026-12-17
 
 ### Added

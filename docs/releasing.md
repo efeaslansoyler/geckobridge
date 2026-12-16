@@ -67,6 +67,23 @@ Large commit-driven release tools (semantic-release, release-please, Changesets)
 considered and not adopted. This is one package with a hand-written changelog that is
 already updated in the same commit as the change, and a tag-triggered workflow publishes it.
 
+## Nightly
+
+On a main push, `publish.yml` runs the same Linux and Windows CI matrix as a pull request
+through `ci.yml`. After all jobs pass, `scripts/nightly.ts` compares the whole push with its
+previous tip. Changes to src, browser, skills, compiler settings, runtime dependencies or
+build inputs qualify. Docs, site, tests, CI and a stable version bump alone do not.
+
+To seed the channel, manually run **Publish** on main after approval. Manual runs on other
+refs are skipped. A manual run on main still requires green CI and bypasses the change filter.
+
+The runner sets the next minor prerelease version (for example `0.5.0-nightly.20261217.42` after
+`0.4.0`) with the Publish run’s UTC creation date and run number, then publishes with
+`--tag nightly`. It creates
+no commit, Git tag or GitHub release. Main runs queue separately from stable tags. Rerunning
+a successful publish skips the existing version. See [Nightly](installation.md#nightly) for
+manual updates and switching back.
+
 ## Releasing
 
 1. Check the candidate on `main`, pushed and clean:
@@ -87,7 +104,7 @@ already updated in the same commit as the change, and a tag-triggered workflow p
 4. Tag that commit and push both:
    `git tag -a vX.Y.Z -m "X.Y.Z"`, `git push origin main vX.Y.Z`. The tag starts
    `.github/workflows/publish.yml`, which checks that the tag matches `package.json`, runs
-   every check again and publishes to npm through trusted publishing (OIDC, no token), with
+   the CI matrix and publishes to npm through trusted publishing (OIDC, no token), with
    provenance.
 5. When the workflow is green, check `npm view zen-browser-mcp version`, then create the
    GitHub release with the version's changelog section as its notes:

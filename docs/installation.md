@@ -90,6 +90,15 @@ reconnect. Avoid mixing clients that launch different package versions.
 The server also updates an installed skill, which new agent sessions then read. A skill that a newer version
 installed stays. A skill you edited is left alone, and `doctor` says so; `zen-browser-mcp skill install` replaces it.
 
+### Nightly
+
+To try unreleased MCP changes, run `npm install -g zen-browser-mcp@nightly` and reconnect the
+MCP client. For a first install, follow the usual loader setup above. Repeat the npm command
+to update manually. A successful main push can produce a new nightly at any time.
+
+To return to stable, run `npm install -g zen-browser-mcp@latest`, then `zen-browser-mcp install`
+for the same browser and reconnect. Finish browser work before switching versions.
+
 ## Uninstall
 
 ```sh
