@@ -194,7 +194,7 @@ from real accounts: they hold URLs, typed text and page data.
 
 ## Pull requests
 
-`main` is the development branch; users get what a version tag publishes
+`main` is the development branch; stable users get what a version tag publishes and nightly users can install green MCP changes
 ([docs/releasing.md](docs/releasing.md)). Every change except the release commit reaches `main`
 through a pull request.
 
