@@ -5,8 +5,9 @@ and the agent skill ship and change together.
 
 The version also updates users' browsers. `install` copies `browser/` into the data
 directory with a `.version` file, and when an MCP client starts the server, it copies the
-package's `browser/` again and reloads the bridge only if that version differs
-(`syncBrowserFiles` in `src/install.ts`). A release that changes `browser/` without a new
+package's `browser/` if the package is newer and requests an idle reload in the selected browser
+(`syncBrowserFiles` in `src/install.ts`). Older bridges require a one-time restart
+(see [Update](installation.md#update)). A release that changes `browser/` without a new
 version leaves every existing installation on the old bridge.
 
 ## Changelog

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { L } from "./i18n.ts";
 import { DATA_DIR, IS_WINDOWS, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
+import { compareVersions } from "./skill.ts";
 import { call } from "./zen.ts";
 
 const BEGIN = `// BEGIN ${NAME}`;
@@ -474,15 +475,30 @@ export function installedVersion(): string | null {
   }
 }
 
-function copyBrowserFiles() {
+function copyBrowserFiles(expected?: string) {
   if (isDevLink()) return;
   fs.mkdirSync(path.dirname(DATA_DIR), { recursive: true });
-  const tmp = `${DATA_DIR}.new`;
-  fs.rmSync(tmp, { recursive: true, force: true });
-  fs.cpSync(path.join(PACKAGE_DIR, "browser"), tmp, { recursive: true });
-  fs.writeFileSync(path.join(tmp, ".version"), VERSION + "\n");
-  fs.rmSync(DATA_DIR, { recursive: true, force: true });
-  fs.renameSync(tmp, DATA_DIR);
+  const tmp = fs.mkdtempSync(`${DATA_DIR}.new-`);
+  const next = path.join(tmp, "next");
+  const old = path.join(tmp, "old");
+  try {
+    fs.cpSync(path.join(PACKAGE_DIR, "browser"), next, { recursive: true });
+    fs.writeFileSync(path.join(next, ".version"), VERSION + "\n");
+    if (expected || fs.existsSync(DATA_DIR)) fs.renameSync(DATA_DIR, old);
+    try {
+      // why: Another server may have upgraded the installation while we staged this copy.
+      if (expected && fs.readFileSync(path.join(old, ".version"), "utf8").trim() !== expected) {
+        fs.renameSync(old, DATA_DIR);
+        return;
+      }
+      fs.renameSync(next, DATA_DIR);
+    } catch (error) {
+      if (!fs.existsSync(DATA_DIR) && fs.existsSync(old)) fs.renameSync(old, DATA_DIR);
+      throw error;
+    }
+  } finally {
+    if (fs.existsSync(DATA_DIR) || !fs.existsSync(old)) fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // why: MCP startup can activate newer package files without modifying the privileged loader.
@@ -493,11 +509,34 @@ export async function syncBrowserFiles({
   request = call,
 } = {}) {
   if (!installed || installed === "dev") return;
-  if (installed !== VERSION) copy();
-  const running = await request("ping", {}, 2_000)
-    .then((content) => JSON.parse((content[0] as { text: string }).text).version as string)
-    .catch(() => null);
-  if (running && running !== VERSION) await request("reload", {}, 10_000).catch(() => {});
+  if (compareVersions(installed, VERSION) > 0) return;
+  if (installed !== VERSION) copy(installed);
+  // why: Older bridges ignore sync and would cancel all calls on a direct reload.
+  await request("ping", { sync: VERSION }, 2_000).catch(() => {});
+}
+
+export function updateNotice(info: {
+  version?: string;
+  onDisk?: string;
+  safeReload?: boolean;
+  updatePending?: boolean;
+  startError?: string;
+}) {
+  const { version, onDisk } = info;
+  if (!version || !onDisk || onDisk === "?" || onDisk === "dev") return;
+  if (version === onDisk) {
+    if (compareVersions(onDisk, VERSION) > 0)
+      return `Browser bridge ${version} is newer than MCP server ${VERSION}. Reconnect with the matching package. For an intentional downgrade, ask the user to run ${PACKAGE} install.`;
+    return;
+  }
+  const versions = `Browser bridge ${version}, installed files ${onDisk}.`;
+  if (info.startError)
+    return `${versions} Reload failed. The previous bridge is running. Ask the user to check ${PACKAGE} doctor before retrying.`;
+  if (!info.safeReload)
+    return `${versions} Ask the user to restart the browser once when their work is finished to activate this update.`;
+  if (info.updatePending)
+    return `${versions} Update pending until browser operations finish. Do not repeat actions without checking the tab.`;
+  return `${versions} Reconnect the MCP client to request a safe reload.`;
 }
 
 function chooseBrowsers(args: string[]): Browser[] {

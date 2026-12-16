@@ -73,9 +73,21 @@ where to look when something still doesn't work.
 npm install -g zen-browser-mcp@latest
 ```
 
-Then reconnect your MCP client. When it starts the server, the server copies the new bridge
-files and reloads the bridge in the running browser; no browser restart is needed. It also
-updates an installed skill, which new agent sessions then read. A skill that a newer version
+Updates are manual. Reconnect your MCP client after installing a package. The server copies
+newer bridge files and asks the selected browser to activate them after five seconds without
+tool calls. Active work such as a watch, recording, HAR capture or network override delays
+activation until it ends. Use `zen-browser-mcp doctor` to compare versions.
+
+**Upgrading from 0.3.0 or earlier:** restart the browser once after reconnecting, when your
+work is finished. These bridges cannot wait for a safe reload. Later bridge updates normally
+need no browser restart. If a reload fails, the bridge tries to resume the previous version
+in memory. Check the installation before restarting. The new files remain on disk.
+
+An older server will not automatically replace newer files. To intentionally downgrade,
+install the desired package, run `zen-browser-mcp install` again for your browser, then
+reconnect. Avoid mixing clients that launch different package versions.
+
+The server also updates an installed skill, which new agent sessions then read. A skill that a newer version
 installed stays. A skill you edited is left alone, and `doctor` says so; `zen-browser-mcp skill install` replaces it.
 
 ## Uninstall

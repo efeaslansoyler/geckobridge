@@ -62,8 +62,15 @@ test("island mini timeline records up to 6 live steps newest-first, formats dura
     };
     const browser = { ownerDocument: { defaultView: win }, currentURI: { host: "example.test" } };
     const openedHistory = [];
+    const info = { version: "0.4.0", onDisk: "0.4.0", pending: false };
     const island = new Island(
-      { openHistory: (w) => openedHistory.push(w) },
+      {
+        openHistory: (w) => openedHistory.push(w),
+        bridgeStatus: () => info,
+        reloadBridge: () => {
+          info.pending = true;
+        },
+      },
       { setTimeout: () => 1, clearTimeout() {} },
     );
     island.attach(win);
@@ -75,6 +82,18 @@ test("island mini timeline records up to 6 live steps newest-first, formats dura
     island.working(browser, "example.test — reading", { session: "s1", agent: claude });
     assert(!timeline.attrs.has("has-steps"));
 
+    el.listeners.get("mouseenter")();
+    const status = el.querySelector(".bridge-version");
+    const reload = el.querySelector(".bridge-reload");
+    assert.equal(status.textContent, "Bridge 0.4.0 · In sync");
+    assert(reload.hidden);
+    info.onDisk = "0.5.0-nightly.123";
+    el.listeners.get("mouseenter")();
+    assert(!reload.hidden);
+    reload.listeners.get("click")({ stopPropagation() {} });
+    assert.match(status.textContent, /Update pending/);
+    assert(reload.hidden);
+    el.listeners.get("mouseleave")();
     for (let i = 1; i <= 7; i++) {
       const s = island.recordStepStart(browser, {
         session: "s1",

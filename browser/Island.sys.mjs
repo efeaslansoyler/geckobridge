@@ -532,6 +532,18 @@ const CSS = `
       font-size: 11px;
     }
     &[previewing][state="working"] .timeline[has-steps] { display: flex; }
+    & .bridge-status {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 0 12px 8px;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+    &[previewing][state="working"]:not([taken]) .bridge-status:not([hidden]) { display: flex; }
+    & .bridge-status button { height: 20px; font-size: 11px; }
+    & .bridge-status button[hidden] { display: none; }
     & .tl-head {
       display: flex;
       align-items: center;
@@ -853,6 +865,37 @@ export class Island {
     tlHead.append(tlToggle, tlHistory);
     const tlList = node("div", "tl-list");
     timeline.append(tlHead, tlList);
+    const bridge = node("div", "bridge-status");
+    const status = node("span", "bridge-version");
+    const reload = node("button", "bridge-reload", L("Reload bridge", "Köprüyü yenile"));
+    bridge.append(status, reload);
+    bridge.hidden = true;
+    const showBridge = () => {
+      const info = this.#actions.bridgeStatus?.();
+      if (!info) return;
+      bridge.hidden = false;
+      const { version, onDisk, failed, pending } = info;
+      const unknown = onDisk === "?" || version === "?";
+      const label = failed
+        ? L("Reload failed", "Yenileme başarısız")
+        : unknown
+          ? L("Version unknown", "Sürüm bilinmiyor")
+          : version === "dev" && onDisk === "dev"
+            ? L("Development", "Geliştirme")
+            : version === onDisk
+              ? L("In sync", "Eşleşiyor")
+              : pending
+                ? L("Update pending", "Güncelleme bekliyor")
+                : L("Update ready", "Güncelleme hazır");
+      status.textContent = `Bridge ${version} · ${label}`;
+      status.title = L(`On disk: ${onDisk}`, `Diskte: ${onDisk}`);
+      reload.hidden = unknown || pending || version === onDisk || onDisk === "dev";
+    };
+    reload.addEventListener("click", (event) => {
+      event.stopPropagation();
+      this.#actions.reloadBridge();
+      showBridge();
+    });
     const compose = node("div", "compose");
     const note = node("textarea");
     note.placeholder = L("What should the agent do?", "Ne yapılsın?");
@@ -875,7 +918,7 @@ export class Island {
     pickBar.hidden = true;
     compose.append(note, elementNotes, pickBar, composeFooter);
     const reviewHost = node("div", "review-host");
-    el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview, timeline);
+    el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview, timeline, bridge);
     doc.documentElement.append(el);
 
     const submit = () => {
@@ -975,6 +1018,7 @@ export class Island {
       this.#render();
     });
     el.addEventListener("mouseenter", () => {
+      showBridge();
       this.#hovering = true;
       hoverSoon(true);
       this.#clearTimeout(this.#unpinTimer);
