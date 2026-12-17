@@ -5,7 +5,16 @@ import { skillStatus } from "./skill.ts";
 import { claudeHookInstalled, claudeSettingsFile } from "./hooks.ts";
 import { openCodePluginFile, openCodePluginInstalled } from "./opencode.ts";
 import { childActorStatus } from "./mac-child.ts";
-import { browserAt, findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
+import { inspectMacBundle } from "./mac-signing.ts";
+import {
+  type Browser,
+  browserAt,
+  findBrowsers,
+  installedVersion,
+  loaderBundleFiles,
+  loaderStatus,
+  unsupportedInstalls,
+} from "./install.ts";
 import { installationFor } from "./launch.ts";
 import { legacyFindings } from "./legacy.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
@@ -17,6 +26,48 @@ import { installationDirectory, browserResolver, instanceLabel } from "./instanc
 
 const ok = (s: string) => console.log(`✓ ${s}`);
 const bad = (s: string, fix?: string) => console.log(`✗ ${s}${fix ? `\n    → ${fix}` : ""}`);
+
+function reportMacSigning(browser: Browser) {
+  const mac = inspectMacBundle(browser.dir, loaderBundleFiles(browser.dir));
+  if (!mac) return;
+  if (mac.quarantine.status === "pending") {
+    console.log(
+      `⚠ ${browser.name}: ${L(
+        `app bundle appears to await first Gatekeeper approval (com.apple.quarantine). If macOS refuses to open it, reinstall a clean copy of the browser, open it once from Finder, then run ${PACKAGE} install.`,
+        `uygulama paketi ilk Gatekeeper onayını bekliyor görünüyor (com.apple.quarantine). macOS açmayı reddederse tarayıcının temiz bir kopyasını kurup Finder'dan bir kez açın, ardından ${PACKAGE} install çalıştırın.`,
+      )}`,
+    );
+  } else if (mac.quarantine.status === "unknown") {
+    console.log(
+      `⚠ ${browser.name}: ${L("could not inspect macOS quarantine attribute", "macOS quarantine özelliği denetlenemedi")} (${mac.quarantine.detail})`,
+    );
+  }
+  switch (mac.signature.status) {
+    case "valid":
+      ok(`${browser.name}: ${L("app signature valid", "uygulama imzası geçerli")}`);
+      break;
+    case "expected-loader":
+      console.log(
+        `  ${browser.name}: ${L("app bundle seal modified (consistent with the GeckoBridge loader)", "uygulama paket mührü değişmiş (GeckoBridge yükleyicisiyle tutarlı)")}`,
+      );
+      break;
+    case "custom-loader":
+      console.log(
+        `⚠ ${browser.name}: ${L("app bundle seal modified on a custom autoconfig file; verify it matches your setup", "uygulama paket mührü özel bir autoconfig dosyasında değişmiş; kurulumunuzla eşleştiğini doğrulayın")}`,
+      );
+      break;
+    case "unexpected":
+      console.log(
+        `⚠ ${browser.name}: ${L("unexpected macOS signature verification error", "beklenmeyen macOS imza doğrulama hatası")} (${mac.signature.detail})`,
+      );
+      break;
+    case "unavailable":
+      console.log(
+        `⚠ ${browser.name}: ${L("could not verify macOS app signature", "macOS uygulama imzası doğrulanamadı")} (${mac.signature.detail})`,
+      );
+      break;
+  }
+}
 
 export async function doctor() {
   let problems = 0;
@@ -40,10 +91,12 @@ export async function doctor() {
   for (const b of browsers) {
     const status = loaderStatus(b.dir);
     if (status === "missing") console.log(`  ${b.name} (${b.dir}): ${L("not installed", "kurulu değil")}`);
-    else
+    else {
       ok(
         `${b.name}: ${status === "legacy" ? L("loaded by a custom block", "elle eklenmiş blokla yükleniyor") : L("loader installed", "yükleyici kurulu")} (${b.dir})`,
       );
+      if (process.platform === "darwin") reportMacSigning(b);
+    }
   }
   if (!loaded.length) {
     const flatpak = unsupportedInstalls();

@@ -14,6 +14,13 @@ change tool names, parameters or results.
   Existing `config.json` is read until the first write. Startup now defaults to asking in every mode.
   Move `browser.launch` from `permissions.jsonc` to `launch` in `config.jsonc`.
 
+### Added
+
+- On macOS, `geckobridge doctor` reports Gatekeeper quarantine and `codesign` status for
+  loaded `.app` bundles (distinguishing the expected autoconfig resource-seal change from
+  unexpected signature errors), and `geckobridge install` avoids modifying a newly downloaded
+  `.app` that still awaits first Gatekeeper approval (#143).
+
 ## [0.5.0] - 2026-12-17
 
 ### Changed

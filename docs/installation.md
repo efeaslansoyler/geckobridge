@@ -34,13 +34,17 @@ doesn't find your browser, pass the folder that contains `application.ini`:
 geckobridge install --browser /path/to/browser
 ```
 
-On macOS, use the folder inside the app, for example
-`geckobridge install --browser /Applications/Zen.app/Contents/Resources`.
-The autoconfig loader changes files under `Contents/Resources`, which can invalidate
-the app's code signing seal. A full app replacement can remove the loader. Run
-`install` again if that happens. The content actor lives under
-`~/Library/Application Support/geckobridge/Extensions/child/`, so ordinary bridge
-updates and reloads need no write access to the app.
+On macOS, open a newly downloaded browser once from Finder before running
+`geckobridge install` so Gatekeeper completes its first-launch check while the app bundle is
+still untouched. To target a specific bundle, pass its `Contents/Resources` folder, for
+example `geckobridge install --browser /Applications/Zen.app/Contents/Resources`.
+The autoconfig loader changes files under `Contents/Resources`, which invalidates
+the app's code signing resource seal (`geckobridge doctor` notes this expected change and
+warns if `com.apple.quarantine` still awaits approval or if an unexpected signature error
+appears). GeckoBridge never re-signs `.app` bundles or strips quarantine attributes. A full
+app replacement can remove the loader — run `install` again if that happens. The content
+actor lives under `~/Library/Application Support/geckobridge/Extensions/child/`, so ordinary
+bridge updates and reloads need no write access to the app.
 
 Restart the browser once so the loader runs.
 
