@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { call, type AgentIdentity, type Content } from "../src/zen.ts";
 import { identifyAgent } from "../browser/Agent.sys.mjs";
+import { httpFixtures } from "./support/fixture.ts";
 import { reloadBridge } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
@@ -13,9 +14,8 @@ const text = (content: Content[]) =>
     .join("\n");
 const parse = (content: Content[]) => JSON.parse(text(content));
 const command = (agent: AgentIdentity, tool: string, args: object = {}) => call(tool, args, 60_000, agent);
-const fixture =
-  "data:text/html;charset=utf-8," +
-  encodeURIComponent(`<!doctype html><meta charset="utf-8"><title>Zen MCP compatibility test</title>
+const serve = await httpFixtures();
+const fixture = serve(`<!doctype html><meta charset="utf-8"><title>Zen MCP compatibility test</title>
 <style>body{font:20px system-ui;padding:40px;background:#fafafa}input,button{font:inherit;padding:12px}</style>
 <h1>Zen MCP compatibility test</h1><label>Message <input id="message"></label>
 <button onclick="document.getElementById('result').textContent='Result: '+document.getElementById('message').value">Run test</button><p id="result">Waiting</p>`);
@@ -47,7 +47,11 @@ for (const name of ["claude-code", "codex-mcp-client", "Example Agent"]) {
     assert(field && button, `Missing test controls: ${tree}`);
     await command(agent, "form_input", { tabId, ref: field, value: "form test" });
     await command(agent, "computer", { tabId, action: "left_click", ref: field });
-    await command(agent, "computer", { tabId, action: "key", text: "ctrl+a" });
+    await command(agent, "computer", {
+      tabId,
+      action: "key",
+      text: process.platform === "darwin" ? "meta+a" : "ctrl+a",
+    });
     await command(agent, "computer", { tabId, action: "type", text: agent.name });
     await command(agent, "computer", { tabId, action: "left_click", ref: button });
     assert(text(await command(agent, "get_page_text", { tabId })).includes(`Result: ${agent.name}`));

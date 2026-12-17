@@ -7,11 +7,15 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
+import { browserAt } from "../src/install.ts";
+import { browserExecutable } from "../src/launch.ts";
 import { prepareProfile } from "../src/profiles.ts";
 import { call } from "../src/zen.ts";
 
 const CHECKOUT = fileURLToPath(new URL("..", import.meta.url));
 const IS_WIN = process.platform === "win32";
+const IS_MAC = process.platform === "darwin";
+const resources = (dir: string) => (IS_MAC ? path.join(dir, "Contents", "Resources") : dir);
 const LINUX_BINS = [
   "zen-bin",
   "firefox-bin",
@@ -36,6 +40,11 @@ export type SandboxHandle = {
 };
 
 export function browserBinary(installDir: string): string {
+  if (IS_MAC) {
+    const installation = browserAt(resources(installDir));
+    assert(installation, `No browser installation at ${installDir}`);
+    return browserExecutable(installation);
+  }
   for (const name of IS_WIN ? WIN_BINS : LINUX_BINS) {
     const candidate = path.join(installDir, name);
     try {
@@ -46,6 +55,10 @@ export function browserBinary(installDir: string): string {
 }
 
 function copyInstall(installDir: string, copy: string) {
+  if (IS_MAC) {
+    execFileSync("ditto", [installDir, copy]);
+    return;
+  }
   if (IS_WIN) {
     const res = spawnSync(
       "robocopy.exe",
@@ -75,10 +88,14 @@ function up(installDir: string, runtime: string, copy: string) {
     XDG_CACHE_HOME: dirs.cache,
     ZEN_MCP_SOCKET: path.join(runtime, "zen-mcp.sock"),
   };
-  const installRes = spawnSync(process.execPath, [path.join(CHECKOUT, "src/cli.ts"), "install", "--browser", copy], {
-    env: { ...process.env, ...env },
-    encoding: "utf8",
-  });
+  const installRes = spawnSync(
+    process.execPath,
+    [path.join(CHECKOUT, "src/cli.ts"), "install", "--browser", resources(copy)],
+    {
+      env: { ...process.env, ...env },
+      encoding: "utf8",
+    },
+  );
   if (installRes.status !== 0) {
     const details = [installRes.stdout, installRes.stderr, installRes.error?.message].filter(Boolean).join("\n").trim();
     throw new Error(`cli.ts install --browser ${copy} failed (${installRes.status}): ${details}`);
@@ -118,11 +135,21 @@ export function stopSandbox(runtime: string, copy: string) {
 }
 
 export async function startSandbox(installDir: string): Promise<SandboxHandle> {
-  assert(fs.existsSync(path.join(installDir, "application.ini")), `No browser installation at ${installDir}.`);
+  if (IS_MAC && installDir.endsWith("/Contents/Resources")) installDir = path.resolve(installDir, "../..");
+  assert(
+    fs.existsSync(path.join(resources(installDir), "application.ini")),
+    `No browser installation at ${installDir}.`,
+  );
   const linuxRuntimeRoot = `/run/user/${process.getuid?.() ?? 0}`;
-  const runtimeRoot = IS_WIN ? os.tmpdir() : fs.existsSync(linuxRuntimeRoot) ? linuxRuntimeRoot : os.tmpdir();
+  const runtimeRoot = IS_MAC
+    ? "/private/tmp"
+    : IS_WIN
+      ? os.tmpdir()
+      : fs.existsSync(linuxRuntimeRoot)
+        ? linuxRuntimeRoot
+        : os.tmpdir();
   const runtime = fs.mkdtempSync(path.join(runtimeRoot, "zs."));
-  const copy = path.join(os.homedir(), ".cache", "zen-mcp-sandbox", path.basename(runtime));
+  const copy = path.join(os.homedir(), ".cache", "zen-mcp-sandbox", path.basename(runtime) + (IS_MAC ? ".app" : ""));
   assert(!fs.existsSync(copy), `Sandbox directory already exists: ${copy}`);
   try {
     const { file, env } = up(installDir, runtime, copy);
@@ -153,6 +180,8 @@ export async function startSandbox(installDir: string): Promise<SandboxHandle> {
     }
     return { runtime, copy, file, env };
   } catch (error) {
+    const log = path.join(runtime, "zen-mcp.log");
+    if (fs.existsSync(log)) console.error(fs.readFileSync(log, "utf8"));
     stopSandbox(runtime, copy);
     throw error;
   }
@@ -163,7 +192,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
   if (command === "up" || command === "check") {
     const defaultInstall = IS_WIN
       ? path.join(process.env.ProgramFiles || "C:\\Program Files", "Zen Browser")
-      : "/opt/zen-browser-bin";
+      : IS_MAC
+        ? "/Applications/Zen.app"
+        : "/opt/zen-browser-bin";
     const installDir = arg ?? defaultInstall;
     const handle = await startSandbox(installDir);
     try {

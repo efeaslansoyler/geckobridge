@@ -4,7 +4,8 @@ import { L } from "./i18n.ts";
 import { skillStatus } from "./skill.ts";
 import { claudeHookInstalled, claudeSettingsFile } from "./hooks.ts";
 import { openCodePluginFile, openCodePluginInstalled } from "./opencode.ts";
-import { findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
+import { childActorStatus } from "./mac-child.ts";
+import { browserAt, findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
 import { installationFor } from "./launch.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
 import { readConfig, readPermissions } from "./config.ts";
@@ -19,7 +20,7 @@ import {
   displayEndpoint,
 } from "./paths.ts";
 import { call } from "./zen.ts";
-import { browserResolver, instanceLabel } from "./instances.ts";
+import { installationDirectory, browserResolver, instanceLabel } from "./instances.ts";
 
 const ok = (s: string) => console.log(`✓ ${s}`);
 const bad = (s: string, fix?: string) => console.log(`✗ ${s}${fix ? `\n    → ${fix}` : ""}`);
@@ -37,6 +38,11 @@ export async function doctor() {
   else fail(`Node ${process.versions.node}`, L("Node 22 or newer is required.", "Node 22 ya da daha yenisi gerekli."));
 
   const browsers = findBrowsers();
+  const selectedBrowser = browserResolver.choice().choice.browser;
+  if (selectedBrowser && /[\\/]/.test(selectedBrowser)) {
+    const custom = browserAt(installationDirectory(selectedBrowser));
+    if (custom && !browsers.some((b) => b.dir === custom.dir)) browsers.push(custom);
+  }
   const loaded = browsers.filter((b) => loaderStatus(b.dir) !== "missing");
   for (const b of browsers) {
     const status = loaderStatus(b.dir);
@@ -61,6 +67,17 @@ export async function doctor() {
   }
 
   const files = installedVersion();
+  if (process.platform === "darwin" && loaded.length && files) {
+    const status = childActorStatus(DATA_DIR, files);
+    if (status !== "current")
+      fail(
+        L(
+          `macOS content actor files are missing or outdated for bridge ${files}.`,
+          `macOS içerik aktör dosyaları ${files} sürümü için eksik veya eski.`,
+        ),
+        `${PACKAGE} install`,
+      );
+  }
   if (!files || !fs.existsSync(DATA_DIR))
     fail(L(`No browser files in ${DATA_DIR}.`, `${DATA_DIR} içinde tarayıcı dosyaları yok.`), `${PACKAGE} install`);
   else if (files === "dev") ok(L(`${DATA_DIR} → development symlink`, `${DATA_DIR} → geliştirme bağı`));

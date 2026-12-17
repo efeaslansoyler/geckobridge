@@ -1,4 +1,6 @@
 // why: Fixture setup is not an agent operation; route it only to test-owned pages without opening permission cards.
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import { call } from "../../src/zen.ts";
 
 export function fixtureTransportEnv() {
@@ -57,4 +59,23 @@ export async function approveWhile<T>(running: Promise<T>, match: string): Promi
   } finally {
     await answering;
   }
+}
+
+export async function httpFixtures() {
+  const pages = new Map<string, string>();
+  const server = http.createServer((req, res) => {
+    const html = pages.get(req.url ?? "");
+    res.writeHead(html ? 200 : 404, { "content-type": "text/html; charset=utf-8" });
+    res.end(html);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  server.unref();
+  return (html: string) => {
+    const route = "/" + pages.size;
+    pages.set(route, html);
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}${route}`;
+  };
 }

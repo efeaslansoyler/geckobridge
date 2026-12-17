@@ -1,0 +1,72 @@
+name: macOS content sandbox
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/macos-sandbox.yml"
+      - "browser/MacChild.sys.*"
+      - "browser/main.js"
+      - "browser/actors/**"
+      - "src/install.ts"
+      - "src/mac-child.ts"
+      - "scripts/sandbox.ts"
+      - "scripts/check-macos-sandbox.ts"
+      - "scripts/check-clickables.ts"
+      - "scripts/check-compat.ts"
+      - "scripts/check-inspection.ts"
+      - "scripts/check-read-diff.ts"
+      - "scripts/support/fixture.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Mount Zen and Firefox
+        shell: bash
+        run: |
+          set -euo pipefail
+          mount_browser() {
+            curl --retry 3 -fsSL "$2" -o "$RUNNER_TEMP/$1.dmg"
+            hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/$1" "$RUNNER_TEMP/$1.dmg"
+          }
+          mount_browser Zen 'https://github.com/zen-browser/desktop/releases/latest/download/zen.macos-universal.dmg'
+          mount_browser Firefox 'https://download.mozilla.org/?product=firefox-latest-ssl&os=osx&lang=en-US'
+      - name: Reproduce issue 102 and verify the staged actor after reload
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from "node:child_process";
+          import { existsSync, readFileSync } from "node:fs";
+          import { startSandbox, stopSandbox } from "./scripts/sandbox.ts";
+
+          for (const browser of ["Zen", "Firefox"]) {
+            console.log("::group::" + browser);
+            const { runtime, copy, env } = await startSandbox(`${process.env.RUNNER_TEMP}/${browser}/${browser}.app`);
+            const run = (...args) => execFileSync(process.execPath, args, {
+              env: { ...process.env, ...env }, stdio: "inherit", timeout: 120000,
+            });
+            try {
+              run("scripts/check-macos-sandbox.ts", "--baseline");
+              run("scripts/zenctl.ts", "reload");
+              for (const check of ["macos-sandbox", "compat", "clickables", "read-diff", "inspection"])
+                run(`scripts/check-${check}.ts`);
+            } finally {
+              const log = runtime + "/zen-mcp.log";
+              if (existsSync(log)) console.error(readFileSync(log, "utf8"));
+              stopSandbox(runtime, copy);
+              console.log("::endgroup::");
+            }
+          }
+          JS

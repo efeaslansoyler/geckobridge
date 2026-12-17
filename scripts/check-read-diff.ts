@@ -6,7 +6,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { pageEval } from "./support/fixture.ts";
+import { httpFixtures, pageEval } from "./support/fixture.ts";
 import { call } from "../src/zen.ts";
 import { reloadBridge } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
@@ -70,12 +70,11 @@ try {
   const html = `<!doctype html><meta charset="utf-8"><title>Read diff fixture</title><h1>Read diff fixture</h1>
     <script>for (let i = 0; i < 200; i++) document.write('<p id="row' + i + '">Row ' + i + ': stable visible fixture content.</p>');</script>
     <div id="controls"></div>`;
-  const url = "data:text/html;charset=utf-8," + encodeURIComponent(html);
-  const formUrl =
-    "data:text/html;charset=utf-8," +
-    encodeURIComponent(
-      '<label>Fixture name <input id="fixture-name"></label><button onclick="document.querySelector(\'#answer\').textContent=document.querySelector(\'#fixture-name\').value">Show name</button><p id="answer"></p>',
-    );
+  const serve = await httpFixtures();
+  const url = serve(html);
+  const formUrl = serve(
+    '<label>Fixture name <input id="fixture-name"></label><button onclick="document.querySelector(\'#answer\').textContent=document.querySelector(\'#fixture-name\').value">Show name</button><p id="answer"></p>',
+  );
   const opened = await tool(a, "tabs_create_mcp", { url: formUrl, read: "interactive" });
   const first = JSON.parse(opened.split("\n", 1)[0]);
   tabs.add(first.tabId);
@@ -143,7 +142,7 @@ try {
     /mode: full \(document-or-owner-changed\)/,
   );
   // why: An empty replacement frame still has a new identity and must invalidate the diff.
-  const iframe = "data:text/html," + encodeURIComponent("<p>Child fixture</p>");
+  const iframe = serve("<p>Child fixture</p>");
   await page(
     `const frame=document.createElement('iframe');frame.id='fixture-frame';frame.src=${JSON.stringify(iframe)};document.body.append(frame);'added'`,
   );

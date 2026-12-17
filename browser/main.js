@@ -132,14 +132,26 @@ function logError(where, e) {
       } catch {}
     }
 
-    Services.io
-      .getProtocolHandler("resource")
-      .QueryInterface(Ci.nsIResProtocolHandler)
-      .setSubstitution("zenmcp", Services.io.newURI(dirURI));
-
-    // why: The sandbox preference must be set before the first content process starts.
-    // why: Windows content sandbox requires native backslashes with a trailing backslash.
-    {
+    const resProtocol = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
+    resProtocol.setSubstitution("zenmcp", Services.io.newURI(dirURI));
+    const load = (name) => ChromeUtils.importESModule(`resource://zenmcp/${name}.sys.mjs?v=${version}`);
+    const loadedVersion = fileVersion();
+    let childURI = Services.io.newURI(dirURI);
+    if (Services.appinfo.OS === "Darwin") {
+      const { macChildDirectory } = load("MacChild");
+      const root = zenMcpJoin(
+        Services.env.get("HOME"),
+        "Library",
+        "Application Support",
+        zenMcpApp,
+        "Extensions",
+        "child",
+      );
+      const snapshot = macChildDirectory({ root, dir, version: loadedVersion, localFile, readTextFile, writeTextFile });
+      childURI = Services.io.newFileURI(snapshot);
+    } else {
+      // why: The sandbox preference must be set before the first content process starts.
+      // why: Windows content sandbox requires native backslashes with a trailing backslash.
       const pref = "security.sandbox.content.read_path_whitelist";
       const sep = isWin ? "\\" : "/";
       const entry = (isWin ? dir.replace(/\//g, "\\") : dir).replace(/[\\/]?$/, sep);
@@ -149,7 +161,6 @@ function logError(where, e) {
       }
     }
 
-    const load = (name) => ChromeUtils.importESModule(`resource://zenmcp/${name}.sys.mjs?v=${version}`);
     globalThis.zenMcpBrowserStart ||= Date.now();
     const { instanceSocket, browserIdentity } = load("Instances");
     const { profileLifecycle } = load("ProfileLifecycle");
@@ -732,7 +743,6 @@ function logError(where, e) {
         return "?";
       }
     }
-    const loadedVersion = fileVersion();
     const { bridgeUpdate } = load("BridgeUpdate");
     const update = bridgeUpdate(ctx, () => {
       const disk = fileVersion();
@@ -1057,10 +1067,12 @@ function logError(where, e) {
       try {
         ChromeUtils.unregisterWindowActor("ZenMcp");
       } catch {}
+      // why: start() also restores this generation after a failed reload.
+      resProtocol.setSubstitution("zenmcp-child", childURI);
       ChromeUtils.registerWindowActor("ZenMcp", {
         parent: { esModuleURI: `resource://zenmcp/actors/ZenMcpParent.sys.mjs?v=${version}` },
         child: {
-          esModuleURI: `resource://zenmcp/actors/ZenMcpChild.sys.mjs?v=${version}`,
+          esModuleURI: `resource://zenmcp-child/actors/ZenMcpChild.sys.mjs?v=${version}`,
           events: {
             contextmenu: { capture: true, mozSystemGroup: true },
             DOMContentLoaded: { capture: true, mozSystemGroup: true },

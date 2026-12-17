@@ -3,6 +3,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
+import { childGenerations, childRoot, stageMacChild } from "./mac-child.ts";
 import { L } from "./i18n.ts";
 import { DATA_DIR, IS_WINDOWS, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
 import { compareVersions } from "./skill.ts";
@@ -270,15 +272,22 @@ function planInstall(dir: string): Plan {
 }
 
 function planUninstall(dir: string): string[] | { file: string; content: string }[] {
-  const ours = [path.join(dir, "defaults", "pref", `${NAME}-prefs.js`), path.join(dir, `${NAME}.cfg`)];
-  if (ours.some((f) => fs.existsSync(f))) return ours.filter((f) => fs.existsSync(f));
   const existing = existingAutoconfig(dir);
-  if (!existing) return [];
+  if (!existing || !fs.existsSync(existing.cfg)) return [];
   const text = fs.readFileSync(existing.cfg, "utf8");
   const start = text.indexOf(BEGIN);
-  if (start < 0) return [];
   const end = text.indexOf(END, start);
-  const after = end < 0 ? text.length : end + END.length + 1;
+  if (start < 0 || end < 0) return [];
+  const after = end + END.length + 1;
+  const prefs = path.join(dir, "defaults", "pref", `${NAME}-prefs.js`);
+  if (
+    existing.cfg === path.join(dir, `${NAME}.cfg`) &&
+    fs.existsSync(prefs) &&
+    fs.readFileSync(prefs, "utf8").startsWith(`// ${NAME}: loads ${NAME}.cfg`) &&
+    text.slice(0, start).trim() === `// ${NAME} autoconfig (the first line is skipped)` &&
+    !text.slice(after).trim()
+  )
+    return [prefs, existing.cfg];
   return [{ file: existing.cfg, content: text.slice(0, start).replace(/\n+$/, "\n") + text.slice(after) }];
 }
 
@@ -484,6 +493,7 @@ function copyBrowserFiles(expected?: string) {
   try {
     fs.cpSync(path.join(PACKAGE_DIR, "browser"), next, { recursive: true });
     fs.writeFileSync(path.join(next, ".version"), VERSION + "\n");
+    if (process.platform === "darwin") stageMacChild(next, VERSION);
     if (expected || fs.existsSync(DATA_DIR)) fs.renameSync(DATA_DIR, old);
     try {
       // why: Another server may have upgraded the installation while we staged this copy.
@@ -589,14 +599,15 @@ export async function install(args: string[]) {
     }[plan.status];
     console.log(`✓ ${browser.name}: ${what}`);
   }
-  if (isDevLink())
+  if (isDevLink()) {
+    if (process.platform === "darwin") stageMacChild(DATA_DIR, "dev");
     console.log(
       L(
         `✓ ${DATA_DIR} is a symlink (development setup), not touched`,
         `✓ ${DATA_DIR} bir bağ (geliştirme kurulumu), dokunulmadı`,
       ),
     );
-  else {
+  } else {
     copyBrowserFiles();
     console.log(L(`✓ browser files copied to ${DATA_DIR}`, `✓ tarayıcı dosyaları ${DATA_DIR} klasörüne kopyalandı`));
   }
@@ -626,16 +637,51 @@ Hepsini kontrol etmek için: ${PACKAGE} doctor`,
   );
 }
 
+function removeChildFiles(root: string) {
+  if (!fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) return;
+  const marker = path.join(root, ".version");
+  if (!fs.lstatSync(marker, { throwIfNoEntry: false })?.isFile()) return;
+  const files = MACOS_CHILD_FILES.map((rel) => path.join(root, rel)).filter(
+    (file) =>
+      fs.lstatSync(path.dirname(file), { throwIfNoEntry: false })?.isDirectory() &&
+      fs.lstatSync(file, { throwIfNoEntry: false })?.isFile(),
+  );
+
+  removeFiles(root, [...files, marker]);
+  for (const folder of [path.join(root, "actors"), path.join(root, "vendor"), root]) {
+    if (!fs.lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() || fs.readdirSync(folder).length) continue;
+    try {
+      fs.rmdirSync(folder);
+    } catch (error) {
+      if (!["EACCES", "EPERM"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      assertRootChain(folder);
+      if (spawnSync("sudo", ["rmdir", folder], { stdio: "inherit" }).status !== 0) throw error;
+    }
+  }
+}
+
+export function removeMacChildren(root = childRoot) {
+  for (const dir of childGenerations(root)) removeChildFiles(dir);
+  if (fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory() && !fs.readdirSync(root).length) fs.rmdirSync(root);
+}
+
 export async function uninstall(args: string[]) {
   const browsers = args.includes("--browser") ? chooseBrowsers(args) : findBrowsers();
   for (const browser of browsers) {
     const plan = planUninstall(browser.dir);
     if (!plan.length) continue;
+    if (process.platform === "darwin") removeChildFiles(path.join(browser.dir, NAME + "-child"));
     if (typeof plan[0] === "string") removeFiles(browser.dir, plan as string[]);
     else writeFiles(browser.dir, plan as { file: string; content: string }[]);
     console.log(L(`✓ ${browser.name}: loader removed`, `✓ ${browser.name}: yükleyici kaldırıldı`));
   }
-  if (!isDevLink()) {
+  if (process.platform === "darwin") removeMacChildren();
+  if (
+    !isDevLink() &&
+    fs.lstatSync(path.join(DATA_DIR, ".version"), { throwIfNoEntry: false })?.isFile() &&
+    fs.lstatSync(path.join(DATA_DIR, "main.js"), { throwIfNoEntry: false })?.isFile() &&
+    installedVersion()
+  ) {
     fs.rmSync(DATA_DIR, { recursive: true, force: true });
     console.log(L(`✓ ${DATA_DIR} removed`, `✓ ${DATA_DIR} silindi`));
   }

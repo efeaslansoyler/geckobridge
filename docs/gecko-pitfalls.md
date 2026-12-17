@@ -22,7 +22,16 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   starts (`main.js` writes it to the default branch during autoconfig). On Windows (`WINNT`),
   entries must use native backslashes with a trailing backslash (`C:\...\`); forward slashes or
   omitting the pref causes the Windows content sandbox to silently block `JSWindowActor` child
-  modules.
+  modules. This preference works on Linux and Windows only.
+- On macOS, Seatbelt ignores `security.sandbox.content.read_path_whitelist`.
+  [SandboxPolicyContent.h](https://github.com/mozilla-firefox/firefox/blob/main/security/sandbox/mac/SandboxPolicyContent.h)
+  permits reads under `~/Library/Application Support/<name>/Extensions/` as well as the app
+  bundle. Symlinks resolve to their targets. The installer stages real copies of the actor
+  and its dependencies under `~/Library/Application Support/zen-mcp/Extensions/child/`.
+  Each generation has its own directory. At startup and reload the bridge compares the
+  version and all file contents, staging a new generation if necessary. Only `start()`
+  binds `resource://zenmcp-child/`, including when recovering from a failed reload.
+  Other browsers can still need old generations, so they remain until uninstall.
 - Tool group factories (`readTools(ctx)` …) destructure `ctx` when they are created, so
   `main.js` builds them last; other modules read `ctx` at call time.
 - A `.sys.mjs` module has its own global: `globalThis` there is not `main.js`'s autoconfig
@@ -96,6 +105,8 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   window `zen-unsynced-window` (`gZenWorkspaces.currentWindowIsSyncing === false`), which makes
   `gZenWorkspaces.saveWorkspace()` return without persisting new spaces. Launch sandboxed Zen
   without a positional URL and wait for `gBrowserInit.delayedStartupFinished`.
+- Headless window sizes vary across browsers. After a click by ref scrolls the page, bring
+  coordinate targets back into the viewport before taking a screenshot (`check-clickables.ts`).
 - On Windows Zen, an ancestor `overflow: auto` container's overlay horizontal or vertical scrollbar
   can intercept `elementFromPoint` at the midpoint of a short control inside it (reporting the
   ancestor container as the hit target). `#locate` probes upper/left visible points when the
