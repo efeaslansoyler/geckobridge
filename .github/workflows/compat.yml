@@ -137,21 +137,32 @@ jobs:
           BROWSER: ${{ matrix.browser }}
         run: |
           $ErrorActionPreference = "Stop"
+          if ($env:BROWSER -eq "firefox" -or $env:BROWSER -eq "firefox-esr") {
+            $product = if ($env:BROWSER -eq "firefox-esr") { "firefox-esr-latest-ssl" } else { "firefox-latest-ssl" }
+            $stage = Join-Path $env:RUNNER_TEMP "browser-install"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            New-Item -ItemType Directory -Path $stage | Out-Null
+            $installer = Join-Path $env:RUNNER_TEMP "$($env:BROWSER)-setup.exe"
+            curl.exe -fsSL "https://download.mozilla.org/?product=$product&os=win64&lang=en-US" -o $installer
+            if ($LASTEXITCODE -ne 0) { throw "Failed to download $product" }
+            7z x $installer "-o$stage" -y | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to extract $installer" }
+            $ini = Get-ChildItem -Path $stage -Recurse -Filter "application.ini" | Select-Object -First 1
+            if (-not $ini) { throw "Could not find application.ini inside extracted $product" }
+            $dir = $ini.DirectoryName
+            "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Extracted $($env:BROWSER) at $dir"
+            exit 0
+          }
+
           $map = @{
             "zen"         = @{ id = "Zen-Team.Zen-Browser"; dirs = @("Zen Browser", "Zen") }
-            "firefox"     = @{ id = "Mozilla.Firefox";      dirs = @("Mozilla Firefox") }
-            "firefox-esr" = @{ id = "Mozilla.Firefox.ESR";  dirs = @("Mozilla Firefox") }
             "librewolf"   = @{ id = "LibreWolf.LibreWolf";  dirs = @("LibreWolf") }
             "floorp"      = @{ id = "Ablaze.Floorp";        dirs = @("Ablaze Floorp", "Floorp") }
             "waterfox"    = @{ id = "Waterfox.Waterfox";    dirs = @("Waterfox") }
           }
           $entry = $map[$env:BROWSER]
           if (-not $entry) { throw "Unsupported browser: $($env:BROWSER)" }
-
-          if ($env:BROWSER -eq "firefox-esr") {
-            winget uninstall --id Mozilla.Firefox --silent --disable-interactivity 2>$null | Out-Null
-            $LASTEXITCODE = 0
-          }
 
           winget install --id $entry.id -e --force --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) {
