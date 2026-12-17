@@ -652,3 +652,24 @@ test("autonomous protection applies after a site's template", () => {
   for (const key of ["clipboard.read", "file_upload", "navigate.local_file"])
     assert.equal(h.context.rule(key, h.browser), "deny");
 });
+
+test("navigate checks the destination host's site override as well as the current tab", async () => {
+  const fromOrdinary = harness({
+    mode: "auto",
+    site: "https://ordinary.test",
+    sites: { overrides: { "bank.test": "ask" } },
+    answer: () => "denied",
+  });
+  const blocked = await fromOrdinary.batch([fromOrdinary.action("navigate", { url: "https://bank.test/login" })]);
+  assert.equal(blocked.isError, true);
+  assert.equal(fromOrdinary.prompts.length, 1);
+
+  const fromBlank = harness({
+    mode: "ask",
+    site: "about:blank",
+    sites: { overrides: { localhost: "auto" } },
+  });
+  const allowed = await fromBlank.batch([fromBlank.action("navigate", { url: "http://localhost:3000" })]);
+  assert.equal(allowed.isError, undefined);
+  assert.equal(fromBlank.prompts.length, 0);
+});

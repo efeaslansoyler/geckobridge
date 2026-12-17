@@ -110,10 +110,18 @@ export function config(ctx) {
     return ctx.siteOverride(host, settings.sites)?.mode ?? settings.mode;
   }
 
-  function rule(key, browser) {
-    const mode = permissionMode(browser);
-    const rule = ctx.policy.ruleOf(key, mode, mode === "custom" ? ctx.readPermissions() : null);
-    return ctx.autonomous ? ctx.policy.autonomousRule(key, rule) : rule;
+  function ruleForMode(key, mode) {
+    const resolved = ctx.policy.ruleOf(key, mode, mode === "custom" ? ctx.readPermissions() : null);
+    return ctx.autonomous ? ctx.policy.autonomousRule(key, resolved) : resolved;
+  }
+
+  function rule(key, browser, targetHost = "") {
+    const settings = ctx.readConfig();
+    if (!targetHost) return ruleForMode(key, permissionMode(browser, settings));
+    const currentHost = browser ? ctx.hostOf(ctx.controlledSource(browser)) : "";
+    const destMode = ctx.siteOverride(targetHost, settings.sites)?.mode ?? settings.mode;
+    if (!currentHost) return ruleForMode(key, destMode);
+    return ctx.policy.strictest(ruleForMode(key, permissionMode(browser, settings)), ruleForMode(key, destMode));
   }
 
   const hostOf = (browser) => {

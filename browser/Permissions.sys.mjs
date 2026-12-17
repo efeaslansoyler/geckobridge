@@ -184,11 +184,22 @@ export function permissions(ctx) {
     return {};
   }
 
+  function destinationHost(key, args) {
+    if (key !== "navigate" || typeof args?.url !== "string" || ["back", "forward", "reload"].includes(args.url))
+      return "";
+    try {
+      const url = new URL(args.url.includes("://") ? args.url : `https://${args.url}`);
+      return ["http:", "https:"].includes(url.protocol) ? url.hostname : "";
+    } catch {
+      return "";
+    }
+  }
+
   async function callRule(tool, args, browser) {
     const key = ctx.policy.operationOf(tool, args);
     if (!key || OWN_PROMPT.has(key)) return { key, rule: "allow" };
     const { strictest } = ctx.policy;
-    let rule = ctx.rule(key, browser);
+    let rule = ctx.rule(key, browser, destinationHost(key, args));
     if (rule === "deny" || !browser) return { key, rule };
     const submit = ctx.rule("submit", browser);
     const secret = ctx.rule("secret_field", browser);
@@ -274,7 +285,7 @@ export function permissions(ctx) {
   async function requireToolPermission(call, tool, args, browser) {
     const key = ctx.policy.operationOf(tool, args);
     if (!key || OWN_PROMPT.has(key)) return;
-    const rule = ctx.rule(key, browser);
+    const rule = ctx.rule(key, browser, destinationHost(key, args));
     if (rule === "deny") throw new Error(deniedMessage(key));
     if (rule !== "ask") return;
     const agent = call.agent.name;
