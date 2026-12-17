@@ -1,43 +1,89 @@
-# Notes for agents working on this repo
+# Working on GeckoBridge
 
-Read [docs/README.md](docs/README.md) for the map, [CONTRIBUTING.md](CONTRIBUTING.md) for the
-edit loop and [docs/testing.md](docs/testing.md) for the live checks.
+## Commands
 
-- **The bridge runs inside the user's real browser.** Test on a copy or in your own tabs;
-  never act on the user's tabs without `request_tab` approval.
-- After changing `browser/`: `node scripts/gbctl.ts reload` in the sandbox (it fails loudly
-  if the new version didn't start). Reload the user's own bridge only when they ask: a reload
-  cancels every running agent call. Copy `browser/` to the installed directory first
-  (`~/.local/share/geckobridge`) unless it is a symlink to the checkout. After changing `src/`:
-  run `npm run build`; MCP clients must reconnect.
-- `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` must pass. For
-  behavior that depends on Gecko, also run the matching `scripts/check-*.ts` live check.
-  Never run `check-pick-delivery.ts` casually: it messages a real Codex conversation.
-- Run live checks in an isolated headless Zen that runs your checkout's `browser/`:
-  `node scripts/sandbox.ts up`, then `source` the printed env file in the same shell. This is
-  required from a worktree or next to other agents. If a check uses the user's config,
-  confirm `"mode": "auto"` afterwards.
-- `gbctl` calls are one-off sessions unless you pass `--session <name>`. Clean up tabs you
-  open.
-- Check [docs/gecko-pitfalls.md](docs/gecko-pitfalls.md) before debugging browser behavior,
-  and add new pitfalls there.
-- Keep docs current instead of appending dated logs: update the relevant page, delete what
-  became wrong. Commit messages carry the history.
-- Work in a worktree on a short-lived branch from `origin/main` and open a pull request; see
-  [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests). Pushing your own branch and opening its
-  pull request needs no approval. Ask the user before merging, pushing to `main`, publishing or
-  renaming.
-- A commit that changes what users or agents see adds a line under `## [Unreleased]` in
-  [CHANGELOG.md](CHANGELOG.md) in the same commit. Never change the version, tag or release
-  unless the user asks; then follow [docs/releasing.md](docs/releasing.md), which also says
-  what counts as visible and how the version is chosen.
+Run `npm ci` in a fresh checkout. All five checks must pass before opening a PR.
 
-## Terminology, decisions and issues
+```sh
+npm run build
+npm test
+npm run typecheck
+npm run lint
+npm run format:check
+```
 
-- Use the terms of [GLOSSARY.md](GLOSSARY.md) in issues, tests and docs, and don't drift to the
-  synonyms it lists under _Avoid_. Read the ADRs in [docs/adr/](docs/adr/) that touch the area you
-  change.
-- If your change contradicts an ADR, say so explicitly instead of overriding it, for example
-  "Contradicts ADR-0003, but worth reopening because…".
-- Issues live in GitHub Issues and are managed with `gh`; labels and commands are in
-  [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+After editing `src/`, rebuild and reconnect the MCP client. For Gecko behavior, run the
+matching [live checks](docs/testing.md#live-checks) in an isolated headless sandbox.
+Use the env file and directory printed by `up` in the same shell. In PowerShell,
+use the printed dot-source command in place of `source`.
+
+```sh
+node scripts/sandbox.ts up
+source <printed-env-file>
+node scripts/gbctl.ts reload    # after editing browser/
+# Run the matching scripts/check-*.ts here.
+node scripts/sandbox.ts down <dir>
+```
+
+The sandbox loads this checkout's `browser/`. For a separate development install, follow
+[the edit loop](CONTRIBUTING.md#the-edit-loop) to sync the installed copy before reload.
+Each `gbctl` call starts a new session unless you pass `--session <name>`.
+
+## Browser and Gecko invariants
+
+- Never use static `import` or `export ... from` in `browser/**/*.sys.mjs`. Gecko caches by
+  URL and drops the version query on relative imports. Use `load()` in `browser/main.js`
+  or preserve the caller's query explicitly as required by
+  [ADR-0001](docs/adr/0001-use-versioned-factories-for-bridge-reload.md) and
+  [the import test](test/no-static-imports.test.mjs).
+
+  ```js
+  ChromeUtils.importESModule(new URL("./X.sys.mjs", import.meta.url).href + new URL(import.meta.url).search);
+  ```
+
+- Keep top-level bridge modules flat in `browser/*.sys.mjs`.
+  [The smoke test](test/main-smoke.test.mjs) scans only that directory.
+- Add every new `browser/actors/` file to `MACOS_CHILD_FILES` in `browser/MacChild.sys.mjs`.
+  Leave `LEGACY_MAC_CHILD_FILES` in `src/install.ts` frozen.
+- In Node scripts and tests, convert file URLs with `fileURLToPath` before passing paths to
+  `fs`. Never use `new URL(...).pathname` for this. It breaks Windows paths.
+
+## Hard boundaries
+
+- Never act on a user's live tab without approval through `request_tab`.
+- Never change the user's live config. Restore any state a check touches and close your tabs.
+- Reload the user's bridge only on request. Reload cancels all running agent calls.
+- Run `scripts/check-pick-delivery.ts` only when explicitly asked to test real delivery.
+  It sends a message to a real Codex conversation.
+- Work in a worktree on a short-lived branch from `origin/main` and open a
+  [pull request](CONTRIBUTING.md#pull-requests). Get explicit approval before pushing
+  directly to `main`, merging, renaming, changing the version, tagging or publishing a release.
+
+## Conventions, docs and decisions
+
+- Follow [CODING_STANDARDS.md](CODING_STANDARDS.md) for the trust boundary, Gecko fakes
+  and `// why: …` comments. Write agent messages in English and UI strings with `L(en, tr)`.
+- Use [glossary terms](GLOSSARY.md). Read the relevant [ADRs](docs/adr/) and call out any
+  contradiction explicitly. Check [Gecko pitfalls](docs/gecko-pitfalls.md) before debugging
+  browser behavior and record new pitfalls there.
+- Keep the relevant [docs](docs/README.md) current. Leave dated history to commits.
+- For [visible changes](docs/releasing.md#changelog), add a line under `## [Unreleased]`
+  in [CHANGELOG.md](CHANGELOG.md) in the same commit.
+
+## Issues and labels
+
+Triage GitHub issues only. Exclude PRs by checking ambiguous numbers with `gh pr view <n>`.
+Every `gh issue create` must include at least one Type label, all relevant Area and Platform
+labels, and a Triage label when applicable.
+
+| Group | Labels |
+|---|---|
+| Type | `bug`, `enhancement`, `documentation`, `refactor`, `question` |
+| Area | `area: bridge`, `area: ui`, `area: cli`, `area: security`, `area: compat` |
+| Platform | `os: linux`, `os: macos`, `os: windows` |
+| Triage | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` |
+
+- `gh issue create --title "..." --body "..." --label "bug,area: cli,os: windows,needs-triage"`
+- `gh issue list --state open --label <label>` · `gh issue view <n> --comments`
+- `gh issue comment <n> --body "..."` · `gh issue close <n> --comment "..."`
+- `gh issue edit <n> --add-label <label> --remove-label <label>` · `gh issue edit <parent> --add-sub-issue <child>`

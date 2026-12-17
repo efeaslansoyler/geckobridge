@@ -21,6 +21,31 @@ body:
       description: A public page or a minimal local HTML file is the best reproduction.
     validations:
       required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: OS
+      options:
+        - Linux
+        - Windows
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Browser
+      options:
+        - Zen
+        - Firefox
+        - Firefox ESR
+        - LibreWolf
+        - Floorp
+        - Waterfox
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: doctor
     attributes:
@@ -38,5 +63,10 @@ body:
     id: log
     attributes:
       label: Bridge log
-      description: Recent lines of `$XDG_RUNTIME_DIR/geckobridge.log` (on macOS, the runtime folder `doctor` names), if there are any.
+      description: |
+        Paste recent lines, if available. Use the path shown by `geckobridge doctor` or check these defaults.
+
+        - Linux — `$XDG_RUNTIME_DIR/geckobridge.log`
+        - Windows — `%LOCALAPPDATA%\geckobridge\runtime\geckobridge.log`
+        - macOS — `$TMPDIR/geckobridge.log` or the runtime folder shown by `doctor`
       render: text

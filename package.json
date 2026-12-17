@@ -39,7 +39,7 @@
   "bugs": {
     "url": "https://github.com/efeaslansoyler/geckobridge/issues"
   },
-  "homepage": "https://github.com/efeaslansoyler/geckobridge#readme",
+  "homepage": "https://geckobridge.efeaslansoyler.com",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "axe-core": "4.14.1",
