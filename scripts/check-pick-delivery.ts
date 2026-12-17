@@ -65,7 +65,7 @@ try {
   await tool("computer", { tabId, action: "left_click", ref });
   let ready = false;
   for (let i = 0; i < 40; i++) {
-    ready = await evaluate('Boolean(h.pick?.info && h.island.pickMode === "compose")');
+    ready = await evaluate('Boolean(h.pick?.liveItems.length && h.island.pickMode === "compose")');
     if (ready) break;
     await sleep(100);
   }

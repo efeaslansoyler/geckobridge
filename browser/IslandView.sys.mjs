@@ -405,7 +405,7 @@ function drawReview(parts, review) {
 function renderPick(parts, pick) {
   const { L } = parts.hooks;
   const { el, pickToggle, target, node } = parts;
-  const collapsible = !!pick?.collapsible;
+  const collapsible = !!pick;
   const collapsed = collapsible && !pick.expanded;
   el.toggleAttribute("pick-collapsible", collapsible);
   el.toggleAttribute("pick-collapsed", collapsed);
@@ -602,7 +602,7 @@ export function lockCompose(parts) {
   for (const field of parts.elementFields) field.disabled = true;
 }
 
-export function renderCompose(parts, { items, activeIndex, count, keep, canRemove, canStep }) {
+export function renderCompose(parts, { items, activeIndex, keep, canRemove, canStep }) {
   const { L } = parts.hooks;
   const { note, target, send } = parts;
   note.disabled = false;
@@ -610,41 +610,37 @@ export function renderCompose(parts, { items, activeIndex, count, keep, canRemov
   send.disabled = false;
   send.textContent = L("Send", "Gönder");
   const saved = new Map();
-  if (keep) parts.elementFields.forEach((field, i) => saved.set(parts.elementIds[i] ?? i, field.value));
+  if (keep) parts.elementFields.forEach((field, i) => saved.set(parts.elementIds[i], field.value));
   else {
     note.value = "";
     parts.openItemNotes.clear();
   }
   note.placeholder =
-    count > 1
+    items.length > 1
       ? L("Note for all elements (optional)", "Tüm öğeler için not (isteğe bağlı)")
       : L("What should the agent do?", "Ne yapılsın?");
   parts.elementFields = [];
   parts.elementIds = [];
   const rows = [];
-  const addRow = (id, { row, field }) => {
-    rows.push(row);
-    parts.elementFields.push(field);
-    parts.elementIds.push(id);
-  };
-  if (Array.isArray(items)) {
-    if (items.length > 1)
-      items.forEach((item, i) =>
-        addRow(
-          item.id,
-          itemRow(parts, item, i, { active: i === activeIndex, saved: saved.get(item.id) ?? "", canRemove }),
-        ),
-      );
-  } else if (count > 1) {
-    for (let i = 0; i < count; i++) addRow(i, elementRow(parts, i, saved.get(i) ?? ""));
+  if (items.length > 1) {
+    items.forEach((item, i) => {
+      const { row, field } = itemRow(parts, item, i, {
+        active: i === activeIndex,
+        saved: saved.get(item.id) ?? "",
+        canRemove,
+      });
+      rows.push(row);
+      parts.elementFields.push(field);
+      parts.elementIds.push(item.id);
+    });
   }
   parts.elementNotes.replaceChildren(...rows);
-  renderPickBar(parts, Array.isArray(items) ? items : [], { activeIndex, canRemove, canStep });
+  renderPickBar(parts, items, { activeIndex, canRemove, canStep });
 }
 
 function numberBadge({ node }, index, item) {
   const badge = node("span", "number", String(index + 1));
-  if (item?.color) {
+  if (item.color) {
     badge.style.background = item.color;
     badge.style.color = item.fg ?? "#fff";
   }
@@ -682,19 +678,6 @@ function itemRow(parts, item, index, { active, saved, canRemove }) {
   top.append(numberBadge(parts, index, item), label, noteButton);
   if (canRemove) top.append(removeButton(parts, "rm-pick", index));
   row.append(top, field);
-  return { row, field };
-}
-
-function elementRow(parts, index, saved) {
-  const { L } = parts.hooks;
-  const { node } = parts;
-  const number = index + 1;
-  const row = node("div", "element-note");
-  const field = node("textarea");
-  field.placeholder = L(`Note for element ${number} (optional)`, `${number}. öğe için not (isteğe bağlı)`);
-  field.value = saved;
-  field.addEventListener("keydown", parts.onNoteKey);
-  row.append(numberBadge(parts, index), field);
   return { row, field };
 }
 

@@ -146,8 +146,7 @@ try {
   const click = (index: number, modifier: string | null = toggle) =>
     command("computer", { tabId, action: "left_click", ref: refs[index], ...(modifier ? { text: modifier } : {}) });
   const key = (key: string) => command("computer", { tabId, action: "key", text: key });
-  const ready = () =>
-    until(() => chrome('h.island.pickMode==="compose" && !h.pick?.preparing'), "Picker did not reach compose.");
+  const ready = () => until(() => chrome('h.island.pickMode==="compose"'), "Picker did not reach compose.");
   const end = () => chrome("(() => {h.endPick();return true;})()");
   const send = async (target: string, note: string) => {
     await chrome(`(() => {

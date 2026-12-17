@@ -305,7 +305,7 @@ async function pick(url: string, name: string): Promise<string> {
     );
     await until(() => chrome('h.island.pickMode==="picking"'), "Picker did not start.");
     await command("computer", { tabId, action: "left_click", ref });
-    await until(() => chrome('h.island.pickMode==="compose" && !h.pick?.preparing'), "Picker did not reach compose.");
+    await until(() => chrome('h.island.pickMode==="compose"'), "Picker did not reach compose.");
     const note = `${token}: ${name}`;
     await chrome(`(() => {
       const win=h.findTab(${tabId}).ownerDocument.defaultView;

@@ -351,13 +351,6 @@ export const ISLAND_CSS = `
       padding-right: 2px;
       &:empty { display: none; }
     }
-    & .element-note {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      & .number { flex: none; width: 16px; text-align: center; opacity: 0.7; font-size: 11.5px; }
-      & textarea { flex: 1; width: auto; height: 32px; }
-    }
     & .pick-item {
       display: flex;
       flex-direction: column;

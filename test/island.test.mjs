@@ -151,7 +151,8 @@ test("island switches clients, confirmation, pause and Claude selection without 
       { id: "codex-session", name: "Codex · project", agent: agentModule.identifyAgent("codex") },
       { id: "claude-session", name: "Claude · project", agent: agentModule.identifyAgent("claude") },
     ];
-    island.compose(browser, "button Test", targets, "codex-session");
+    island.compose(browser, "button Test", targets, "codex-session", [{ id: 1, kind: "element", label: "button" }]);
+    island.focusPickNote();
     expectTheme("Codex", "#a7e8d0");
     const select = el.querySelector(".target");
     assert.equal(select.value, "codex-session");
@@ -170,7 +171,8 @@ test("island switches clients, confirmation, pause and Claude selection without 
     island.sent("Queued");
     expectTheme("Claude", "#d97757");
     island.pickEnded();
-    island.compose(browser, "button Again", targets, "codex-session");
+    island.compose(browser, "button Again", targets, "codex-session", [{ id: 1, kind: "element", label: "button" }]);
+    island.focusPickNote();
     assert.equal(sendButton.disabled, false);
     island.destroy();
   } finally {
@@ -359,30 +361,38 @@ test("a multi-element pick's note step has a general field and one numbered fiel
     const general = compose.children[0];
     const sendButton = el.querySelector(".compose-footer").children[2];
     const rows = () => el.querySelector(".element-notes").children;
-    const field = (index) => rows()[index].children[1];
+    const field = (index) => rows()[index].querySelector(".pick-item-note");
+    const composePick = (count) => {
+      const items = Array.from({ length: count }, (_, id) => ({ id, kind: "element", label: `button#item${id}` }));
+      island.picking(browser);
+      island.compose(browser, `${count}/8 selected`, [], "", items);
+      island.focusPickNote();
+    };
 
-    island.compose(browser, "3 selected elements", [], "", 3);
+    composePick(3);
     assert.equal(rows().length, 3);
     assert.deepEqual(
-      rows().map((row) => row.children[0].textContent),
+      rows().map((row) => row.querySelector(".number").textContent),
       ["1", "2", "3"],
     );
     sendButton.listeners.get("click")();
     assert.equal(sent.length, 0, "an empty pick is not sent");
+    rows()[1].querySelector(".note-btn").listeners.get("click")();
     field(1).value = "  Remove this  ";
     sendButton.listeners.get("click")();
     assert.deepEqual(sent.pop(), ["", "", ["", "Remove this", ""]]);
     assert.equal(field(0).disabled, true);
 
-    island.compose(browser, "2 selected elements", [], "", 2);
+    composePick(2);
     assert.equal(rows().length, 2);
     assert.equal(field(0).value, "");
     assert(!field(0).disabled);
+    rows()[0].querySelector(".note-btn").listeners.get("click")();
     general.value = "Lighter";
     field(0).listeners.get("keydown")({ key: "Enter", shiftKey: false, preventDefault() {} });
     assert.deepEqual(sent.pop(), ["Lighter", "", ["", ""]]);
 
-    island.compose(browser, "button Test", [], "");
+    composePick(1);
     assert.equal(rows().length, 0, "a single pick keeps only today's field");
     general.value = "Change it";
     sendButton.listeners.get("click")();

@@ -159,7 +159,7 @@ function treeHarness() {
 
 test("continuous live pick keeps page active after selecting, walks full DOM tree with arrows, and supports region drag", async () => {
   const h = treeHarness();
-  const started = await h.send("pick_start", { continuous: true });
+  const started = await h.send("pick_start");
   assert.deepEqual(started, { started: true });
 
   // why: First click opens compose immediately without stopping page listeners.
@@ -213,7 +213,7 @@ test("continuous live pick keeps page active after selecting, walks full DOM tre
 
 test("R toggles explicit region mode and Escape exits region mode before cancelling", async () => {
   const h = treeHarness();
-  await h.send("pick_start", { continuous: true });
+  await h.send("pick_start");
   h.emit("keydown", { key: "r" });
   assert.equal(h.updates.at(-1).regionMode, true);
   h.emit("keydown", { key: "Escape" });
@@ -285,8 +285,7 @@ test("Picks formats region messages and preserves live compose flow through send
     items: [{ id: 1, kind: "region", label: "Region 200×100", breadcrumb: "200×100" }],
   });
   assert.equal(composeCalls.length, 1);
-  assert.equal(composeCalls[0][5].preserveDraft, true);
-  assert.equal(composeCalls[0][5].autoFocus, false);
+  assert.equal(composeCalls[0][4][0].label, "Region 200×100");
 
   await picks.send("Check alignment in this box", "", []);
   assert.equal(copied.length, 1);
@@ -305,7 +304,7 @@ test("distinct colors are assigned per pick slot and the 9th pick shows a persis
     h.body.append(el);
     return el;
   });
-  await h.send("pick_start", { continuous: true });
+  await h.send("pick_start");
   for (let i = 0; i < 8; i++) h.click(extra[i]);
   const eight = h.updates.at(-1).items;
   assert.equal(eight.length, 8);
@@ -398,12 +397,7 @@ test("live compose starts collapsed as a single pill, expands manually or on Ent
       { id: 1, kind: "element", label: "button#a", breadcrumb: "div > button#a", color: "#f97316", fg: "#fff" },
       { id: 2, kind: "element", label: "button#b", breadcrumb: "div > button#b", color: "#38bdf8", fg: "#0b1120" },
     ];
-    island.compose(browser, "2/8 selected", [], "", 2, {
-      items,
-      activeIndex: 1,
-      preserveDraft: true,
-      autoFocus: false,
-    });
+    island.compose(browser, "2/8 selected", [], "", items, 1);
     assert(el.attrs.has("pick-collapsible"));
     assert(el.attrs.has("pick-collapsed"), "starts collapsed so the page stays unobstructed while picking");
 
@@ -423,12 +417,7 @@ test("live compose starts collapsed as a single pill, expands manually or on Ent
     // why: Folding via toggle button hides compose and keeps drafted per-item note across live updates.
     el.querySelector(".pick-toggle").listeners.get("click")();
     assert(el.attrs.has("pick-collapsed"));
-    island.compose(browser, "2/8 selected", [], "", 2, {
-      items,
-      activeIndex: 1,
-      preserveDraft: true,
-      autoFocus: false,
-    });
+    island.compose(browser, "2/8 selected", [], "", items, 1);
     assert(el.attrs.has("pick-collapsed"));
     assert.equal(el.querySelector(".element-notes").children[0].querySelector(".pick-item-note").value, "Fix padding");
     island.destroy();
