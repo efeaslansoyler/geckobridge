@@ -121,25 +121,18 @@ export class Picker {
     this.env = env;
   }
 
-  start({ fromContext = false, continuous = false } = {}) {
+  start({ fromContext = false } = {}) {
     this.cancel();
     this.end();
     const { L } = this.env;
     const { elementLabel } = this.env.reader;
     const doc = this.env.document();
     const win = this.env.window();
-    const mac = this.env.mac();
-    const mod = mac ? "Cmd" : "Ctrl";
     const overlay = this.#overlayElement({
-      keys: continuous
-        ? L(
-            `Click: add/remove · Drag or R: region · ↑/↓/←/→: tree · Backspace: undo · Enter: note · Esc: cancel`,
-            `Tık: ekle/çıkar · Sürükle veya R: alan · ↑/↓/←/→: ağaç · Backspace: geri al · Enter: not · Esc: iptal`,
-          )
-        : L(
-            `Click: pick · ${mod}-click: add/remove · Drag or R: region · ↑/↓/←/→: tree · Backspace: undo · Enter: done · Esc: cancel`,
-            `Tık: seç · ${mod}+tık: ekle/çıkar · Sürükle veya R: alan · ↑/↓/←/→: ağaç · Backspace: geri al · Enter: bitir · Esc: iptal`,
-          ),
+      keys: L(
+        `Click: add/remove · Drag or R: region · ↑/↓/←/→: tree · Backspace: undo · Enter: note · Esc: cancel`,
+        `Tık: ekle/çıkar · Sürükle veya R: alan · ↑/↓/←/→: ağaç · Backspace: geri al · Enter: not · Esc: iptal`,
+      ),
       count: (n) => L(`${n}/${MAX_PICKS} selected`, `${n}/${MAX_PICKS} seçili`),
     });
 
@@ -190,7 +183,6 @@ export class Picker {
       );
 
     const notify = (extra = {}) => {
-      if (!continuous) return;
       this.env.onPickUpdate?.({ items: summarize(), activeIndex: activePick, regionMode, ...extra });
     };
 
@@ -211,25 +203,16 @@ export class Picker {
     const findElementIndex = (el) => selected.findIndex((item) => item.kind === "element" && item.el === el);
 
     const addElement = (el) => {
-      if (!el?.isConnected) return false;
-      const existing = findElementIndex(el);
-      if (existing >= 0) {
-        activePick = existing;
-        trail = [];
-        syncOverlay();
-        notify();
-        return true;
-      }
+      if (!el?.isConnected) return;
       if (selected.length === MAX_PICKS) {
         overlay.notice(L(`Limit: 8 items — click one to remove`, `En fazla 8 öğe — çıkarmak için birine tıkla`));
-        return false;
+        return;
       }
       selected.push({ id: this.#nextId++, kind: "element", el, color: nextColor() });
       activePick = selected.length - 1;
       trail = [];
       syncOverlay();
       notify();
-      return true;
     };
 
     const addRegion = (rect) => {
@@ -264,13 +247,6 @@ export class Picker {
       return true;
     };
 
-    const toggleElement = (el) => {
-      const index = findElementIndex(el);
-      if (index < 0) return addElement(el);
-      removeAt(index);
-      return true;
-    };
-
     const stepTarget = (el, direction) => {
       if (!el?.isConnected) return null;
       if (direction === "up") {
@@ -298,8 +274,7 @@ export class Picker {
       return null;
     };
 
-    const applyTreeStep = (direction, explicitIndex = null) => {
-      const idx = explicitIndex ?? (continuous && activePick >= 0 ? activePick : -1);
+    const applyTreeStep = (direction, idx = activePick) => {
       if (idx >= 0 && selected[idx]?.kind === "element") {
         const next = stepTarget(selected[idx].el, direction);
         if (!next) return false;
@@ -319,7 +294,6 @@ export class Picker {
     };
 
     const buildSnapshot = () => {
-      if (!selected.length) return { cancelled: true };
       const items = selected.map((item) => {
         if (item.kind === "region") return this.#regionInfo(item);
         if (!item.el.isConnected) throw new Error("A selected element disappeared. Select the elements again.");
@@ -368,7 +342,7 @@ export class Picker {
       const el = doc.elementFromPoint(event.clientX, event.clientY);
       if (!el || el === hovered) return;
       hovered = el;
-      if (continuous) activePick = -1;
+      activePick = -1;
       trail = [];
       show(el);
     };
@@ -389,7 +363,6 @@ export class Picker {
           if (finished.rect && addRegion(finished.rect)) {
             regionMode = false;
             overlay.setRegionMode(false);
-            if (!continuous && !event.shiftKey && !(mac ? event.metaKey : event.ctrlKey)) finish(selected);
           }
         }
       } else if (event.type === "click" && event.button === 0) {
@@ -398,15 +371,11 @@ export class Picker {
           return;
         }
         if (!current) return;
-        if (continuous) {
-          toggleElement(current);
-        } else if (event.shiftKey || (mac ? event.metaKey : event.ctrlKey)) {
-          toggleElement(current);
-        } else if (addElement(current)) {
-          finish(selected);
-        }
+        const index = findElementIndex(current);
+        if (index < 0) addElement(current);
+        else removeAt(index);
       } else if (event.type === "contextmenu") {
-        finish(null);
+        cancel();
       }
     };
 
@@ -424,7 +393,7 @@ export class Picker {
           syncOverlay();
           notify();
         } else {
-          finish(null);
+          cancel();
         }
       } else if (event.key === "r" || event.key === "R") {
         regionMode = !regionMode;
@@ -433,13 +402,8 @@ export class Picker {
         syncOverlay();
         notify();
       } else if (event.key === "Enter" && (selected.length || current)) {
-        if (continuous) {
-          if (!selected.length && current) addElement(current);
-          if (selected.length) notify({ focusNote: true });
-        } else {
-          if (!selected.length) addElement(current);
-          finish(selected);
-        }
+        if (!selected.length) addElement(current);
+        if (selected.length) notify({ focusNote: true });
       } else if (event.key === "Backspace" && selected.length) {
         removeAt(selected.length - 1);
       } else if (event.key === "ArrowUp") {
@@ -457,33 +421,16 @@ export class Picker {
     for (const type of MOUSE) win.addEventListener(type, onMouse, CAPTURE);
     for (const type of KEYS) win.addEventListener(type, onKey, CAPTURE);
 
-    let resolveStart;
-    const promise = new Promise((resolve) => {
-      resolveStart = resolve;
-    });
-
-    const finish = (elements) => {
-      if (this.#pending?.finish !== finish) return;
+    const cancel = () => {
+      if (this.#pending?.cancel !== cancel) return;
       this.#pending = null;
       cleanupListeners();
-      if (!elements?.length) {
-        this.end();
-        notify({ cancelled: true });
-        resolveStart({ cancelled: true });
-        return;
-      }
-      overlay.freeze();
-      try {
-        resolveStart(buildSnapshot());
-      } catch (e) {
-        this.end();
-        resolveStart({ error: String(e?.message ?? e) });
-      }
+      this.end();
+      notify({ cancelled: true });
     };
 
     this.#pending = {
-      continuous,
-      finish,
+      cancel,
       removeAt,
       step: (index, direction) => applyTreeStep(direction, index),
       snapshot: () => {
@@ -500,10 +447,7 @@ export class Picker {
       },
     };
 
-    if (continuous) {
-      return Promise.resolve({ started: true });
-    }
-    return promise;
+    return { started: true };
   }
 
   snapshot() {
@@ -519,7 +463,7 @@ export class Picker {
   }
 
   cancel() {
-    this.#pending?.finish(null);
+    this.#pending?.cancel();
   }
 
   end() {

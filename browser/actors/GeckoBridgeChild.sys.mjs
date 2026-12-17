@@ -76,7 +76,6 @@ export class GeckoBridgeChild extends JSWindowActorChild {
       (this.#language === "auto" ? Services.locale.appLocaleAsBCP47.startsWith("tr") : this.#language === "tr")
         ? tr
         : en,
-    mac: () => Services.appinfo?.OS === "Darwin",
     setTimeout,
     clearTimeout,
     reader,
@@ -279,7 +278,7 @@ export class GeckoBridgeChild extends JSWindowActorChild {
         case "file_upload":
           return { value: this.#fileUpload(data.ref, data.files) };
         case "pick_start":
-          return await this.#picker.start(data);
+          return this.#picker.start(data);
         case "pick_snapshot":
           return this.#picker.snapshot();
         case "pick_remove":

@@ -5,15 +5,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { httpFixtures, pageEval } from "./support/fixture.ts";
-import { call } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { chrome, reloadBridge, resultText, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
-const text = (result: Record<string, unknown>) =>
-  (result.content as { type: string; text?: string }[])
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text({ content: await call("chrome_eval", { code }) }));
 const id = (value: string) => {
   const match = /^snapshot: (\S+)/.exec(value);
   assert(match, value);
@@ -23,8 +16,8 @@ const clients: Client[] = [],
   tabs = new Set<number>();
 async function tool(client: Client, name: string, args: Record<string, unknown> = {}, error = false) {
   const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 40_000 });
-  assert.equal(Boolean(result.isError), error, text(result));
-  return text(result);
+  assert.equal(Boolean(result.isError), error, resultText(result));
+  return resultText(result);
 }
 async function connect(name: string) {
   const env = Object.fromEntries(
@@ -47,7 +40,7 @@ try {
   assert(config.mode !== "ask", "Requires your existing auto mode; no settings changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!before.paused, "Resume browser automation before testing.");
-  console.log(text({ content: await reloadBridge() }));
+  console.log(text(await reloadBridge()));
   let ready = false;
   for (let i = 0; i < 50; i++) {
     await sleep(100);

@@ -8,15 +8,10 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
-import { call, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { call } from "../src/zen.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
+import { answerPrompt } from "./support/fixture.ts";
 import "./support/require-sandbox.ts";
-const text = (result: Content[]) =>
-  result
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const command = (tool: string, args: object = {}) => call(tool, args, 30_000, { id: "codex", name: "Codex" });
 const token = `zen-permission-test-${Date.now()}`;
 let tabId: number | undefined,
@@ -50,20 +45,6 @@ const settle = <T>(promise: Promise<T>) =>
     (value) => ({ value, error: undefined }),
     (error) => ({ value: undefined, error }),
   );
-async function answer(result: "done" | "cancelled") {
-  for (let i = 0; i < 100; i++) {
-    const clicked = await chrome(`(() => {
-      if(h.island.state!=="ask") return false;
-      const el=h.findTab(${tabId}).ownerDocument.getElementById("geckobridge-island");
-      if(!el.textContent.includes(${JSON.stringify(token)})) return false;
-      el.querySelector(${JSON.stringify(result === "done" ? ".ok" : ".cancel")}).click();
-      return true;
-    })()`);
-    if (clicked) return;
-    await sleep(50);
-  }
-  throw new Error("Expected permission prompt for the disposable fixture did not appear.");
-}
 try {
   const state = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!state.paused, "Resume automation before running this test.");
@@ -118,7 +99,7 @@ try {
         ],
       }),
     );
-    await answer("cancelled");
+    await answerPrompt(tabId!, token, "deny");
     const result = await pending;
     assert(!result.error, String(result.error));
     assert(result.value?.isError, "Denied action must fail the batch");
@@ -135,7 +116,7 @@ try {
       actions: [{ name: "navigate", input: { tabId, url: otherURL } }, write(), write()],
     }),
   );
-  await answer("done");
+  await answerPrompt(tabId!, token, "allow");
   const result = await allowed;
   assert(!result.error && !result.value?.isError, "Same-document writes failed after approval");
   assert(text(await command("get_page_text", { tabId })).includes(token));
@@ -177,7 +158,7 @@ try {
   await sleep(20);
   fs.writeFileSync(configFile, temporary, { mode: 0o600 });
   const extensionAttempt = settle(command("extensions", { tabId, action: "open", extensionId: token }));
-  await answer("cancelled");
+  await answerPrompt(tabId!, token, "deny");
   const extensionDenied = await extensionAttempt;
   assert(
     extensionDenied.error && /denied/.test(String(extensionDenied.error)),

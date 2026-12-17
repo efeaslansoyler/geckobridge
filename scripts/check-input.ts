@@ -2,16 +2,10 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { fixtureTransportEnv, pageEval } from "./support/fixture.ts";
-import { call, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { answerPrompt, clipboardPrompt, fixtureTransportEnv, pageEval } from "./support/fixture.ts";
+import type { Content } from "../src/zen.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
-const text = (r: Content[]) =>
-  r
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const client = new Client({ name: "codex-mcp-client", version: "input-smoke" });
 const transport = new StdioClientTransport({
   command: process.execPath,
@@ -72,13 +66,7 @@ try {
     () => null,
     (error) => error,
   );
-  for (let i = 0; i < 100; i++) {
-    const ready = await chrome(
-      `(()=>{if(h.island.state!=='ask')return false;const n=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!/System clipboard permission|Sistem panosu izni/.test(n.textContent))return false;n.querySelector('.cancel').click();return true;})()`,
-    );
-    if (ready) break;
-    await sleep(20);
-  }
+  await answerPrompt(tabId!, clipboardPrompt, "deny");
   assert.match(String(await copying), /denied/);
   events = JSON.parse(await evaluate("JSON.stringify(events)"));
   assert(events.some((e: any) => e.type === "keyup" && e.key === "Control"));
@@ -152,30 +140,21 @@ try {
   assert(text(annotated).includes("Annotated refs:"));
   assert.equal(await evaluate('document.querySelectorAll("geckobridge-annotations").length'), "0");
   console.log("✓ Unchanged screenshots skip image output; ref annotations are removed after capture");
-  async function answer(allow: boolean) {
-    for (let i = 0; i < 100; i++) {
-      const ready = await chrome(
-        `(()=>{if(h.island.state!=='ask')return false;const n=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!/Browser settings permission|Tarayıcı ayarı izni/.test(n.textContent))return false;n.querySelector('${allow ? ".ok" : ".cancel"}').click();return true;})()`,
-      );
-      if (ready) return;
-      await sleep(30);
-    }
-    throw new Error("Settings permission did not appear");
-  }
+  const settingsPrompt = ["Browser settings permission", "Tarayıcı ayarı izni"];
   const settings = (args: object) => tool("browser_settings", { tabId, ...args });
   const baseline = JSON.parse(text(await settings({ action: "get" })));
   const denied = settings({ action: "device", device: "mobile" }).then(
     () => null,
     (error) => error,
   );
-  await answer(false);
+  await answerPrompt(tabId!, settingsPrompt, "deny");
   assert.match(String(await denied), /denied/);
   assert.equal(
     await chrome('Services.wm.getMostRecentWindow("navigator:browser").gBrowser.selectedBrowser.browserId'),
     original,
   );
   const changing = settings({ action: "device", device: "mobile" });
-  await answer(true);
+  await answerPrompt(tabId!, settingsPrompt, "allow");
   const mobile = JSON.parse(text(await changing));
   assert(Math.abs(mobile.width - 390) < 1, JSON.stringify(mobile));
   assert(Math.abs(mobile.height - 844) < 1, JSON.stringify(mobile));
@@ -184,10 +163,10 @@ try {
   assert.equal(mobile.webdriver, false);
   const scheme = baseline.colorScheme === "dark" ? "light" : "dark";
   const media = settings({ action: "media", color_scheme: scheme });
-  await answer(true);
+  await answerPrompt(tabId!, settingsPrompt, "allow");
   assert.equal(JSON.parse(text(await media)).colorScheme, scheme);
   const resetting = settings({ action: "reset" });
-  await answer(true);
+  await answerPrompt(tabId!, settingsPrompt, "allow");
   const reset = JSON.parse(text(await resetting));
   assert.equal(reset.dpr, baseline.dpr);
   assert.equal(reset.userAgent, baseline.userAgent);

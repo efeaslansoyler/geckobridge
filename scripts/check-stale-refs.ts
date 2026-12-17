@@ -2,16 +2,12 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
 import { pageEval } from "./support/fixture.ts";
+import { text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
 const agent = { id: "codex", name: "Codex" };
-const text = (content: Content[]) =>
-  content
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
 const command = async (tool: string, args: object = {}) => text(await call(tool, args, 60_000, agent));
 
 const page = (label: string) =>

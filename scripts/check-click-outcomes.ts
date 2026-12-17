@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
+import { text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
 const agent = { id: "codex", name: "Codex" };
-const text = (content: Content[]) =>
-  content
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
 const command = async (tool: string, args: object = {}) => text(await call(tool, args, 60000, agent));
 const refOf = (tree: string, name: string) => {
   const ref = tree

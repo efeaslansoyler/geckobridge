@@ -8,23 +8,17 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { call } from "../src/zen.ts";
+import { chromeText, resultText } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (result: Record<string, unknown>) =>
-  (result.content as { type: string; text?: string }[])
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => text({ content: await call("chrome_eval", { code }) });
 const clients: Client[] = [],
   files: string[] = [];
 let tabId: number | undefined;
 const nativeDialog = process.argv.includes("--native-dialog");
 async function tool(client: Client, name: string, args: Record<string, unknown> = {}, error = false) {
   const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 60_000 });
-  assert.equal(Boolean(result.isError), error, text(result));
-  return text(result);
+  assert.equal(Boolean(result.isError), error, resultText(result));
+  return resultText(result);
 }
 async function connect(name: string) {
   const env = Object.fromEntries(
@@ -74,7 +68,7 @@ const port = (server.address() as { port: number }).port;
 // why: Match this fixture's unique URL and filename before answering a native dialog.
 async function dialog(file: string, action: "find" | "save" | "cancel") {
   for (let i = 0; i < 40; i++) {
-    const found = await chrome(`(() => {
+    const found = await chromeText(`(() => {
       for (const win of Services.wm.getEnumerator(null)) {
         if (win.document.documentURI !== "chrome://mozapps/content/downloads/unknownContentType.xhtml") continue;
         const launcher = win.dialog?.mLauncher;
@@ -215,7 +209,7 @@ try {
 } finally {
   for (const file of files) fs.rmSync(file, { force: true });
   // why: Remove the native list entries only for files created by this fixture.
-  await chrome(
+  await chromeText(
     `(async () => { const { Downloads } = ChromeUtils.importESModule("resource://gre/modules/Downloads.sys.mjs"); const list = await Downloads.getList(Downloads.ALL); for (const d of await list.getAll()) if (d.target.path.includes(${JSON.stringify(name.replace(/\.bin$/, ""))})) { await list.remove(d); await d.finalize(true); } return "ok"; })()`,
   ).catch(() => {});
   if (tabId != null) await tool(clients[0], "tabs_close_mcp", { tabId }).catch(() => {});

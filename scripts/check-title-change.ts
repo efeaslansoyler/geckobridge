@@ -9,17 +9,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { ensureCodexRelay, stopCodexRelays } from "../src/codex-relay.ts";
 import { call, subscribe } from "../src/zen.ts";
-import { assertBridgeRunsCheckout } from "./support/bridge.ts";
+import { assertBridgeRunsCheckout, chrome } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
 await assertBridgeRunsCheckout();
 
 const text = (result: any) => result.content.find((c: any) => c.type === "text").text;
-const chrome = async (code: string) => {
-  const [result] = await call("chrome_eval", { code });
-  assert.equal(result?.type, "text");
-  return JSON.parse(result.text);
-};
 async function until(done: () => Promise<boolean>, ms: number, message: string) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(250)) if (await done()) return;
   throw new Error(message);

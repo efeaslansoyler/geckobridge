@@ -7,16 +7,10 @@ import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { fixtureTransportEnv, pageEval } from "./support/fixture.ts";
-import { call, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { answerPrompt, clipboardPrompt, fixtureTransportEnv, pageEval } from "./support/fixture.ts";
+import type { Content } from "../src/zen.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
-const text = (r: Content[]) =>
-  r
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const client = new Client({ name: "codex-mcp-client", version: "clipboard-smoke" });
 const transport = new StdioClientTransport({
   command: process.execPath,
@@ -120,22 +114,12 @@ try {
   const sourceRef = tree.match(/textbox "Source" \[([^\]]+)\]/)?.[1];
   const targetRef = tree.match(/textbox "Destination" \[([^\]]+)\]/)?.[1];
   assert(sourceRef && targetRef, tree);
-  async function answer(allow: boolean) {
-    for (let i = 0; i < 100; i++) {
-      const ready = await chrome(
-        `(()=>{if(h.island.state!=='ask')return false;const node=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!/System clipboard permission|Sistem panosu izni/.test(node.textContent))return false;node.querySelector('${allow ? ".ok" : ".cancel"}').click();return true;})()`,
-      );
-      if (ready) return;
-      await sleep(30);
-    }
-    throw new Error("Expected clipboard island request did not appear.");
-  }
   async function approved(name: string, args: Record<string, unknown>, allow = true) {
     const pending = tool(name, { tabId, ...args }).then(
       (value) => ({ value, error: undefined }),
       (error) => ({ value: undefined, error }),
     );
-    await answer(allow);
+    await answerPrompt(tabId!, clipboardPrompt, allow ? "allow" : "deny");
     const result = await pending;
     if (allow) {
       assert(!result.error, String(result.error));
@@ -181,22 +165,19 @@ try {
     (value) => ({ value, error: undefined }),
     (error) => ({ value: undefined, error }),
   );
-  await answer(true);
-  await answer(false);
+  await answerPrompt(tabId!, clipboardPrompt, "allow");
+  await answerPrompt(tabId!, clipboardPrompt, "deny");
   assert((await batch).error, "Second clipboard step must require its own approval");
   console.log("✓ Batch approval is never reused for a second clipboard operation");
   const changing = tool("clipboard", { tabId, action: "paste", ref: targetRef }).then(
     () => null,
     (error) => error,
   );
-  for (let i = 0; i < 100; i++) {
-    if (await chrome(`h.island.state==='ask'`)) break;
-    await sleep(20);
-  }
+  await answerPrompt(tabId!, clipboardPrompt, "wait");
   await chrome(
     `(async()=>{await h.query(h.findTab(${tabId}).linkedBrowser,'eval',{code:'document.querySelectorAll("textarea")[1].value="changed while awaiting approval"'});return true;})()`,
   );
-  await answer(true);
+  await answerPrompt(tabId!, clipboardPrompt, "allow");
   assert.match(String(await changing), /target\/selection changed/);
   console.log("✓ A field changed during approval cannot receive an old authorized paste");
 
@@ -220,13 +201,7 @@ try {
   );
   extensionInstalled = true;
   const opening = tool("extensions", { action: "open", tabId, extensionId });
-  for (let i = 0; i < 100; i++) {
-    const answered = await chrome(
-      `(()=>{const n=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(h.island.state!=='ask'||!n.textContent.includes('Zen clipboard panel fixture'))return false;n.querySelector('.ok').click();return true;})()`,
-    );
-    if (answered) break;
-    await sleep(30);
-  }
+  await answerPrompt(tabId!, "Zen clipboard panel fixture", "allow");
   await opening;
   const panelTree = text(await tool("extensions", { action: "read", tabId, extensionId }));
   const panelRef = panelTree.match(/textbox "Panel target" \[([^\]]+)\]/)?.[1];
@@ -235,15 +210,12 @@ try {
     (value) => ({ value, error: undefined }),
     (error) => ({ value: undefined, error }),
   );
-  for (let i = 0; i < 100; i++) {
-    if (await chrome(`h.island.state==='ask'`)) break;
-    await sleep(20);
-  }
+  await answerPrompt(tabId!, clipboardPrompt, "wait");
   const pinned = await chrome(
     `(()=>{const {ExtensionParent}=ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs');const {ViewPopup}=ChromeUtils.importESModule('resource:///modules/ExtensionPopups.sys.mjs');const win=h.findTab(${tabId}).ownerDocument.defaultView;return ViewPopup.for(ExtensionParent.GlobalManager.extensionMap.get(${JSON.stringify(extensionId)}),win).panel.getAttribute('noautohide');})()`,
   );
   assert.equal(pinned, true, "Panel must stay open while island permission is shown");
-  await answer(true);
+  await answerPrompt(tabId!, clipboardPrompt, "allow");
   const pasted = await pasting;
   assert(!pasted.error, String(pasted.error));
   assert(text(await tool("extensions", { action: "read", tabId, extensionId })).includes("fixture selection"));

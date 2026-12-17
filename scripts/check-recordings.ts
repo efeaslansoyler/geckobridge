@@ -2,11 +2,10 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
+import { chrome, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (items: Content[]) => items.map((item) => (item.type === "text" ? item.text : "")).join("\n");
-const chrome = (code: string) => call("chrome_eval", { code }).then(text).then(JSON.parse);
 const { tabId } = JSON.parse(text(await call("tabs_create_mcp")));
 const name = `Recording fixture ${randomUUID()}`;
 const tab = `h.findTab(${tabId})`;

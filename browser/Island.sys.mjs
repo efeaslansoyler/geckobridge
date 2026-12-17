@@ -123,7 +123,7 @@ export class Island {
       goTo((card && this.#stateNow() === "ask" ? card.browser : this.#browser)?.deref());
     };
     const togglePickDrawer = () => {
-      if (this.#pick?.mode !== "compose" || !this.#pick.collapsible) return;
+      if (this.#pick?.mode !== "compose") return;
       this.#pick.expanded = !this.#pick.expanded;
       this.#render();
       if (this.#pick.expanded) this.#windows.get(win)?.note.focus();
@@ -163,7 +163,7 @@ export class Island {
       bridgeStatus: () => this.#actions.bridgeStatus?.(),
       reloadBridge: () => this.#actions.reloadBridge(),
       openMain: () => {
-        if (this.#pick?.mode === "compose" && this.#pick.collapsible) togglePickDrawer();
+        if (this.#pick?.mode === "compose") togglePickDrawer();
         else goToMain();
       },
       goToMain,
@@ -608,14 +608,11 @@ export class Island {
     this.#render();
   }
 
-  compose(browser, label, targets = [], targetId = "", count = 1, options = {}) {
-    const { items = null, activeIndex = -1, preserveDraft = false, autoFocus = true } = options;
+  compose(browser, label, targets, targetId, items, activeIndex = -1) {
     this.#clearTimeout(this.#pickTimer);
-    const keep = preserveDraft && this.#pick?.mode === "compose" && this.#pick.browser?.deref() === browser;
+    const keep = this.#pick?.mode === "compose" && this.#pick.browser?.deref() === browser;
     const chosenId = keep && this.#pick.targetId ? this.#pick.targetId : targetId;
     const selected = targets.find((t) => t.id === chosenId);
-    const collapsible = Array.isArray(items) && preserveDraft;
-    const expanded = collapsible ? (keep ? !!this.#pick.expanded : !!autoFocus) : true;
     this.#pick = {
       mode: "compose",
       browser: new WeakRef(browser),
@@ -623,21 +620,16 @@ export class Island {
       targets,
       targetId: selected?.id ?? "",
       agent: selected?.agent ?? agentTheme(null),
-      collapsible,
-      expanded,
+      expanded: keep && this.#pick.expanded,
     };
     const { removePick, stepPick } = this.#actions;
     for (const parts of this.#windows.values())
-      renderCompose(parts, { items, activeIndex, count, keep, canRemove: !!removePick, canStep: !!stepPick });
+      renderCompose(parts, { items, activeIndex, keep, canRemove: !!removePick, canStep: !!stepPick });
     this.#render();
-    if (autoFocus && expanded) {
-      const owner = browser.ownerDocument?.defaultView;
-      this.#windows.get(owner)?.note.focus();
-    }
   }
 
   focusPickNote() {
-    if (this.#pick?.mode === "compose" && this.#pick.collapsible && !this.#pick.expanded) {
+    if (this.#pick?.mode === "compose" && !this.#pick.expanded) {
       this.#pick.expanded = true;
       this.#render();
     }

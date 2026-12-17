@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
 import { pageEval } from "./support/fixture.ts";
+import { text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
 const agent = { id: "codex", name: "Codex" };
-const text = (content: Content[]) =>
-  content
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
 const command = async (tool: string, args: object = {}) => text(await call(tool, args, 60_000, agent));
 
 const menu = `<!doctype html><meta charset="utf-8"><title>Menu</title><style>.item{cursor:pointer;padding:8px}</style>

@@ -4,15 +4,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fixtureTransportEnv, httpFixtures, pageEval } from "./support/fixture.ts";
-import { call, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { chrome, reloadBridge, resultText, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
-const text = (r: Content[]) =>
-  r
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const client = new Client({ name: "codex-mcp-client", version: "inspection-smoke" });
 const transport = new StdioClientTransport({
   command: process.execPath,
@@ -22,8 +15,8 @@ const transport = new StdioClientTransport({
 });
 async function tool(name: string, args: Record<string, unknown> = {}) {
   const r = await client.callTool({ name, arguments: args });
-  if (r.isError) throw new Error(text(r.content as Content[]));
-  return text(r.content as Content[]);
+  if (r.isError) throw new Error(resultText(r));
+  return resultText(r);
 }
 const tabs: number[] = [];
 let original: number | undefined;

@@ -9,16 +9,10 @@ import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { call } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { chrome, reloadBridge, resultText, text } from "./support/bridge.ts";
+import { answerPrompt } from "./support/fixture.ts";
 import "./support/require-sandbox.ts";
 
-const text = (result: Record<string, unknown>) =>
-  (result.content as { type: string; text?: string }[])
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text({ content: await call("chrome_eval", { code }) }));
 const clients: Client[] = [];
 const tabs = new Set<number>();
 const running: Promise<unknown>[] = [];
@@ -31,7 +25,7 @@ const settle = <T>(promise: Promise<T>) =>
   );
 async function tool(client: Client, name: string, args: Record<string, unknown> = {}, error = false) {
   const result = await client.callTool({ name, arguments: args }, undefined, { timeout: 40_000 });
-  assert.equal(Boolean(result.isError), error, text(result));
+  assert.equal(Boolean(result.isError), error, resultText(result));
   return result;
 }
 // why: Separate the tool's reply from appended shared-tab activity.
@@ -66,20 +60,6 @@ async function menu(tabId: number, session: string | null) {
     return true;
   })()`);
 }
-async function answer(tabId: number, accept: boolean) {
-  for (let i = 0; i < 100; i++) {
-    const clicked = await chrome(`(() => {
-      if(h.island.state!=="ask") return false;
-      const el=h.findTab(${tabId}).ownerDocument.getElementById("geckobridge-island");
-      if(!el.textContent.includes(${JSON.stringify(token)})) return false;
-      el.querySelector(${JSON.stringify(accept ? ".ok" : ".cancel")}).click();
-      return true;
-    })()`);
-    if (clicked) return;
-    await sleep(50);
-  }
-  throw new Error("Expected join prompt did not appear.");
-}
 const members = (tabId: number) => chrome(`h.access.members(${tabId})`);
 const server = http.createServer((_, response) => {
   response.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -94,7 +74,7 @@ try {
   assert(settings.mode !== "ask", "This test requires your existing auto mode; settings were not changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!before.paused, "Resume browser automation before running this test.");
-  console.log(text({ content: await reloadBridge() }));
+  console.log(text(await reloadBridge()));
   let ready = false;
   for (let i = 0; i < 50; i++) {
     await sleep(100);
@@ -126,7 +106,7 @@ try {
   ] as const)
     await tool(client, "navigate", { tabId: id, url: fixture });
   const field = async (client: Client, id: number) =>
-    /\[(ref_[^\]]+)\]/.exec(text(await tool(client, "find", { tabId: id, query: "Fixture field" })))![1];
+    /\[(ref_[^\]]+)\]/.exec(resultText(await tool(client, "find", { tabId: id, query: "Fixture field" })))![1];
   const type = async (client: Client, id: number, value: string) =>
     tool(client, "form_input", { tabId: id, ref: await field(client, id), value });
 
@@ -141,9 +121,9 @@ try {
     );
     assert(list.agentTabs.some((tab: any) => tab.tabId === foreign));
     for (const name of ["get_page_text", "tabs_close_mcp"])
-      assert.match(text(await tool(client, name, { tabId: foreign }, true)), /used by other sessions/);
+      assert.match(resultText(await tool(client, name, { tabId: foreign }, true)), /used by other sessions/);
     assert.match(
-      text(await tool(client, "form_input", { tabId: foreign, ref: "ref_1", value: "BAD" }, true)),
+      resultText(await tool(client, "form_input", { tabId: foreign, ref: "ref_1", value: "BAD" }, true)),
       /used by other sessions/,
     );
   }
@@ -173,12 +153,12 @@ try {
     `✓ Joining is immediate in auto mode; the other tab answered in ${parallel} ms while the shared tab waited its turn (${turn} ms)`,
   );
 
-  const afterB = text(await tool(a, "computer", { tabId, action: "wait", duration: 0.1 }));
+  const afterB = resultText(await tool(a, "computer", { tabId, action: "wait", duration: 0.1 }));
   const report = JSON.parse(afterB.split("\n").find((line) => line.includes('"meanwhile"'))!);
   assert.equal(report.meanwhile[0].actions, 2, afterB);
   assert.match(report.pageChanged, /read the page again/);
   assert(!afterB.includes("written by B"), "B's typed value reached A");
-  const reread = text(await tool(a, "read_page", { tabId, filter: "interactive" }));
+  const reread = resultText(await tool(a, "read_page", { tabId, filter: "interactive" }));
   assert(reread.includes("written by B") && !reread.includes("pageChanged"));
   console.log(
     "✓ The other member's actions come with the next call (count and time, no values), with a read-again warning",
@@ -196,18 +176,24 @@ try {
   const busy = settle(tool(a, "computer", { tabId, action: "wait", duration: 3 }));
   await sleep(300);
   const refusedAt = Date.now();
-  assert.match(text(await tool(b, "get_page_text", { tabId }, true)), /is held by .*paying, don't touch the cart/);
+  assert.match(
+    resultText(await tool(b, "get_page_text", { tabId }, true)),
+    /is held by .*paying, don't touch the cart/,
+  );
   assert(Date.now() - refusedAt < 1500, "A held tab made the other member wait");
   // why: Check that the watch can answer before the holder's running call finishes.
   const watchAt = Date.now();
   const watching = await json(b, "watch", { tabId, hold: true });
   assert(Date.now() - watchAt < 1500, "Watching a hold waited for the busy tab");
   assert.match(watching.hold.reason, /paying/);
-  assert.match(text(await tool(b, "get_page_text", { tabId: other }, true)), /Don't work on http:\/\/127\.0\.0\.1/);
+  assert.match(
+    resultText(await tool(b, "get_page_text", { tabId: other }, true)),
+    /Don't work on http:\/\/127\.0\.0\.1/,
+  );
   await tool(b, "navigate", { tabId: other, url: "about:blank" });
-  assert.match(text(await tool(b, "navigate", { tabId: other, url: fixture }, true)), /is held by/);
+  assert.match(resultText(await tool(b, "navigate", { tabId: other, url: fixture }, true)), /is held by/);
   assert(!(await busy).error);
-  assert.match(text(await tool(a, "get_page_text", { tabId })), /Disposable tab access test/);
+  assert.match(resultText(await tool(a, "get_page_text", { tabId })), /Disposable tab access test/);
   await chrome(`(() => {
     const tab=h.findTab(${tabId}), win=tab.ownerDocument.defaultView;
     h.prepareTabMenu(win,[tab]);
@@ -228,7 +214,7 @@ try {
     "✓ A hold refuses the other member at once, also on the same site in its own tab (noWorkaround); a hold watch answers at once and reports when the menu's Remove hold ends it",
   );
 
-  const left = text(await tool(a, "tabs_close_mcp", { tabId }));
+  const left = resultText(await tool(a, "tabs_close_mcp", { tabId }));
   assert.match(left, /still work in tab/);
   assert(await chrome(`!!h.findTab(${tabId})`), "Leaving closed a shared tab");
   assert.deepEqual(await members(tabId), [sessionB]);
@@ -259,8 +245,8 @@ try {
   for (const accept of [false, true]) {
     const pending = tool(a, "request_tab", { tabId: other, reason: `${token}: review` });
     running.push(pending.catch(() => {}));
-    await answer(other, accept);
-    assert.match(text(await pending), accept ? /joined/ : /declined/);
+    await answerPrompt(other, token, accept ? "allow" : "deny");
+    assert.match(resultText(await pending), accept ? /joined/ : /declined/);
     assert.deepEqual(await members(other), accept ? [sessionB, sessionA] : [sessionB]);
   }
   console.log("✓ Ask mode: joining an agent tab asks; Deny keeps the session out, Allow lets it in");

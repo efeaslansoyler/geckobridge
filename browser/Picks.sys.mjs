@@ -39,7 +39,7 @@ export class Picks {
   #begin(win, browser) {
     if (this.current) this.end();
     const onTabSelect = () => {
-      if (this.current?.browser === browser && !this.current.info && !this.current.liveItems?.length) this.end();
+      if (this.current?.browser === browser && !this.current.liveItems.length) this.end();
     };
     win.gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
     const target = this.env.channels.target();
@@ -70,16 +70,10 @@ export class Picks {
         fromContext,
         language: this.env.readConfig?.().language,
         agent: current.agent,
-        continuous: true,
       });
       if (this.current !== current) return;
-      if (info?.started) {
-        current.live = true;
-      } else if (!info || info.cancelled) {
-        this.end();
-      } else {
-        await this.compose(current, info);
-      }
+      if (info?.started) current.live = true;
+      else this.end();
     } catch (e) {
       this.env.logError("pick", e);
       if (this.current === current) this.end();
@@ -109,12 +103,7 @@ export class Picks {
         ? L(`1/8 selected · ${items[0].label}`, `1/8 seçili · ${items[0].label}`)
         : L(`${items.length}/8 selected`, `${items.length}/8 seçili`);
     const targets = this.env.targets().map(({ id, label: targetLabel, agent }) => ({ id, name: targetLabel, agent }));
-    this.env.island?.compose(current.browser, label, targets, current.targetId, items.length, {
-      items,
-      activeIndex: message.activeIndex ?? -1,
-      preserveDraft: true,
-      autoFocus: false,
-    });
+    this.env.island?.compose(current.browser, label, targets, current.targetId, items, message.activeIndex);
   }
 
   removeItem(index) {
@@ -135,9 +124,7 @@ export class Picks {
     if (current.document && current.document !== current.browser.browsingContext?.currentWindowGlobal)
       throw new Error("The page changed; select the elements again.");
     current.document ||= current.browser.browsingContext?.currentWindowGlobal;
-    current.info = infos[0]; // why: Preserve the original single-pick reply shape for existing clients and helpers.
-    current.items = [];
-    current.preparing = true;
+    const items = [];
     const sources = infos.map((info) => this.source(current, info));
     for (const [index, info] of infos.entries()) {
       if (this.current !== current) return null;
@@ -147,28 +134,9 @@ export class Picks {
         this.env.logError("pick screenshot", e);
         return null;
       });
-      current.items.push({ info, shot, source: await sources[index] });
+      items.push({ info, shot, source: await sources[index] });
     }
-    if (this.current !== current) return null;
-    current.preparing = false;
-    current.shot = current.items[0].shot;
-    current.source = current.items[0].source;
-    return infos;
-  }
-
-  async compose(current, result) {
-    const { L } = this.env;
-    const infos = await this.#prepareItems(current, result);
-    if (!infos || this.current !== current) return;
-    const info = infos[0];
-    const label =
-      infos.length > 1
-        ? L(`${infos.length} selected elements`, `${infos.length} öğe seçildi`)
-        : info.name
-          ? `${info.role || info.label} "${info.name.slice(0, 40)}"`
-          : info.label;
-    const targets = this.env.targets().map(({ id, label, agent }) => ({ id, name: label, agent }));
-    this.env.island?.compose(current.browser, label, targets, current.targetId, infos.length);
+    return items;
   }
 
   source(current, info) {
@@ -207,25 +175,27 @@ export class Picks {
     const { L } = this.env;
     const current = this.current;
     if (current) this.env.assertSiteAccess(current.browser);
-    if (!current || current.sending || current.preparing) return;
-    if (!current.info && !(current.live && current.liveItems?.length)) return;
+    if (!current?.live || current.sending || !current.liveItems.length) return;
     if (current.document && current.browser.browsingContext?.currentWindowGlobal !== current.document) {
       this.end();
       throw new Error("The page changed before sending; select the elements again.");
     }
     current.sending = true;
-    if (!current.info && current.live) {
-      const snap = await this.pageQuery(current.browser, "pick_snapshot", {});
-      if (this.current !== current) return;
-      if (!snap || snap.cancelled) {
-        this.end();
-        return;
-      }
-      const prepared = await this.#prepareItems(current, snap);
-      if (!prepared || this.current !== current) return;
+    const snap = await this.pageQuery(current.browser, "pick_snapshot", {});
+    if (this.current !== current) return;
+    if (!snap || snap.cancelled) {
+      this.end();
+      return;
     }
-    const { content, meta } = this.message(current, note, targetId, elementNotes);
-    const notes = current.items?.length > 1 ? current.items.map((_, i) => elementNotes[i]?.trim() ?? "") : [];
+    const items = await this.#prepareItems(current, snap);
+    if (!items || this.current !== current) return;
+    const { content, meta } = this.message(
+      { browser: current.browser, ...items[0], items },
+      note,
+      targetId,
+      elementNotes,
+    );
+    const notes = items.length > 1 ? items.map((_, i) => elementNotes[i]?.trim() ?? "") : [];
     // why: A disconnect cannot silently redirect a pick to a different session.
     const target = targetId ? this.env.targets().find((t) => t.id === targetId) : null;
     this.env.pickedTabs.add(current.browser.browserId);

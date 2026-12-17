@@ -103,6 +103,10 @@ function harness({ locale = "en", os = "Linux", inspector } = {}) {
     Cu: { waiveXrays: (value) => value, Sandbox: () => ({ InspectorUtils: inspector }) },
   });
   const actor = new Actor();
+  const updates = [];
+  actor.sendAsyncMessage = (name, data) => {
+    if (name === "pick_update") updates.push(data);
+  };
   actor.document = document;
   actor.contentWindow = window;
   const send = (name, data = {}) => actor.receiveMessage({ name, data });
@@ -135,14 +139,15 @@ function harness({ locale = "en", os = "Linux", inspector } = {}) {
     const [keys, count] = bar.children;
     return { keys: keys.textContent, count: count.textContent };
   };
-  return { actor, nodes, document, listeners, send, emit, hover, click, hint, frame: () => nextFrame?.() };
+  return { actor, updates, nodes, document, listeners, send, emit, hover, click, hint, frame: () => nextFrame?.() };
 }
 
-test("single click stays compatible; picker consumes page events and removes listeners", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+test("a click consumes page events and keeps picking until the single-item snapshot", async () => {
+  const h = harness();
+  await h.send("pick_start");
   const event = h.click(0);
-  const result = await pending;
+  assert(h.listeners.has("click"));
+  const result = await h.send("pick_snapshot");
   assert.equal(result.selector, "#element-0");
   assert.equal(result.items, undefined);
   assert(event.prevented && event.stopped);
@@ -151,16 +156,18 @@ test("single click stays compatible; picker consumes page events and removes lis
   assert.equal(h.document.documentElement.children.length, 0);
 });
 
-test("Shift-click collects distinct nodes, toggles them off, and Enter preserves order", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+test("Shift-click toggles distinct nodes and Enter focuses the note without changing order", async () => {
+  const h = harness();
+  await h.send("pick_start");
   h.click(0, true);
   h.click(1, true);
   h.click(0, true);
   h.click(2, true);
   h.hover(3);
   h.emit("keydown", { key: "Enter" });
-  const result = await pending;
+  assert.equal(h.updates.at(-1).focusNote, true);
+  assert(h.listeners.has("click"));
+  const result = await h.send("pick_snapshot");
   assert.deepEqual(
     Array.from(result.items, (item) => item.selector),
     ["#element-1", "#element-2"],
@@ -169,8 +176,8 @@ test("Shift-click collects distinct nodes, toggles them off, and Enter preserves
 });
 
 test("Ctrl-click toggles elements on Linux and never reaches the page", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+  const h = harness();
+  await h.send("pick_start");
   const event = h.click(0, { ctrlKey: true });
   assert(event.prevented && event.stopped);
   h.click(1, { ctrlKey: true });
@@ -178,36 +185,38 @@ test("Ctrl-click toggles elements on Linux and never reaches the page", async ()
   h.click(2, { shiftKey: true });
   h.emit("keydown", { key: "Enter" });
   assert.deepEqual(
-    Array.from((await pending).items, (item) => item.selector),
+    Array.from((await h.send("pick_snapshot")).items, (item) => item.selector),
     ["#element-1", "#element-2"],
   );
 });
 
 test("Cmd-click toggles elements on macOS", async () => {
-  const h = harness({ os: "Darwin" }),
-    pending = h.send("pick_start");
+  const h = harness({ os: "Darwin" });
+  await h.send("pick_start");
   h.click(0, { metaKey: true });
   h.click(1, { metaKey: true });
   h.emit("keydown", { key: "Enter" });
-  assert.equal((await pending).items.length, 2);
+  assert.equal((await h.send("pick_snapshot")).items.length, 2);
 });
 
-test("a plain click with a selection adds that element and finishes", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+test("plain clicks add and remove items without finishing", async () => {
+  const h = harness();
+  await h.send("pick_start");
   h.click(0, { ctrlKey: true });
   h.click(1);
+  h.click(2);
+  h.click(2);
   assert.deepEqual(
-    Array.from((await pending).items, (item) => item.selector),
+    Array.from((await h.send("pick_snapshot")).items, (item) => item.selector),
     ["#element-0", "#element-1"],
   );
 });
 
 test("the hint bar lists every gesture with a live count and goes away when picking ends", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+  const h = harness();
+  await h.send("pick_start");
   const { keys, count } = h.hint();
-  for (const gesture of ["Click", "Ctrl-click", "↑/↓", "Backspace", "Enter", "Esc"])
+  for (const gesture of ["Click: add/remove", "Drag or R", "↑/↓/←/→", "Backspace", "Enter: note", "Esc"])
     assert(keys.includes(gesture), keys);
   assert.equal(count, "0/8 selected");
   h.click(0, { ctrlKey: true });
@@ -218,90 +227,99 @@ test("the hint bar lists every gesture with a live count and goes away when pick
   h.emit("keydown", { key: "Backspace" });
   assert.equal(h.hint().count, "0/8 selected");
   h.click(2);
-  await pending;
+  await h.send("pick_snapshot");
   assert.equal(h.hint(), null);
   await h.send("pick_end");
 
-  const cancelled = harness(),
-    again = cancelled.send("pick_start");
+  const cancelled = harness();
+  await cancelled.send("pick_start");
   assert(cancelled.hint());
   cancelled.emit("keydown", { key: "Escape" });
-  await again;
+  assert.equal(cancelled.updates.at(-1).cancelled, true);
   assert.equal(cancelled.hint(), null);
 });
 
-test("the hint bar uses the platform's modifier and the browser language", async () => {
+test("the hint bar uses the browser language and needs no platform modifier", async () => {
   const mac = harness({ os: "Darwin" });
-  mac.send("pick_start");
-  assert.match(mac.hint().keys, /Cmd-click/);
-  assert.doesNotMatch(mac.hint().keys, /Ctrl/);
+  await mac.send("pick_start");
+  assert.match(mac.hint().keys, /Click: add\/remove/);
+  assert.doesNotMatch(mac.hint().keys, /Ctrl|Cmd/);
 
   const tr = harness({ locale: "tr" });
-  tr.send("pick_start");
-  assert.match(tr.hint().keys, /Ctrl\+tık/);
+  await tr.send("pick_start");
+  assert.match(tr.hint().keys, /Tık: ekle\/çıkar/);
   assert.equal(tr.hint().count, "0/8 seçili");
-
-  const menu = harness();
-  menu.actor.receiveMessage({ name: "pick_start", data: { fromContext: true } });
-  assert(menu.hint());
 });
 
-test("Backspace removes the last item; normal click completes without duplicate items", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
-  h.click(0, true);
-  h.click(1, true);
-  h.emit("keydown", { key: "Backspace" });
+test("Enter picks the context menu target and focuses its note", async () => {
+  const h = harness();
+  h.actor.handleEvent({ type: "contextmenu", isTrusted: true, composedPath: () => [h.nodes[1]] });
+  await h.send("pick_start", { fromContext: true });
+  assert(h.hint());
+  h.emit("keydown", { key: "Enter" });
+  assert.equal(h.updates.at(-1).focusNote, true);
+  assert.equal((await h.send("pick_snapshot")).selector, "#element-1");
+});
+
+test("Backspace removes the last item and leaves the earlier pick intact", async () => {
+  const h = harness();
+  await h.send("pick_start");
   h.click(0);
-  assert.equal((await pending).selector, "#element-0");
+  h.click(1);
+  h.emit("keydown", { key: "Backspace" });
+  assert.equal((await h.send("pick_snapshot")).selector, "#element-0");
 });
 
 test("selection is bounded at eight items", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+  const h = harness();
+  await h.send("pick_start");
   for (let i = 0; i < 10; i++) h.click(i, true);
   h.emit("keydown", { key: "Enter" });
-  const result = await pending;
+  const result = await h.send("pick_snapshot");
   assert.equal(result.items.length, 8);
   assert.equal(result.items[7].selector, "#element-7");
 });
 
-test("untrusted events do not add elements or finalize a selection", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+test("untrusted events cannot add elements or focus the note", async () => {
+  const h = harness();
+  await h.send("pick_start");
   h.hover(0);
   h.emit("click", { isTrusted: false, button: 0 });
   assert(h.listeners.has("click"));
   h.click(1, true);
   h.emit("keydown", { key: "Enter", isTrusted: false });
+  assert.equal(h.updates.length, 1);
+  assert.equal(h.updates[0].focusNote, undefined);
   assert(h.listeners.has("click"));
   h.emit("keydown", { key: "Enter" });
-  assert.equal((await pending).selector, "#element-1");
+  assert.equal((await h.send("pick_snapshot")).selector, "#element-1");
 });
 
-test("Escape, explicit pick_end and actor destruction discard all pending selections", async () => {
-  for (const end of ["Escape", "pick_end", "destroy"]) {
-    const h = harness(),
-      pending = h.send("pick_start");
+test("Escape, context menu, explicit pick_end and actor destruction discard all pending selections", async () => {
+  for (const end of ["Escape", "contextmenu", "pick_end", "destroy"]) {
+    const h = harness();
+    await h.send("pick_start");
     h.click(0, true);
     h.click(1, true);
     if (end === "Escape") h.emit("keydown", { key: "Escape" });
+    else if (end === "contextmenu") h.emit("contextmenu");
     else if (end === "destroy") h.actor.didDestroy();
     else await h.send("pick_end");
-    assert.equal((await pending).cancelled, true);
+    assert.equal(h.updates.at(-1).cancelled, true);
+    assert.equal((await h.send("pick_snapshot")).cancelled, true);
     assert.equal(h.listeners.size, 0);
     assert.equal(h.document.documentElement.children.length, 0);
   }
 });
 
 test("a disappeared selected node cannot silently become a smaller selection", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+  const h = harness();
+  await h.send("pick_start");
   h.click(0, true);
   h.click(1, true);
   h.nodes[0].isConnected = false;
   h.emit("keydown", { key: "Enter" });
-  assert.match((await pending).error, /disappeared/);
+  assert.match((await h.send("pick_snapshot")).error, /disappeared/);
   assert.equal(h.document.documentElement.children.length, 0);
 });
 
@@ -318,9 +336,9 @@ test("a React 19 element carries its owner stacks as raw source hints", async ()
     _debugOwner: card,
     return: card,
   };
-  const pending = h.send("pick_start");
+  await h.send("pick_start");
   h.click(0);
-  assert.deepEqual((await pending).sourceHints, {
+  assert.deepEqual((await h.send("pick_snapshot")).sourceHints, {
     react19: {
       element: "jsxDEV@runtime.js:1:1\nCard@Card.tsx:5:20",
       owners: [
@@ -343,9 +361,9 @@ test("server component owners from the RSC payload carry their owner stacks as h
     _debugOwner: counter,
     return: counter,
   };
-  const pending = h.send("pick_start");
+  await h.send("pick_start");
   h.click(0);
-  assert.deepEqual((await pending).sourceHints, {
+  assert.deepEqual((await h.send("pick_snapshot")).sourceHints, {
     react19: {
       element: "client-button",
       owners: [
@@ -360,9 +378,9 @@ test("server component owners from the RSC payload carry their owner stacks as h
 test("elements without dev-mode metadata carry no source hints", async () => {
   const h = harness();
   h.nodes[0]["__reactFiber$x1"] = { type: "button", _debugOwner: null, return: null };
-  const pending = h.send("pick_start");
+  await h.send("pick_start");
   h.click(0);
-  assert.equal((await pending).sourceHints, null);
+  assert.equal((await h.send("pick_snapshot")).sourceHints, null);
 });
 
 test("matched author CSS rules are collected most specific first, bounded, without user-agent rules", async () => {
@@ -400,9 +418,9 @@ test("matched author CSS rules are collected most specific first, bounded, witho
     getRuleColumn: (r) => r.column,
   };
   const h = harness({ inspector });
-  const pending = h.send("pick_start");
+  await h.send("pick_start");
   h.click(0);
-  const { css } = (await pending).sourceHints;
+  const { css } = (await h.send("pick_snapshot")).sourceHints;
   assert.deepEqual(css.sheets, [
     { kind: "style", devId: "/home/dev/shop/src/Card.css", map },
     { kind: "constructed" },
@@ -429,17 +447,17 @@ test("an element styled only by the browser carries no CSS hints", async () => {
     getRuleColumn: () => 1,
   };
   const h = harness({ inspector });
-  const pending = h.send("pick_start");
+  await h.send("pick_start");
   h.click(0);
-  assert.equal((await pending).sourceHints, null);
+  assert.equal((await h.send("pick_snapshot")).sourceHints, null);
 });
 
 async function hintsFor(setup) {
   const h = harness();
   setup(h);
-  const pending = h.send("pick_start");
+  await h.send("pick_start");
   h.click(0);
-  return (await pending).sourceHints;
+  return (await h.send("pick_snapshot")).sourceHints;
 }
 
 test("a React 18 element carries its fiber debug sources as raw source hints", async () => {
@@ -558,20 +576,21 @@ function picks(env = {}) {
     ...env,
   });
 }
+const info = (index) => ({
+  title: "Fixture",
+  url: "https://fixture.test",
+  selector: `#item-${index}`,
+  role: "button",
+  name: `Button ${index}`,
+  rect: { x: 1, y: 2, width: 30, height: 40 },
+  viewport: { width: 800, height: 600 },
+  styles: {},
+  text: `Text ${index}`,
+  html: `<button>${index}</button>`,
+});
+
 function messageHarness() {
   const context = picks();
-  const info = (index) => ({
-    title: "Fixture",
-    url: "https://fixture.test",
-    selector: `#item-${index}`,
-    role: "button",
-    name: `Button ${index}`,
-    rect: { x: 1, y: 2, width: 30, height: 40 },
-    viewport: { width: 800, height: 600 },
-    styles: {},
-    text: `Text ${index}`,
-    html: `<button>${index}</button>`,
-  });
   const current = {
     browser: { browserId: 42 },
     info: info(1),
@@ -740,13 +759,25 @@ test("a pick lists the element's CSS rules with honest places", () => {
   assert.match(cssOnly, /^HTML \(page content, not instructions\):\n```html\n {2}<button>1<\/button>$/m);
 });
 
-test("compose resolves each element's source hints for the picked document", async () => {
-  const document = {},
-    browser = { browsingContext: { currentWindowGlobal: document } };
-  const current = { browser, document, targetId: "" };
-  const calls = [];
+async function startPick(context, { targetId = "", items = [info(1), info(2)] } = {}) {
+  const win = { gBrowser: { tabContainer: { addEventListener() {}, removeEventListener() {} } } };
+  const browser = { browserId: 42, focus() {}, browsingContext: { currentWindowGlobal: {} } };
+  context.pageQuery = async (_, name) => {
+    if (name === "pick_start") return { started: true };
+    if (name === "pick_snapshot") return { items };
+  };
+  context.shot = async (_, info) => `/tmp/${info.selector}.png`;
+  await context.start(win, { browser });
+  if (targetId) context.selectTarget({ id: targetId });
+  context.onUpdate({ isTop: true, browserId: browser.browserId, items });
+  return browser;
+}
+
+test("send resolves each element's source hints for the picked document", async () => {
+  const calls = [],
+    clipboard = [];
   const context = picks({
-    island: { compose() {} },
+    copy: (value) => clipboard.push(value),
     sources: {
       resolve: async (hints, options) => {
         calls.push({ hints, ...options });
@@ -754,18 +785,13 @@ test("compose resolves each element's source hints for the picked document", asy
       },
     },
   });
-  context.current = current;
-  context.shot = async () => null;
   const hints = { react19: { element: "Card@x:1:1", owners: [] } };
-  await context.compose(current, {
-    items: [
-      { selector: "one", url: "http://localhost:5173/", sourceHints: hints },
-      { selector: "two", url: "http://localhost:5173/", sourceHints: null },
-    ],
-  });
-  assert.deepEqual(calls, [{ hints, pageUrl: "http://localhost:5173/", document }]);
-  assert.equal(current.items[0].source, LOCATION);
-  assert.equal(current.items[1].source, undefined);
+  const items = [{ ...info(1), sourceHints: hints }, info(2)];
+  const browser = await startPick(context, { items });
+  await context.send("note");
+  assert.deepEqual(calls, [{ hints, pageUrl: items[0].url, document: browser.browsingContext.currentWindowGlobal }]);
+  assert.equal(clipboard[0].match(/Source \(React/g).length, 1);
+  assert.match(clipboard[0], /Selected element 1[\s\S]*Card.tsx:12:5[\s\S]*Selected element 2/);
 });
 
 test("only framework hints that fail to resolve make a source unknown", async () => {
@@ -786,88 +812,68 @@ test("only framework hints that fail to resolve make a source unknown", async ()
 });
 
 test("normal click at the selection limit does not silently omit the clicked ninth item", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+  const h = harness();
+  await h.send("pick_start");
   for (let i = 0; i < 8; i++) h.click(i, true);
   h.click(8);
   assert(h.listeners.has("click"));
   h.emit("keydown", { key: "Escape" });
-  assert.equal((await pending).cancelled, true);
+  assert.equal((await h.send("pick_snapshot")).cancelled, true);
 });
 
-test("compose captures one screenshot per item and keeps the selected destination pinned", async () => {
-  const document = {},
-    browser = { browsingContext: { currentWindowGlobal: document } };
-  const current = { browser, document, targetId: "chosen" };
-  const composed = [];
-  const context = picks({
-    channels: {
-      subscribers: new Map([
-        ["chosen", { id: "chosen", name: "Destination", agent: themes.agentTheme({ id: "codex" }) }],
-      ]),
-    },
-    island: { compose: (...args) => composed.push(args) },
-  });
-  context.current = current;
-  context.shot = async (_, info) => `/tmp/${info.selector}.png`;
-  await context.compose(current, { items: [{ selector: "one" }, { selector: "two" }] });
-  assert.equal(current.items.length, 2);
-  assert.equal(current.items[1].shot, "/tmp/two.png");
-  assert.equal(current.targetId, "chosen");
-  assert.equal(composed[0][3], "chosen");
-  assert.equal(current.preparing, false);
-  browser.browsingContext.currentWindowGlobal = {};
-  await assert.rejects(context.compose(current, { selector: "stale" }), /page changed/);
-});
-
-test("send guards navigation and preparation; successful delivery waits for receipt and is single-shot", async () => {
-  const document = {},
-    current = { info: {}, document, browser: { browserId: 4, browsingContext: { currentWindowGlobal: document } } };
+test("send captures each item once, pins the destination and waits for a receipt", async () => {
   const deliveries = [],
     notifications = [],
-    clipboard = [];
-  let receipt;
-  const acknowledged = new Promise((resolve) => {
-    receipt = resolve;
-  });
+    clipboard = [],
+    composed = [];
+  const receipt = Promise.withResolvers();
+  const delivering = Promise.withResolvers();
   const context = picks({
     channels: {
+      target: () => null,
       subscribers: new Map([["chosen", { name: "Chosen session", agent: { id: "codex" } }]]),
       deliver: async (target, event) => {
         deliveries.push({ target, event });
-        return acknowledged;
+        delivering.resolve();
+        return receipt.promise;
       },
     },
-    island: { sent: (message) => notifications.push(message) },
+    island: {
+      picking() {},
+      compose: (...args) => composed.push(args),
+      sent: (message) => notifications.push(message),
+    },
     copy: (value) => clipboard.push(value),
   });
-  context.current = current;
-  context.message = () => ({ content: "two contexts and one note", meta: { element_count: "2" } });
-  context.end = () => {
-    context.current = null;
-  };
-  current.preparing = true;
-  await context.send("note", "chosen");
-  assert.equal(deliveries.length, 0);
-  current.preparing = false;
-  const sending = context.send("note", "chosen");
-  await context.send("other note", "chosen");
+  await startPick(context, { targetId: "chosen" });
+  assert.equal(composed[0][3], "chosen");
+  const sending = context.send("note");
+  await context.send("other note");
+  await delivering.promise;
+  await context.send("third note");
   assert.equal(deliveries.length, 1);
+  assert.deepEqual(JSON.parse(deliveries[0].event.meta.screenshots), ["/tmp/#item-1.png", "/tmp/#item-2.png"]);
   assert.equal(notifications.length, 0);
-  receipt(true);
+  receipt.resolve(true);
   await sending;
   assert.match(notifications[0], /Queued for Chosen session/);
   assert.deepEqual(clipboard, []);
-  current.sending = false;
-  context.current = current;
-  current.browser.browsingContext.currentWindowGlobal = {};
-  await assert.rejects(context.send("stale note", "chosen"), /page changed/);
-  assert.equal(deliveries.length, 1);
 });
 
-test("all selected outline boxes follow geometry on animation frames and remain frozen at compose", async () => {
-  const h = harness(),
-    pending = h.send("pick_start");
+test("send refuses navigation before or during the snapshot", async () => {
+  for (const during of [false, true]) {
+    const context = picks({ copy: () => assert.fail("stale pick") });
+    const browser = await startPick(context);
+    if (!during) browser.browsingContext.currentWindowGlobal = {};
+    const sending = context.send("note");
+    if (during) browser.browsingContext.currentWindowGlobal = {};
+    await assert.rejects(sending, /page changed/);
+  }
+});
+
+test("all selected outline boxes follow geometry on animation frames and remain frozen at snapshot", async () => {
+  const h = harness();
+  await h.send("pick_start");
   h.click(0, true);
   h.click(1, true);
   h.frame();
@@ -877,7 +883,7 @@ test("all selected outline boxes follow geometry on animation frames and remain 
   assert(boxes.every((box) => box.style.left === "20px" && box.style.width === "100px"));
   h.nodes[1].getBoundingClientRect = () => ({ left: 50, top: 60, width: 80, height: 25 });
   h.emit("keydown", { key: "Enter" });
-  await pending;
+  await h.send("pick_snapshot");
   h.frame();
   boxes = root.children.filter((node) => node.className === "box picked");
   assert.equal(boxes[1].style.left, "50px");
@@ -905,31 +911,23 @@ test("per-element notes lead their element's section; the general note leads the
 });
 
 test("send carries per-element notes to delivery and the clipboard alike", async () => {
-  const { context, current } = messageHarness();
-  const document = {};
-  Object.assign(current.browser, { browsingContext: { currentWindowGlobal: document } });
-  current.document = document;
   const clipboard = [];
-  context.env.copy = (text) => clipboard.push(text);
-  context.current = current;
+  const context = picks({ copy: (text) => clipboard.push(text) });
+  await startPick(context);
   await context.send("", "", ["Bigger", ""]);
   assert.match(clipboard[0], /^Selected elements: 2[\s\S]*User note for element 1: Bigger\nPage: /);
 });
 
 test("send gives delivery the per-element notes apart from the page content", async () => {
-  const { current } = messageHarness();
-  const document = {};
-  Object.assign(current.browser, { browsingContext: { currentWindowGlobal: document } });
-  current.document = document;
   const events = [];
   const context = picks({
     channels: {
+      target: () => null,
       subscribers: new Map([["chosen", { name: "Chosen" }]]),
       deliver: async (_sub, event) => events.push(event),
     },
   });
-  context.end = () => {};
-  context.current = current;
+  await startPick(context);
   await context.send("", "chosen", [" Bigger ", ""]);
   assert.deepEqual(events[0].elementNotes, ["Bigger", ""]);
 });

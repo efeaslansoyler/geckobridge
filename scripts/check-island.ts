@@ -2,15 +2,12 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
 import { pageEval } from "./support/fixture.ts";
+import { islandControls } from "./support/island.ts";
+import { text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (content: Content[]) =>
-  content
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
 const as = (id: string, name: string) => (tool: string, args: object) =>
   call(tool, args, 60_000, { id, name }, `check-island:${id}`).then(text);
 const claude = as("claude", "Claude");
@@ -29,38 +26,13 @@ const open = async (agent: typeof claude) =>
 const tabId = await open(claude);
 const other = await open(codex);
 
-const chrome = async (code: string) =>
-  JSON.parse(
-    text(
-      await call("chrome_eval", {
-        code: `(async () => {
-          const tab = h.findTab(${tabId}), win = tab.ownerDocument.defaultView;
-          const island = win.document.getElementById("geckobridge-island");
-          const box = (el) => el.getBoundingClientRect();
-          const mouse = (type, x, y, button = 0) =>
-            win.synthesizeMouseEvent(type, x, y, { button, buttons: type === "mousedown" ? 1 : 0, clickCount: type === "mousemove" ? 0 : 1 });
-          const click = (x, y) => { mouse("mousemove", x, y); mouse("mousedown", x, y); mouse("mouseup", x, y); };
-          const middle = (el) => [box(el).left + box(el).width / 2, box(el).top + box(el).height / 2];
-          ${code}
-        })()`,
-      }),
-    ),
-  );
-const select = (id: number) =>
-  chrome(
-    `win.gBrowser.selectedTab = h.findTab(${id}); Services.focus.activeWindow !== win && win.focus(); return true;`,
-  );
+const { chrome, select, point, move, press, page } = islandControls(tabId, other, 400);
 const state = () =>
   chrome(`
-    const shown = (cls) => [...island.querySelectorAll(cls)].some((el) => el.checkVisibility({ visibilityProperty: true }) && box(el).height > 0);
     return {
       open: island.hasAttribute("open"), height: Math.round(box(island).height), text: island.querySelector(".action").textContent,
       done: shown(".ok"), cancel: shown(".cancel"), others: shown(".workers"), stop: shown(".main .stop"), bottom: box(island).bottom - box(win.gBrowser.tabpanels).top,
     };`);
-const point = (selector: string) => chrome(`return middle(island.querySelector(${JSON.stringify(selector)}));`);
-const move = ([x, y]: number[]) => chrome(`mouse("mousemove", ${x}, ${y}); return true;`);
-const press = ([x, y]: number[]) => chrome(`click(${x}, ${y}); return true;`);
-const page = () => chrome(`const r = box(win.gBrowser.tabpanels); return [r.left + 200, r.top + 400];`);
 // why: A click during the unfolding can land outside the part already shown.
 const until = async (what: string, check: (s: any) => boolean) => {
   let s: any, height: number | undefined;

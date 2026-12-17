@@ -6,7 +6,12 @@ import { DATA_DIR } from "../../src/paths.ts";
 import { call, type Content } from "../../src/zen.ts";
 
 const CHECKOUT = fileURLToPath(new URL("../../browser", import.meta.url));
-const text = (content: Content[]) => content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n");
+
+export const text = (content: Content[]) => content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n");
+export const resultText = (result: Record<string, unknown>) => text(result.content as Content[]);
+
+export const chromeText = async (code: string) => text(await call("chrome_eval", { code }));
+export const chrome = async (code: string) => JSON.parse(await chromeText(code));
 
 function differingFiles(dir: string): string[] {
   const read = (file: string) => {

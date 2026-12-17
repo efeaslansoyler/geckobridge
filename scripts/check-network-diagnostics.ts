@@ -2,14 +2,10 @@ import assert from "node:assert/strict";
 import { readFile, unlink } from "node:fs/promises";
 import { approveWhile, pageEval } from "./support/fixture.ts";
 import { createServer } from "node:http";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
+import { chrome, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (content: Content[]) =>
-  content
-    .filter((item) => item.type === "text")
-    .map((item) => item.text)
-    .join("\n");
 const server = createServer((request, response) => {
   if (request.url === "/health") {
     response.writeHead(200, { "Content-Type": "application/json" }).end(
@@ -54,19 +50,17 @@ try {
   const saved = await capture("stop");
   try {
     const raw = await readFile(saved.path, "utf8");
-    const imported = await call("chrome_eval", {
-      code: `(() => {
+    const imported = await chrome(`(() => {
       const { require } = ChromeUtils.importESModule("resource://devtools/shared/loader/Loader.sys.mjs");
       const { HarImporter } = require("resource://devtools/client/netmonitor/src/har/har-importer.js");
       let count = 0;
       new HarImporter({ clearRequests() {}, addRequest() {}, updateRequest() { count++; }, addTimingMarker() {} })
         .import(${JSON.stringify(raw)});
       return count;
-    })()`,
-    });
+    })()`);
     assert(!raw.includes("fixture-secret"));
     const entries = JSON.parse(raw).log.entries;
-    assert.equal(JSON.parse(text(imported)), entries.length);
+    assert.equal(imported, entries.length);
     assert(
       entries.some((entry: { response: { status: number } }) => entry.response.status === 302),
       raw,
