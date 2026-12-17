@@ -1,0 +1,155 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "GeckoBridge settings",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Local schema for editor suggestions."
+    },
+    "mode": {
+      "description": "Ask for risky actions (auto), every action (ask), or use permissions.jsonc (custom).",
+      "enum": ["auto", "ask", "custom"],
+      "default": "auto"
+    },
+    "browser": {
+      "description": "Browser name or installation directory. null selects automatically.",
+      "type": ["string", "null"],
+      "default": null
+    },
+    "profile": {
+      "description": "Profile name or directory in together mode. null selects automatically.",
+      "type": ["string", "null"],
+      "default": null
+    },
+    "browserMode": {
+      "description": "Profile and interaction mode for new MCP sessions.",
+      "enum": ["together", "agent", "scratch", "autonomous", "autonomous-agent"],
+      "default": "together"
+    },
+    "launch": {
+      "description": "May the MCP client start a missing browser?",
+      "enum": ["ask", "allow", "deny"],
+      "default": "ask"
+    },
+    "workspace": {
+      "description": "Zen space name for new agent tabs. null uses the current space.",
+      "type": ["string", "null"],
+      "default": null
+    },
+    "container": {
+      "description": "Clean container name in together mode. null uses your logins.",
+      "type": ["string", "null"],
+      "default": null
+    },
+    "sites": {
+      "description": "Domain rules include subdomains. Site access takes priority over overrides.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "Use the blocklist or restrict access to the allowlist.",
+          "enum": ["blocklist", "allowlist"],
+          "default": "blocklist"
+        },
+        "blocklist": {
+          "description": "Domains agents cannot use in blocklist mode.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "allowlist": {
+          "description": "Domains agents can use in allowlist mode.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        },
+        "overrides": {
+          "description": "Map domains to \"ask\" or \"auto\". The closest match replaces the global template, including custom rules.",
+          "type": "object",
+          "additionalProperties": {
+            "enum": ["ask", "auto"]
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "language": {
+      "description": "UI language. auto follows the browser or CLI locale.",
+      "enum": ["auto", "en", "tr"],
+      "default": "auto"
+    },
+    "notifications": {
+      "description": "Desktop alerts for approval requests.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Show alerts (true or false).",
+          "type": "boolean",
+          "default": true
+        },
+        "when": {
+          "description": "Notify when unfocused or even while focused.",
+          "enum": ["background", "always"],
+          "default": "background"
+        }
+      },
+      "additionalProperties": false
+    },
+    "shortcuts": {
+      "description": "Use Ctrl, Shift, Alt or Meta plus a key. null or an empty string disables a shortcut.",
+      "type": "object",
+      "properties": {
+        "stop": {
+          "description": "Stop all agents.",
+          "type": ["string", "null"],
+          "default": "Ctrl+Shift+Escape"
+        },
+        "pick": {
+          "description": "Start or cancel a pick.",
+          "type": ["string", "null"],
+          "default": "Ctrl+Shift+F"
+        }
+      },
+      "additionalProperties": false
+    },
+    "timeouts": {
+      "description": "Waiting for the user.",
+      "type": "object",
+      "properties": {
+        "approvalSeconds": {
+          "description": "Seconds to wait for approval.",
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 600,
+          "default": 120
+        }
+      },
+      "additionalProperties": false
+    },
+    "activity": {
+      "description": "Local agent history.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Write activity.jsonl (true or false).",
+          "type": "boolean",
+          "default": true
+        },
+        "maxSizeMB": {
+          "description": "Rotate the activity log at this size in MB.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 5
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

@@ -244,12 +244,12 @@ export class Demonstrations {
     const item = doc.createXULElement("menuitem");
     item.id = PAGE_MENU_ID;
     item.className = "menuitem-iconic";
-    item.setAttribute("label", L("Record steps for an agent…", "Ajan için adımları kaydet…"));
     const anchor = doc.getElementById("inspect-separator");
     menu.insertBefore(item, anchor?.parentNode === menu ? anchor : null);
     let browser = null;
     const onShowing = (event) => {
       if (event.target !== menu) return;
+      item.setAttribute("label", L("Record steps for an agent…", "Ajan için adımları kaydet…"));
       this.env.paintIcon(item, this.env.menuAgent());
       const context = win.gContextMenu;
       browser = context?.browser ?? null;

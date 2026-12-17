@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { matchesShortcut, normalizeConfig } from "../browser/SiteRules.sys.mjs";
 import * as agentModule from "../browser/Agent.sys.mjs";
 
 class Element {
@@ -52,12 +53,17 @@ test("island switches clients, confirmation, pause and Claude selection without 
   globalThis.ChromeUtils = { importESModule: () => agentModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
+    const settings = normalizeConfig();
+    const hits = [];
+    let keydown;
     const documentElement = new Element();
     const win = {
       document: { documentElement, createElementNS: () => new Element() },
       windowUtils: { loadSheet() {}, removeSheet() {}, AUTHOR_SHEET: 1 },
       gBrowser: { tabContainer: new Element() },
-      addEventListener() {},
+      addEventListener(name, fn) {
+        if (name === "keydown") keydown = fn;
+      },
       removeEventListener() {},
     };
     const browser = { ownerDocument: { defaultView: win }, currentURI: { host: "example.test" } };
@@ -66,6 +72,12 @@ test("island switches clients, confirmation, pause and Claude selection without 
     const answers = [];
     const island = new Island(
       {
+        L: (en, tr) => (settings.language === "tr" ? tr : en),
+        readConfig: () => settings,
+        shortcuts: () => settings.shortcuts,
+        matchesShortcut,
+        stop: () => hits.push("stop"),
+        pick: () => hits.push("pick"),
         answer: (...args) => answers.push(args),
         send: (...args) => sent.push(args),
         selectTarget: (value) => selections.push(value),
@@ -74,6 +86,27 @@ test("island switches clients, confirmation, pause and Claude selection without 
     );
     island.attach(win);
     const el = documentElement.children[0];
+    const press = (key, modifiers = { ctrlKey: true }) =>
+      keydown({ key, ...modifiers, shiftKey: true, preventDefault() {}, stopPropagation() {} });
+    assert.match(el.querySelector(".pick-cancel").title, /Ctrl\+Shift\+F/);
+    press("Escape");
+    press("f");
+    settings.shortcuts = { stop: "Alt+Shift+S", pick: null };
+    settings.language = "tr";
+    island.localize();
+    island.refresh();
+    assert.equal(el.querySelector(".stop").title, "Tüm ajanları durdur (Alt+Shift+S)");
+    assert.equal(el.querySelector(".goto").textContent, "Sekmeye git");
+    assert.equal(el.querySelector(".pick-cancel").title, "Vazgeç");
+    press("Escape");
+    press("f");
+    press("S", { altKey: true });
+    assert.deepEqual(hits, ["stop", "pick", "stop"]);
+    settings.shortcuts.stop = null;
+    settings.language = "en";
+    island.localize();
+    island.refresh();
+    assert.equal(el.querySelector(".stop").title, "Stop all agents");
     const expectTheme = (name, color) => {
       assert.equal(el.attrs.get("aria-label"), name);
       assert.equal(el.attrs.get("--zen-agent-accent"), color);

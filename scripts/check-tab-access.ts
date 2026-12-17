@@ -1,5 +1,7 @@
 // why: Preserve the original configuration because the last check temporarily exercises ask mode.
 import assert from "node:assert/strict";
+import { CONFIG_FILE as configFile } from "../src/paths.ts";
+import { readConfig } from "../src/config-file.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,10 +23,6 @@ const clients: Client[] = [];
 const tabs = new Set<number>();
 const running: Promise<unknown>[] = [];
 const token = `zen-tab-access-${Date.now()}`;
-const configFile = path.join(
-  process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-  "geckobridge/config.json",
-);
 let original: Buffer | undefined, temporary: string | undefined;
 const settle = <T>(promise: Promise<T>) =>
   promise.then(
@@ -92,7 +90,7 @@ const server = http.createServer((_, response) => {
 
 try {
   original = fs.existsSync(configFile) ? fs.readFileSync(configFile) : undefined;
-  const settings = original ? JSON.parse(original.toString()) : {};
+  const settings = readConfig();
   assert(settings.mode !== "ask", "This test requires your existing auto mode; settings were not changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!before.paused, "Resume browser automation before running this test.");

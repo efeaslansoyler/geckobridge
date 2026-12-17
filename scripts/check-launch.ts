@@ -60,12 +60,12 @@ if (process.argv[2] === "--serve") {
     const denied = await context();
     assert(denied.isError);
     const denial = (denied.content as { text: string }[])[0].text;
-    assert.match(denial, /denied by the user's browser.launch permission/);
+    assert.match(denial, /denied by the user's launch setting/);
     assert(!fs.existsSync(pidFile), "Denial must not spawn a browser");
     assert.deepEqual(await discoverInstances(), []);
     console.log("✓ MCP initialization and a denied tool call leave Zen closed");
 
-    config("launch", "default");
+    config("launch", "allow");
     config("mode", "auto");
     const results = await Promise.all([context(), context()]);
     for (const reply of results) assert(!reply.isError, (reply.content as { text: string }[])[0].text);

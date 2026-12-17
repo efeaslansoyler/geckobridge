@@ -52,6 +52,46 @@ Use a global install rather than `npx` for anything that stays: MCP clients and 
 command again and again, and npx may keep an old version or clear the folder they point to.
 `npx geckobridge doctor` is fine for a quick look.
 
+## Settings
+
+`geckobridge install` creates a commented `~/.config/geckobridge/config.jsonc` on a fresh
+installation (`%APPDATA%\geckobridge\config.jsonc` on Windows, or under `XDG_CONFIG_HOME`).
+It refreshes the adjacent `config.schema.json` on every install. The local `$schema` link
+gives editors completion and validation without a network connection.
+
+If you already have `config.json`, the bridge and CLI read it until `config.jsonc` exists.
+The next settings write, **Show config file…** or `config edit` creates the new file from
+your existing settings and leaves the original in place. Both files accept comments and
+trailing commas. CLI and browser writes restore the standard comments and preserve unknown
+keys. Your own comments and formatting are replaced. Run `geckobridge config` or
+`geckobridge doctor` to find misspelled keys.
+
+```sh
+geckobridge config path                     # active file
+geckobridge config --json                   # effective settings with defaults
+geckobridge config edit                     # VISUAL, then EDITOR, then vi or Notepad
+geckobridge config get notifications.when
+geckobridge config set notifications.when always
+geckobridge config set shortcuts.pick null
+geckobridge config set timeouts.approvalSeconds 90
+geckobridge config init                     # only if neither file exists
+```
+
+The editor command validates the saved file when the editor exits. Use `config init --reset`
+only to replace your settings with defaults. You can also locate the file from the tab
+menu under **Agent settings → Show config file…**.
+
+| Setting | Default | Choices |
+|---|---|---|
+| `language` | `auto` | Follow the browser and shell locales or force `en` or `tr` for both |
+| `notifications.enabled`, `notifications.when` | `true`, `background` | Disable desktop alerts or use `always` to include focused windows |
+| `shortcuts.stop`, `shortcuts.pick` | `Ctrl+Shift+Escape`, `Ctrl+Shift+F` | Use a modifier and key such as `Alt+Shift+S` or `Meta+Shift+K`. Set either to `null` or `""` to disable it |
+| `timeouts.approvalSeconds` | `120` | Wait 15–600 seconds for approval |
+| `activity.enabled`, `activity.maxSizeMB` | `true`, `5` | Disable new history entries or rotate the log at 1–50 MB |
+
+Browser UI and permission changes apply without restarting. See [permission and site
+rules](permissions.md) and [browser selection and startup](browsers.md) for the other settings.
+
 ## Connect your MCP client
 
 ```sh

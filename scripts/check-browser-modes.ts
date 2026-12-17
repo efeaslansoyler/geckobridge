@@ -126,6 +126,7 @@ if (process.argv[2] === "--serve") {
     const userClient = await connect();
     assert.equal((await context(userClient)).browserMode, undefined);
 
+    cli("config", "launch", "allow");
     cli("config", "browser-mode", "agent");
     const agent = await connect();
     assert.equal((await context(agent)).browserMode, "agent");

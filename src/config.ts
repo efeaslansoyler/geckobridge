@@ -1,37 +1,28 @@
 import fs from "node:fs";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { activeConfigPath, readConfig, readRawConfig, writeConfig } from "./config-file.ts";
 import { L } from "./i18n.ts";
-import { CONFIG_FILE, PACKAGE, PERMISSIONS_FILE } from "./paths.ts";
+import { CONFIG_FILE, IS_WINDOWS, PACKAGE, PERMISSIONS_FILE } from "./paths.ts";
 import { examplePermissions, parsePermissions, ruleOf } from "../browser/Policy.sys.mjs";
 
 import {
   BROWSER_MODES,
   normalizeConfig,
   normalizeDomain,
+  unknownConfigKeys,
   parseBrowserMode,
   type Config,
 } from "../browser/SiteRules.sys.mjs";
 
-export function readConfig(): Config {
-  try {
-    const raw = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
-    return normalizeConfig(raw);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return normalizeConfig();
-  }
-}
+export { readConfig };
 
-function writeConfig(config: Config) {
-  fs.mkdirSync(path.dirname(CONFIG_FILE), { recursive: true, mode: 0o700 });
-  const temp = `${CONFIG_FILE}.${randomUUID()}.tmp`;
-  try {
-    fs.writeFileSync(temp, JSON.stringify(config, null, 2) + "\n", { mode: 0o600, flag: "wx" });
-    fs.renameSync(temp, CONFIG_FILE);
-  } finally {
-    fs.rmSync(temp, { force: true });
-  }
+export function checkedConfig() {
+  const raw = readRawConfig();
+  const config = normalizeConfig(raw);
+  for (const key of unknownConfigKeys(raw))
+    console.warn(L(`⚠ Unknown config key: ${key}`, `⚠ Bilinmeyen config anahtarı: ${key}`));
+  return config;
 }
 
 export function setLaunchPreference(launch: Config["launch"]) {
@@ -39,8 +30,7 @@ export function setLaunchPreference(launch: Config["launch"]) {
 }
 
 export function launchRule(config = readConfig()) {
-  const rule = ruleOf("browser.launch", config.mode, config.mode === "custom" ? readPermissions() : null);
-  return rule === "deny" ? rule : (config.launch ?? rule);
+  return config.launch ?? "ask";
 }
 
 const MODE_TEXT = {
@@ -57,7 +47,15 @@ export function readPermissions() {
         `${PERMISSIONS_FILE} yok. Oluşturmak için: ${PACKAGE} config permissions init`,
       ),
     );
-  return parsePermissions(fs.readFileSync(PERMISSIONS_FILE, "utf8"));
+  const parsed = parsePermissions(fs.readFileSync(PERMISSIONS_FILE, "utf8"));
+  if (parsed.deprecatedLaunch)
+    console.warn(
+      L(
+        "⚠ browser.launch in permissions.jsonc is ignored. Set launch in config.jsonc instead.",
+        "⚠ permissions.jsonc içindeki browser.launch yok sayılıyor. launch ayarını config.jsonc içinde yap.",
+      ),
+    );
+  return parsed;
 }
 
 function permissionsCommand([action, base = "auto"]: string[]) {
@@ -85,8 +83,6 @@ function permissionsCommand([action, base = "auto"]: string[]) {
   const changed = Object.entries(custom.rules).filter(([key, rule]) => rule !== ruleOf(key, custom.base));
   console.log(`${PERMISSIONS_FILE}\n`);
   console.log(L(`base: ${custom.base}`, `temel: ${custom.base}`));
-  const baseLaunch = ruleOf("browser.launch", custom.base);
-  if (ruleOf("browser.launch", "custom", custom) === baseLaunch) console.log(`browser.launch: ${baseLaunch}`);
   console.log(
     changed.length
       ? L("changed from the base:", "temelden farklı olanlar:") +
@@ -104,19 +100,90 @@ function printSites(sites: Config["sites"]) {
   );
   for (const list of ["blocklist", "allowlist"] as const)
     console.log(`  ${list}${sites.mode === list ? " *" : ""}: ${sites[list].join(", ") || "—"}`);
+  console.log(`  overrides: ${JSON.stringify(sites.overrides)}`);
+}
+
+function editConfig() {
+  if (!fs.existsSync(CONFIG_FILE)) writeConfig(readConfig());
+  const editor = process.env.VISUAL || process.env.EDITOR || (IS_WINDOWS ? "notepad" : "vi");
+  const result = fs.existsSync(editor)
+    ? spawnSync(editor, [CONFIG_FILE], { stdio: "inherit" })
+    : IS_WINDOWS
+      ? spawnSync(`${editor} "%GB_CONFIG_FILE%"`, {
+          shell: true,
+          stdio: "inherit",
+          env: { ...process.env, GB_CONFIG_FILE: CONFIG_FILE },
+        })
+      : spawnSync("/bin/sh", ["-c", `${editor} "$1"`, "editor", CONFIG_FILE], { stdio: "inherit" });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Editor failed: ${result.signal ?? result.status}`);
+  if (!fs.existsSync(CONFIG_FILE)) throw new Error(`Missing config: ${CONFIG_FILE}`);
+  checkedConfig();
+  console.log(`✓ ${CONFIG_FILE}`);
+}
+
+function fieldCommand(config: Config, command: string, args: string[]) {
+  if (args.length !== (command === "get" ? 1 : 2))
+    throw new Error("Use: geckobridge config get <key> | set <key> <value>");
+  const [path, input] = args;
+  const [group, key, ...extra] = path.split(".");
+  const target = key === undefined ? config : Object.hasOwn(config, group) ? config[group as keyof Config] : null;
+  const field = key ?? group;
+  if (extra.length || !target || typeof target !== "object" || !Object.hasOwn(target, field))
+    throw new Error(`Unknown config key: ${path}`);
+  const value = Reflect.get(target, field);
+  if (command === "get") {
+    console.log(typeof value === "string" ? value : JSON.stringify(value));
+    return;
+  }
+  if (value !== null && typeof value === "object")
+    throw new Error("Use config edit or config site to change lists and groups.");
+  const typed =
+    input === "null"
+      ? null
+      : typeof value === "number" && /^\d+$/.test(input)
+        ? Number(input)
+        : typeof value === "boolean" && ["true", "false"].includes(input)
+          ? input === "true"
+          : input;
+  Reflect.set(target, field, typed);
+  if (path === "mode" && typed === "custom") readPermissions();
+  writeConfig(config);
+  console.log(`✓ ${path}: ${typed}`);
 }
 
 export function configCommand(args: string[]) {
-  const config = readConfig();
   const [cmd, ...rest] = args;
+  if (cmd === "path") return console.log(activeConfigPath());
+  if (cmd === "init") {
+    if (rest.length > 1 || (rest.length && rest[0] !== "--reset"))
+      throw new Error("Use: geckobridge config init [--reset]");
+    if (!rest.length && fs.existsSync(activeConfigPath()))
+      throw new Error(
+        L(
+          `${activeConfigPath()} already exists. Use --reset to restore defaults.`,
+          `${activeConfigPath()} zaten var. Varsayılanlara dönmek için --reset kullan.`,
+        ),
+      );
+    writeConfig(normalizeConfig(), {});
+    return console.log(`✓ ${CONFIG_FILE}`);
+  }
+  if (cmd === "edit") return editConfig();
+  if (cmd === "permissions") return permissionsCommand(rest);
+  const config = checkedConfig();
+  if (cmd === "--json") return console.log(JSON.stringify(config, null, 2));
+  if (cmd === "get" || cmd === "set") return fieldCommand(config, cmd, rest);
   if (!cmd) {
-    console.log(`${CONFIG_FILE}\n`);
+    console.log(`${activeConfigPath()}\n`);
     const [en, tr] = MODE_TEXT[config.mode];
     console.log(L(`mode: ${config.mode}  (${en})`, `mod: ${config.mode}  (${tr})`));
     printSites(config.sites);
     console.log(`browser: ${config.browser ?? "(automatic)"}${config.profile ? ` / ${config.profile}` : ""}`);
-    console.log(`browserMode: ${config.browserMode ?? "together"}`);
-    console.log(`launch: ${config.launch ?? "default (permission template)"}`);
+    console.log(`browserMode: ${config.browserMode}`);
+    console.log(`launch: ${config.launch}`);
+    console.log(`language: ${config.language}`);
+    for (const group of ["notifications", "shortcuts", "timeouts", "activity"] as const)
+      for (const [key, value] of Object.entries(config[group])) console.log(`${group}.${key}: ${value}`);
     console.log(
       L(
         `workspace: ${config.workspace ?? "(the space you're in)"}`,
@@ -131,15 +198,15 @@ export function configCommand(args: string[]) {
     );
     console.log(
       L(
-        `\nUsage:\n  ${PACKAGE} config mode ask|auto|custom\n  ${PACKAGE} config browser-mode [mode]\n  ${PACKAGE} config permissions [init [ask|auto]]\n  ${PACKAGE} config launch [default|ask|allow|deny]\n  ${PACKAGE} config site [list] | mode blocklist|allowlist\n  ${PACKAGE} config site block|unblock|allow|disallow <domain>…\n  ${PACKAGE} config workspace <name>|current\n  ${PACKAGE} config container <name>|off\n  ${PACKAGE} config browser <name|dir> [--profile <name|dir>] | clear`,
-        `\nKullanım:\n  ${PACKAGE} config mode ask|auto|custom\n  ${PACKAGE} config browser-mode [mode]\n  ${PACKAGE} config permissions [init [ask|auto]]\n  ${PACKAGE} config launch [default|ask|allow|deny]\n  ${PACKAGE} config site [list] | mode blocklist|allowlist\n  ${PACKAGE} config site block|unblock|allow|disallow <alan-adı>…\n  ${PACKAGE} config workspace <ad>|current\n  ${PACKAGE} config container <ad>|off\n  ${PACKAGE} config browser <name|dir> [--profile <name|dir>] | clear`,
+        `\nUsage:\n  ${PACKAGE} config path | --json | init [--reset] | edit\n  ${PACKAGE} config get <key> | set <key> <value>\n  ${PACKAGE} config site rule <domain> ask|auto|clear\n  ${PACKAGE} config mode ask|auto|custom\n  ${PACKAGE} config browser-mode [mode]\n  ${PACKAGE} config permissions [init [ask|auto]]\n  ${PACKAGE} config launch [ask|allow|deny]\n  ${PACKAGE} config site [list] | mode blocklist|allowlist\n  ${PACKAGE} config site block|unblock|allow|disallow <domain>…\n  ${PACKAGE} config workspace <name>|current\n  ${PACKAGE} config container <name>|off\n  ${PACKAGE} config browser <name|dir> [--profile <name|dir>] | clear`,
+        `\nKullanım:\n  ${PACKAGE} config path | --json | init [--reset] | edit\n  ${PACKAGE} config get <key> | set <key> <value>\n  ${PACKAGE} config site rule <domain> ask|auto|clear\n  ${PACKAGE} config mode ask|auto|custom\n  ${PACKAGE} config browser-mode [mode]\n  ${PACKAGE} config permissions [init [ask|auto]]\n  ${PACKAGE} config launch [ask|allow|deny]\n  ${PACKAGE} config site [list] | mode blocklist|allowlist\n  ${PACKAGE} config site block|unblock|allow|disallow <alan-adı>…\n  ${PACKAGE} config workspace <ad>|current\n  ${PACKAGE} config container <ad>|off\n  ${PACKAGE} config browser <name|dir> [--profile <name|dir>] | clear`,
       ),
     );
     return;
   }
   if (cmd === "browser-mode") {
     if (rest.length > 1) throw new Error(`Use: config browser-mode [${BROWSER_MODES.join("|")}]`);
-    if (!rest.length) console.log(`browserMode: ${config.browserMode ?? "together"}`);
+    if (!rest.length) console.log(`browserMode: ${config.browserMode}`);
     else {
       const browserMode = parseBrowserMode(rest[0]);
       writeConfig({ ...config, browserMode });
@@ -149,7 +216,7 @@ export function configCommand(args: string[]) {
   }
   if (cmd === "browser") {
     const [browser, flag, profile] = rest.map((value) => value.trim());
-    const { browser: _, profile: __, ...remaining } = config;
+    const remaining = { ...config, browser: null, profile: null };
     if (browser === "clear" && rest.length === 1) {
       writeConfig(remaining);
       console.log("✓ browser selection cleared");
@@ -167,12 +234,12 @@ export function configCommand(args: string[]) {
   if (cmd === "launch") {
     const [pref] = rest;
     if (rest.length === 0) {
-      console.log(`launch: ${config.launch ?? "default"} (effective: ${launchRule(config)})`);
+      console.log(`launch: ${config.launch}`);
       return;
     }
-    if (rest.length !== 1 || (pref !== "default" && pref !== "ask" && pref !== "allow" && pref !== "deny"))
-      throw new Error("Use: geckobridge config launch [default|ask|allow|deny]");
-    setLaunchPreference(pref === "default" ? undefined : pref);
+    if (rest.length !== 1 || (pref !== "ask" && pref !== "allow" && pref !== "deny"))
+      throw new Error("Use: geckobridge config launch [ask|allow|deny]");
+    setLaunchPreference(pref);
     console.log(`✓ launch: ${pref}`);
     return;
   }
@@ -186,18 +253,13 @@ export function configCommand(args: string[]) {
     console.log(L(`✓ mode: ${mode} (${en})`, `✓ mod: ${mode} (${tr})`));
     return;
   }
-  if (cmd === "permissions") {
-    permissionsCommand(rest);
-    return;
-  }
   if (cmd === "workspace") {
     const name = rest.join(" ").trim();
     if (!name)
       throw new Error(
         L("Use: geckobridge config workspace <name>|current", "Kullanım: geckobridge config workspace <ad>|current"),
       );
-    const { workspace: _, ...rest2 } = config;
-    writeConfig(name === "current" ? rest2 : { ...config, workspace: name });
+    writeConfig({ ...config, workspace: name === "current" ? null : name });
     console.log(
       L(
         `✓ workspace: ${name === "current" ? "the space you're in" : name}`,
@@ -212,8 +274,7 @@ export function configCommand(args: string[]) {
       throw new Error(
         L("Use: geckobridge config container <name>|off", "Kullanım: geckobridge config container <ad>|off"),
       );
-    const { container: _, ...rest2 } = config;
-    writeConfig(name === "off" ? rest2 : { ...config, container: name });
+    writeConfig({ ...config, container: name === "off" ? null : name });
     console.log(
       L(
         `✓ container: ${name === "off" ? "off (agent tabs use your logins unless asked otherwise)" : name}`,
@@ -236,7 +297,15 @@ export function configCommand(args: string[]) {
         throw new Error("Use: geckobridge config site mode blocklist|allowlist");
       config.sites.mode = mode;
       writeConfig(config);
-    } else if (edits[action]) {
+    } else if (action === "rule") {
+      const [domain, rule] = values;
+      if (values.length !== 2 || (rule !== "ask" && rule !== "auto" && rule !== "clear"))
+        throw new Error("Use: geckobridge config site rule <domain> ask|auto|clear");
+      const host = normalizeDomain(domain);
+      if (rule === "clear") delete config.sites.overrides[host];
+      else config.sites.overrides = { ...config.sites.overrides, [host]: rule };
+      writeConfig(config);
+    } else if (Object.hasOwn(edits, action)) {
       if (!values.length) throw new Error("At least one site domain is required.");
       const [list, add] = edits[action];
       const domains = values.map(normalizeDomain);

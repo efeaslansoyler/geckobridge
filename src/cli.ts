@@ -133,7 +133,7 @@ try {
     case "reset-agent-profile": {
       if (args.length && (args.length !== 2 || args[0] !== "--browser"))
         throw new Error("Use: geckobridge reset-agent-profile [--browser <name|dir>]");
-      const browser = parseBrowserFlags(args).browser ?? readConfig().browser;
+      const browser = parseBrowserFlags(args).browser ?? readConfig().browser ?? undefined;
       console.log(`✓ Agent profile reset: ${await resetAgentProfile(browser)}`);
       break;
     }

@@ -1,8 +1,7 @@
 // why: Local receipt fixtures verify delivery without messaging a real conversation.
 import assert from "node:assert/strict";
+import { readConfig } from "../src/config-file.ts";
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { randomUUID } from "node:crypto";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -87,8 +86,7 @@ async function until(check: () => Promise<boolean>, message: string) {
   throw new Error(message);
 }
 try {
-  const file = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "geckobridge/config.json");
-  const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  const config = readConfig();
   assert(config.mode !== "ask", "Requires your existing auto mode; settings were not changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused,picking:!!h.pick})");
   assert(!before.paused && !before.picking, "Resume automation and finish/cancel any current selection first.");

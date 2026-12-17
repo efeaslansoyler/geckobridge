@@ -1,8 +1,6 @@
 // why: The hit-test check requires auto mode so it can leave permission settings and user tabs alone.
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { readConfig } from "../src/config-file.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pageEval } from "./support/fixture.ts";
 import { call, type Content } from "../src/zen.ts";
@@ -46,11 +44,7 @@ window.addEventListener('message',event=>{if(event.data==='${token}:Child')count
 document.getElementById('outer').srcdoc=${JSON.stringify(`<iframe style="width:300px;height:120px" src="${child("Nested")}"></iframe>`)};
 </script>`);
 try {
-  const configFile = path.join(
-    process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "geckobridge/config.json",
-  );
-  const settings = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
+  const settings = readConfig();
   assert(settings.mode !== "ask", "This test requires your existing auto mode; settings have not been changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!before.paused, "Resume browser automation before running the test.");

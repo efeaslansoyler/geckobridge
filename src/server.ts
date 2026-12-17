@@ -16,6 +16,7 @@ import { channelEnabled, claudeTitle, clientPid } from "./claude.ts";
 import { antigravityHookInstalled, claudeHookInstalled } from "./hooks.ts";
 import { openCodePluginInstalled, pushToOpenCode } from "./opencode.ts";
 import { channelInstructions, clientInstructions } from "./instructions.ts";
+import { readConfig } from "./config-file.ts";
 import { TOOLS, callTimeout } from "./tools.ts";
 import { identifyAgent } from "../browser/Agent.sys.mjs";
 
@@ -135,7 +136,7 @@ export function createServer(
         const content = await callBrowser(
           name,
           args,
-          callTimeout(name, args),
+          callTimeout(name, args, readConfig().timeouts.approvalSeconds),
           agent,
           codexSession(agent, extra?._meta),
           target,

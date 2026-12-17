@@ -18,17 +18,9 @@ import {
 import { installationFor } from "./launch.ts";
 import { legacyFindings } from "./legacy.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
-import { readConfig, readPermissions } from "./config.ts";
-import {
-  CONFIG_FILE,
-  DATA_DIR,
-  LOG_FILE,
-  PACKAGE,
-  PERMISSIONS_FILE,
-  SERVER_NAME,
-  VERSION,
-  displayEndpoint,
-} from "./paths.ts";
+import { activeConfigPath } from "./config-file.ts";
+import { checkedConfig, readPermissions } from "./config.ts";
+import { DATA_DIR, LOG_FILE, PACKAGE, PERMISSIONS_FILE, SERVER_NAME, VERSION, displayEndpoint } from "./paths.ts";
 import { call } from "./zen.ts";
 import { installationDirectory, browserResolver, instanceLabel } from "./instances.ts";
 
@@ -223,8 +215,8 @@ export async function doctor() {
     );
   }
 
-  const config = readConfig();
-  if (config.mode === "custom")
+  const config = checkedConfig();
+  if (config.mode === "custom" || fs.existsSync(PERMISSIONS_FILE))
     try {
       readPermissions();
       ok(L(`custom permissions: ${PERMISSIONS_FILE}`, `özel izinler: ${PERMISSIONS_FILE}`));
@@ -236,8 +228,8 @@ export async function doctor() {
     }
   ok(
     L(
-      `mode ${config.mode}, ${config.sites.mode} of ${config.sites[config.sites.mode].length} site(s) (${CONFIG_FILE})`,
-      `mod ${config.mode}, ${config.sites[config.sites.mode].length} siteli ${config.sites.mode} (${CONFIG_FILE})`,
+      `mode ${config.mode}, ${config.sites.mode} of ${config.sites[config.sites.mode].length} site(s) (${activeConfigPath()})`,
+      `mod ${config.mode}, ${config.sites[config.sites.mode].length} siteli ${config.sites.mode} (${activeConfigPath()})`,
     ),
   );
 

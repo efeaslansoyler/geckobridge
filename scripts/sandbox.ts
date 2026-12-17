@@ -78,8 +78,6 @@ function up(installDir: string, runtime: string, copy: string) {
   fs.mkdirSync(path.dirname(copy), { recursive: true });
   copyInstall(installDir, copy);
   fs.symlinkSync(path.join(CHECKOUT, "browser"), path.join(dirs.data, "geckobridge"), IS_WIN ? "junction" : "dir");
-  fs.mkdirSync(path.join(dirs.config, "geckobridge"), { mode: 0o700 });
-  fs.writeFileSync(path.join(dirs.config, "geckobridge", "config.json"), JSON.stringify({ mode: "auto" }) + "\n");
   const env = {
     XDG_RUNTIME_DIR: runtime,
     XDG_CONFIG_HOME: dirs.config,

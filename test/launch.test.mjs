@@ -101,7 +101,7 @@ test("finds executable Linux, macOS and Windows paths", () => {
 });
 
 test("launches the first installation by default and honors browser, profile name and profile path selectors", async () => {
-  configure({ mode: "auto" });
+  configure({ mode: "auto", launch: "allow" });
   for (const [choice, args] of [
     [{}, []],
     [{ browser: "zeN", profile: "Testing" }, ["-P", "Testing"]],
@@ -129,23 +129,23 @@ test("launches the first installation by default and honors browser, profile nam
   assert.equal(calls[0].file, path.join(firefox.dir, isWin ? "firefox.exe" : "firefox"));
 });
 
-test("evaluates templates, explicit preferences and custom denial", () => {
+test("launch defaults to ask independently of permission templates", () => {
   for (const [mode, launch, custom, expected] of [
-    ["auto", undefined, undefined, "allow"],
+    ["auto", undefined, undefined, "ask"],
     ["ask", undefined, undefined, "ask"],
     ["auto", "ask", undefined, "ask"],
     ["auto", "deny", undefined, "deny"],
     ["ask", "allow", undefined, "allow"],
     ["custom", undefined, { base: "ask" }, "ask"],
-    ["custom", "allow", { base: "auto", rules: { "browser.launch": "deny" } }, "deny"],
+    ["custom", "allow", { base: "auto", rules: { "browser.launch": "deny" } }, "allow"],
   ]) {
     configure({ mode, launch }, custom);
     assert.equal(launchRule(), expected);
   }
   configure({ mode: "custom", launch: "allow" });
-  assert.throws(() => launchRule(), /permissions.jsonc/);
-  assert.equal(parsePermissions(examplePermissions("ask")).rules["browser.launch"], "ask");
-  assert.equal(parsePermissions(examplePermissions("auto")).rules["browser.launch"], "allow");
+  assert.equal(launchRule(), "allow");
+  assert.equal(parsePermissions(examplePermissions("ask")).rules["browser.launch"], undefined);
+  assert.equal(parsePermissions(examplePermissions("auto")).rules["browser.launch"], undefined);
 });
 
 test("a socket override skips launch and passive resolution never launches", async () => {
@@ -166,7 +166,7 @@ test("a socket override skips launch and passive resolution never launches", asy
 });
 
 test("times out with the chosen browser, profile and log; an early exit never respawns", async () => {
-  configure({ mode: "auto" });
+  configure({ mode: "auto", launch: "allow" });
   const choice = { browser: "Zen", profile: "Testing" };
   const timed = launcher({ timeout: 10 });
   await assert.rejects(
@@ -196,13 +196,13 @@ for (const { action, value, expected, grant } of [
   { action: "decline", expected: /not approved[\s\S]*config launch allow/ },
   { action: "cancel", expected: /not approved[\s\S]*config launch allow/ },
   { expected: /cannot ask.*config launch allow/ },
-  { action: "deny", expected: /denied.*browser.launch/ },
+  { action: "deny", expected: /denied.*launch/ },
 ]) {
   test(`MCP launch approval: ${value ?? action ?? "no elicitation capability"}`, async () => {
     configure(
       {
         mode: action === "deny" ? "custom" : "ask",
-        launch: action === "deny" ? "allow" : undefined,
+        launch: action === "deny" ? "deny" : undefined,
         browser: "Zen",
         profile: "Testing",
       },
@@ -271,10 +271,10 @@ for (const { action, value, expected, grant } of [
       }
       assert.equal(calls.length, expected ? 0 : 1);
       assert.equal(prompts, canAsk ? 1 : 0);
-      assert.equal(readConfig().launch, action === "deny" ? "allow" : grant);
+      assert.equal(readConfig().launch, action === "deny" ? "deny" : (grant ?? "ask"));
       if (grant) {
         assert.equal(launchRule(), "allow");
-        configCommand(["launch", "default"]);
+        configCommand(["launch", "ask"]);
         assert.equal(launchRule(), "ask");
       }
     } finally {
@@ -374,10 +374,10 @@ test("launch rules also gate autonomous startup before a profile is created", as
     launch({ browser: zen.dir, browserMode: "autonomous" }, async () => []),
     /cannot ask for launch approval/,
   );
-  configure({ mode: "custom", launch: "allow" }, { base: "ask", rules: { "browser.launch": "deny" } });
+  configure({ mode: "custom", launch: "deny" });
   await assert.rejects(
     launch({ browser: zen.dir, browserMode: "autonomous-agent" }, async () => []),
-    /denied by the user's browser.launch permission/,
+    /denied by the user's launch setting/,
   );
   assert.equal(calls.length, 0);
 });

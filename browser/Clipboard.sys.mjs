@@ -107,7 +107,7 @@ export function systemClipboard(ctx) {
       ask: async (input) => {
         // why: Copying or pasting in a panel acts on the extension, so its rule applies as well as the clipboard's.
         const rules = [ctx.policy.operationOf("clipboard", input), ...(panel ? ["extensions.act"] : [])];
-        if (rules.map((key) => ctx.gate(key)).every(Boolean)) return true;
+        if (rules.map((key) => ctx.gate(key, source)).every(Boolean)) return true;
         const what = {
           read: L("read text from your system clipboard", "sistem panondaki metni okumak"),
           write: L(

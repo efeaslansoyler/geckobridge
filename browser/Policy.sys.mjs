@@ -51,10 +51,6 @@ export const SECTIONS = [
     ],
   ],
   [
-    "Browser startup",
-    [["browser.launch", Q, A, "Open the selected browser and profile when no matching bridge is running."]],
-  ],
-  [
     "Agent tabs",
     [
       ["tabs_create_mcp", A, A, "Open a new tab for the agent."],
@@ -227,12 +223,21 @@ export function parsePermissions(text) {
     throw new Error(`permissions.jsonc: base must be "ask" or "auto", not ${JSON.stringify(base)}.`);
   const rules = {};
   for (const [key, rule] of Object.entries(raw.rules ?? {})) {
+    if (key === "browser.launch") continue;
     if (!OPERATIONS.has(key)) throw new Error(`permissions.jsonc: unknown operation "${key}".`);
     if (!RULES.includes(rule))
       throw new Error(`permissions.jsonc: "${key}" must be "allow", "ask" or "deny", not ${JSON.stringify(rule)}.`);
     rules[key] = rule;
   }
-  return { base, rules };
+  return { base, rules, ...(Object.hasOwn(raw.rules ?? {}, "browser.launch") ? { deprecatedLaunch: true } : {}) };
+}
+
+export function parseConfig(text) {
+  try {
+    return JSON.parse(stripJsonComments(text));
+  } catch (e) {
+    throw new Error(`Invalid config JSON: ${e.message}`, { cause: e });
+  }
 }
 
 export function stripJsonComments(text) {
@@ -249,10 +254,15 @@ export function stripJsonComments(text) {
       out += "\n";
     } else if (c === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2);
-      i = end < 0 ? text.length : end + 1;
-    } else out += c;
+      if (end < 0) throw new Error("Unterminated block comment");
+      out += " ";
+      i = end + 1;
+    } else {
+      if (c === "}" || c === "]") out = out.replace(/,\s*$/, "");
+      out += c;
+    }
   }
-  return out.replace(/,(\s*[}\]])/g, "$1");
+  return out;
 }
 
 export function examplePermissions(base = "auto") {
@@ -263,7 +273,7 @@ export function examplePermissions(base = "auto") {
     "//",
     '// base: the built-in template you start from, "ask" or "auto". Rules below override it:',
     '//   "allow"  the agent does it without asking',
-    '//   "ask"    you approve it on the island, or in the MCP client for browser.launch',
+    '//   "ask"    you approve it on the island',
     '//   "deny"   the agent is refused',
     "// Autonomous browsers allow ask rules inside the bridge, deny system clipboard access,",
     "// and keep custom deny and site rules. Startup approval still happens in the MCP client.",

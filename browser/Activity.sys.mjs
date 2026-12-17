@@ -1,5 +1,3 @@
-const MAX_ACTIVITY = 5 * 1048576;
-
 export function activity(ctx) {
   function describeAction(tool, args, browser, withHost = true) {
     const { L } = ctx;
@@ -85,8 +83,10 @@ export function activity(ctx) {
 
   function logActivity(entry) {
     try {
+      const { enabled, maxSizeMB } = ctx.readConfig().activity;
+      if (!enabled) return;
       const file = ctx.localFile(ctx.activityPath);
-      if (file.exists() && file.fileSize > MAX_ACTIVITY) file.moveTo(null, "activity.1.jsonl");
+      if (file.exists() && file.fileSize >= maxSizeMB * 1048576) file.moveTo(null, "activity.1.jsonl");
       ctx.writeTextFile(ctx.localFile(ctx.activityPath), JSON.stringify(entry) + "\n", { append: true });
     } catch (e) {
       ctx.logError("activity log", e);

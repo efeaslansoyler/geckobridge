@@ -71,7 +71,10 @@ function logError(where, e) {
     const dir = geckoBridgeDir;
     const isWin = geckoBridgeIsWin();
     // why: The browser locale is for UI, while agent-visible errors and results use English.
-    const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
+    const L = (en, tr) => {
+      const language = ctx.currentConfig().language;
+      return (language === "auto" ? Services.locale.appLocaleAsBCP47.startsWith("tr") : language === "tr") ? tr : en;
+    };
     const dirURI = Services.io.newFileURI(localFile(dir)).spec.replace(/\/?$/, "/");
     const version = (globalThis.geckoBridgeVersion = (globalThis.geckoBridgeVersion || 0) + 1);
     const socketOverride = Services.env.get("GECKOBRIDGE_SOCKET");
@@ -185,7 +188,16 @@ function logError(where, e) {
     });
     const { agentTheme, applyTheme, agentIcon, commonAgent } = load("Agent");
     const { TabAccess } = load("TabAccess");
-    const { normalizeConfig, siteAllowed, siteEntry, isAutonomousMode, isTemporaryMode } = load("SiteRules");
+    const {
+      normalizeConfig,
+      renderConfig,
+      matchesShortcut,
+      siteOverride,
+      siteAllowed,
+      siteEntry,
+      isAutonomousMode,
+      isTemporaryMode,
+    } = load("SiteRules");
     const { ScreenshotCache, VisualBaselines } = load("ScreenshotCache");
     const { ScreenshotHistory } = load("ScreenshotHistory");
     const { BrowserSettings, DEVICE_PRESETS } = load("BrowserSettings");
@@ -270,6 +282,8 @@ function logError(where, e) {
       applyTheme,
       agentTheme,
       normalizeConfig,
+      renderConfig,
+      siteOverride,
       siteAllowedIn: siteAllowed,
       clipboardShortcut,
       Cancellation,
@@ -283,7 +297,8 @@ function logError(where, e) {
       keyName,
       sameReadContext,
       activityView,
-      configPath: geckoBridgeJoin(configDir, "config.json"),
+      configPath: geckoBridgeJoin(configDir, "config.jsonc"),
+      legacyConfigPath: geckoBridgeJoin(configDir, "config.json"),
       permissionsPath: geckoBridgeJoin(configDir, "permissions.jsonc"),
       policy,
       activityPath: geckoBridgeJoin(stateDir, "activity.jsonl"),
@@ -390,7 +405,7 @@ function logError(where, e) {
       },
       version: (source) => access.version(source.browserId),
       confirmSwitch: async (source, extension) => {
-        if (ctx.gate("extensions.switch_tab")) return true;
+        if (ctx.gate("extensions.switch_tab", source)) return true;
         const context = ctx.permissionContext(source);
         const title = source.contentTitle || ctx.hostOf(source) || source.currentURI.spec;
         const call = ctx.callOf(source);
@@ -428,7 +443,7 @@ function logError(where, e) {
       wait: (ms, source) => ctx.operationSleep(ms, ctx.callOf(source)),
       geckoVersion: Services.appinfo.platformVersion.split(".").slice(0, 2).join("."),
       ask: async (source, args, value) => {
-        if (ctx.gate("browser_settings.change")) return true;
+        if (ctx.gate("browser_settings.change", source)) return true;
         const target = source.contentTitle || ctx.hostOf(source) || source.currentURI.spec;
         // why: Name every field that change() will apply, not only the ones the action is named after.
         const parts = [
@@ -513,8 +528,10 @@ function logError(where, e) {
       togglePip: (browser) => ctx.pip?.toggle(browser),
       watchingPip: (browser) => !!ctx.pip?.watching(browser),
       readConfig: () => ctx.readConfig(),
+      siteOverride,
+      showConfig: () => ctx.showConfig(),
+      browserMode: () => ctx.browserMode,
       writeConfig: (changes) => ctx.writeConfig(changes),
-      setMode: (mode) => ctx.island?.setMode(mode),
       hasCustomPermissions: () => ctx.localFile(ctx.permissionsPath).exists(),
       hostOf: (browser) => ctx.hostOf(browser),
       siteEntry: (host) => siteEntry(host, ctx.readConfig().sites),
@@ -553,6 +570,7 @@ function logError(where, e) {
 
     ctx.picks = new Picks({
       L,
+      readConfig: () => ctx.readConfig(),
       channels: ctx.channels,
       inbox: ctx.inbox,
       targets: () => ctx.sendTargets(),
@@ -953,6 +971,7 @@ function logError(where, e) {
 
     let server = null;
     let sessionSweep = null;
+    let configTimer;
 
     function start() {
       const endpoint = listener.prepare();
@@ -966,8 +985,13 @@ function logError(where, e) {
       sss.loadAndRegisterSheet(markSheet, sss.USER_SHEET);
       const { Island } = load("Island");
       const { AgentPip } = load("AgentPip");
+      ctx.readConfig();
       ctx.island = new Island(
         {
+          L,
+          matchesShortcut,
+          shortcuts: () => ctx.currentConfig().shortcuts,
+          readConfig: () => ctx.readConfig(),
           stop: () => ctx.stopClaude(),
           resume: () => ctx.resumeClaude(),
           goTo: (browser) => ctx.goToTab(browser),
@@ -1003,6 +1027,7 @@ function logError(where, e) {
       );
       ctx.pip = new AgentPip(
         {
+          L,
           goTo: (browser) => ctx.goToTab(browser),
           takeOver: (browser) => ctx.takeOver(browser),
           stop: () => ctx.stopClaude(),
@@ -1047,6 +1072,13 @@ function logError(where, e) {
       for (const win of ctx.browserWindows()) attachWindow(win);
       if (state.paused) ctx.island.stopped();
       ctx.island.setMode(ctx.readConfig().mode);
+      configTimer = setInterval(() => {
+        try {
+          ctx.readConfig();
+        } catch {
+          // why: Config errors are logged on change and still block agent calls until corrected.
+        }
+      }, 2000);
       ctx.network.start();
       ctx.artifacts.sweep().catch((e) => logError("exported files", e));
       // why: Sweep temporary captures left by a reload or restart that interrupted recording.
@@ -1156,6 +1188,7 @@ function logError(where, e) {
       ctx.extensionPanels.destroy();
       ctx.tabWake.destroy();
       clearTimeout(sessionSweep);
+      clearInterval(configTimer);
       ctx.cancelCalls(BRIDGE_STOPPED);
       ctx.picks.destroy();
       ctx.demonstrations.destroy();

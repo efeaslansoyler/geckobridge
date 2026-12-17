@@ -84,8 +84,10 @@ folders all changed, and `geckobridge` supersedes the `zen-browser-mcp` package.
    `server:zen`.
 4. Run `geckobridge hooks install` (replaces the old hooks and OpenCode plugin) and
    `geckobridge skill install` (replaces the `zen-browser` skill).
-5. Your settings are not moved. Copy what you want from `~/.config/zen-mcp` (`config.json`,
-   `permissions.jsonc`) to `~/.config/geckobridge`, and `~/.local/state/zen-mcp/recipes` to
+5. Copy the settings you want from `~/.config/zen-mcp/config.json` into
+   [`~/.config/geckobridge/config.jsonc`](docs/installation.md#settings). Copy
+   `permissions.jsonc` alongside it and move any `browser.launch` preference to
+   `launch` in `config.jsonc` (default `ask`). Copy `~/.local/state/zen-mcp/recipes` to
    `~/.local/state/geckobridge/recipes`. On Windows these folders are under `%APPDATA%` and
    `%LOCALAPPDATA%`.
 

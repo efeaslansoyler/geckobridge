@@ -337,6 +337,7 @@ test("permission module describes actions and scopes approvals without slicing m
     access,
     queryRef: async () => ({ value: 'button "Pay"' }),
     readConfig: () => settings,
+    permissionMode: () => settings.mode,
     policy,
     rule: (key) => policy.ruleOf(key, settings.mode),
     hostOf: (b) => b.currentURI.host,
@@ -620,4 +621,55 @@ test("a batch grant does not cover a step whose operation changes or that was no
   assert(tired.isError);
   assert.match(tired[0].text, /kept changing/);
   assert.equal(flapping.prompts.length, 3);
+});
+
+test("the most specific site template replaces custom rules and never bypasses site access", async () => {
+  const h = harness({
+    mode: "custom",
+    custom: { base: "auto", rules: { form_input: "deny" } },
+    site: "https://sub.example.test",
+    sites: { overrides: { "example.test": "ask", "app.example.test": "auto" } },
+  });
+  const run = () => h.batch([h.action("form_input", { value: "ok" })]);
+  assert(!(await run()).isError);
+  assert.equal(h.prompts.length, 1);
+  h.navigate("https://sub.app.example.test");
+  assert(!(await run()).isError);
+  assert.equal(h.prompts.length, 1);
+  h.navigate("https://other.test");
+  assert((await run()).isError);
+  h.navigate("https://app.example.test");
+  h.settings.sites.blocklist = ["example.test"];
+  assert((await run()).isError);
+  h.settings.sites.mode = "allowlist";
+  assert((await run()).isError);
+  assert.deepEqual(h.effects, ["ok", "ok"]);
+});
+
+test("autonomous protection applies after a site's template", () => {
+  const h = harness({ autonomous: true, sites: { overrides: { "ordinary.test": "ask" } } });
+  assert.equal(h.context.rule("computer.click", h.browser), "allow");
+  for (const key of ["clipboard.read", "file_upload", "navigate.local_file"])
+    assert.equal(h.context.rule(key, h.browser), "deny");
+});
+
+test("navigate checks the destination host's site override as well as the current tab", async () => {
+  const fromOrdinary = harness({
+    mode: "auto",
+    site: "https://ordinary.test",
+    sites: { overrides: { "bank.test": "ask" } },
+    answer: () => "denied",
+  });
+  const blocked = await fromOrdinary.batch([fromOrdinary.action("navigate", { url: "https://bank.test/login" })]);
+  assert.equal(blocked.isError, true);
+  assert.equal(fromOrdinary.prompts.length, 1);
+
+  const fromBlank = harness({
+    mode: "ask",
+    site: "about:blank",
+    sites: { overrides: { localhost: "auto" } },
+  });
+  const allowed = await fromBlank.batch([fromBlank.action("navigate", { url: "http://localhost:3000" })]);
+  assert.equal(allowed.isError, undefined);
+  assert.equal(fromBlank.prompts.length, 0);
 });

@@ -113,7 +113,7 @@ try {
   const overridden = await connect(["--browser", first.installationDir, "--profile", "first"]);
   assert.equal((await context(overridden)).browser, "Zen / first");
   cli("config", "browser", "clear");
-  console.log("✓ config.json selects the second profile and MCP CLI flags select the first");
+  console.log("✓ config.jsonc selects the second profile and MCP CLI flags select the first");
 
   assert.equal(
     gbctl(
@@ -172,7 +172,7 @@ try {
   assert.equal((await context(automatic)).browser, undefined);
   const unavailable = await overridden.callTool({ name: "tabs_context_mcp", arguments: {} });
   assert(unavailable.isError);
-  assert.match((unavailable.content as { text: string }[])[0].text, /Zen \/ first.*denied.*browser.launch/);
+  assert.match((unavailable.content as { text: string }[])[0].text, /Zen \/ first.*denied.*launch/);
   console.log("✓ Closing the first browser removes its files, preserves the second, and reports MCP failover");
 
   await close(children[1], "SIGKILL");

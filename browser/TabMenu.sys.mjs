@@ -44,7 +44,6 @@ export class TabMenu {
     menu.insertBefore(pip, release.nextSibling);
     const permissionsMenu = win.document.createXULElement("menu");
     permissionsMenu.id = MENU_ID + "-permissions";
-    permissionsMenu.setAttribute("label", L("Agent settings", "Ajan ayarları"));
     const permissionsPopup = win.document.createXULElement("menupopup");
     permissionsMenu.append(permissionsPopup);
     menu.insertBefore(permissionsMenu, pip.nextSibling);
@@ -55,7 +54,6 @@ export class TabMenu {
     menu.insertBefore(give, permissionsMenu);
     const historyMenu = win.document.createXULElement("menu");
     historyMenu.id = MENU_ID + "-history";
-    historyMenu.setAttribute("label", L("Agent history", "Ajan geçmişi"));
     const historyPopup = win.document.createXULElement("menupopup");
     historyMenu.append(historyPopup);
     menu.insertBefore(historyMenu, permissionsMenu.nextSibling);
@@ -80,6 +78,9 @@ export class TabMenu {
     historyPopup.addEventListener("popupshowing", onHistoryShowing);
     let shownTabs = [];
     const build = (inputTabs) => {
+      const config = env.readConfig();
+      permissionsMenu.setAttribute("label", L("Agent settings", "Ajan ayarları"));
+      historyMenu.setAttribute("label", L("Agent history", "Ajan geçmişi"));
       const tabs = (shownTabs = inputTabs.filter((t) => t.isConnected && !t.hasAttribute("zen-empty-tab")));
       item.hidden = !tabs.some((t) => t.hasAttribute(MARK));
       give.hidden = !tabs.length;
@@ -140,7 +141,6 @@ export class TabMenu {
         permissionsPopup.append(item);
         return item;
       };
-      const config = env.readConfig();
       heading(L("Permission mode", "İzin modu"));
       for (const [mode, label] of [
         ["auto", L("Automatic · asks before risky actions", "Otomatik · riskli işlemlerde sorar")],
@@ -156,7 +156,6 @@ export class TabMenu {
         if (config.mode === mode) choice.setAttribute("checked", "true");
         choice.addEventListener("command", () => {
           env.writeConfig({ mode });
-          env.setMode(mode);
         });
         permissionsPopup.append(choice);
       }
@@ -176,7 +175,10 @@ export class TabMenu {
         choice.addEventListener("command", () => env.writeConfig({ sites: { ...env.readConfig().sites, mode } }));
         permissionsPopup.append(choice);
       }
-      const host = tab && env.hostOf(tab.linkedBrowser);
+      const host =
+        tab && ["http", "https"].includes(tab.linkedBrowser.currentURI?.scheme)
+          ? env.hostOf(tab.linkedBrowser).toLowerCase().replace(/\.$/, "")
+          : "";
       const hasSite = tabs.length === 1 && !!host;
       const entry = hasSite ? env.siteEntry(host) : null;
       const block = sites.mode === "blocklist";
@@ -205,26 +207,81 @@ export class TabMenu {
         env.writeConfig({ sites: { ...current, [current.mode]: list } });
       });
       permissionsPopup.append(site);
-      const spaces = env.workspaces(win);
-      if (!spaces) return;
-      permissionsPopup.append(win.document.createXULElement("menuseparator"));
-      heading(L("New agent tabs open in", "Yeni ajan sekmeleri şurada açılır"));
-      const current = config.workspace ?? "";
-      const AGENTS = L("Agents", "Ajanlar");
-      const options = [["", L("The space you're in", "Bulunduğun alan")], ...spaces.map((name) => [name, name])];
-      if (!spaces.includes(AGENTS)) options.push([AGENTS, L(`New space: ${AGENTS}`, `Yeni alan: ${AGENTS}`)]);
-      if (current && !spaces.includes(current) && current !== AGENTS)
-        options.push([current, L(`New space: ${current}`, `Yeni alan: ${current}`)]);
-      for (const [value, label] of options) {
-        const choice = win.document.createXULElement("menuitem");
-        choice.setAttribute("type", "radio");
-        choice.setAttribute("name", "geckobridge-workspace");
-        choice.setAttribute("data-zen-workspace", value);
-        choice.setAttribute("label", label);
-        if (value === current) choice.setAttribute("checked", "true");
-        choice.addEventListener("command", () => env.writeConfig({ workspace: value || undefined }));
-        permissionsPopup.append(choice);
+      if (hasSite) {
+        const submenu = win.document.createXULElement("menu");
+        submenu.setAttribute("label", L(`Permission on ${host}`, `${host} için izin`));
+        const popup = win.document.createXULElement("menupopup");
+        submenu.append(popup);
+        permissionsPopup.append(submenu);
+        const overrides = { ...sites.overrides };
+        const selected = Object.hasOwn(overrides, host) ? overrides[host] : "default";
+        delete overrides[host];
+        const inherited = env.siteOverride(host, { ...sites, overrides });
+        for (const [value, label] of [
+          [
+            "default",
+            inherited
+              ? L(
+                  `Inherited from ${inherited.domain} (${inherited.mode})`,
+                  `${inherited.domain} üzerinden (${inherited.mode})`,
+                )
+              : L(`Default (${config.mode})`, `Varsayılan (${config.mode})`),
+          ],
+          ["ask", L("Ask before every action", "Her işlemde sor")],
+          ["auto", L("Automatic", "Otomatik")],
+        ]) {
+          const choice = win.document.createXULElement("menuitem");
+          choice.setAttribute("type", "radio");
+          choice.setAttribute("name", "geckobridge-site-rule");
+          choice.setAttribute("data-zen-site-rule", value);
+          choice.setAttribute("label", label);
+          if (selected === value) choice.setAttribute("checked", "true");
+          choice.addEventListener("command", () => {
+            const current = env.readConfig().sites;
+            const overrides = { ...current.overrides, [host]: value };
+            if (value === "default") delete overrides[host];
+            env.writeConfig({ sites: { ...current, overrides } });
+          });
+          popup.append(choice);
+        }
       }
+      if (env.browserMode() === "together") {
+        const clean = win.document.createXULElement("menuitem");
+        clean.setAttribute("type", "checkbox");
+        clean.setAttribute(
+          "label",
+          L("Open agent tabs in clean container", "Ajan sekmelerini temiz container içinde aç"),
+        );
+        if (config.container) clean.setAttribute("checked", "true");
+        clean.addEventListener("command", () => env.writeConfig({ container: config.container ? null : "Agent" }));
+        permissionsPopup.append(clean);
+      }
+      const spaces = env.workspaces(win);
+      if (spaces) {
+        permissionsPopup.append(win.document.createXULElement("menuseparator"));
+        heading(L("New agent tabs open in", "Yeni ajan sekmeleri şurada açılır"));
+        const current = config.workspace ?? "";
+        const AGENTS = L("Agents", "Ajanlar");
+        const options = [["", L("The space you're in", "Bulunduğun alan")], ...spaces.map((name) => [name, name])];
+        if (!spaces.includes(AGENTS)) options.push([AGENTS, L(`New space: ${AGENTS}`, `Yeni alan: ${AGENTS}`)]);
+        if (current && !spaces.includes(current) && current !== AGENTS)
+          options.push([current, L(`New space: ${current}`, `Yeni alan: ${current}`)]);
+        for (const [value, label] of options) {
+          const choice = win.document.createXULElement("menuitem");
+          choice.setAttribute("type", "radio");
+          choice.setAttribute("name", "geckobridge-workspace");
+          choice.setAttribute("data-zen-workspace", value);
+          choice.setAttribute("label", label);
+          if (value === current) choice.setAttribute("checked", "true");
+          choice.addEventListener("command", () => env.writeConfig({ workspace: value || undefined }));
+          permissionsPopup.append(choice);
+        }
+      }
+      permissionsPopup.append(win.document.createXULElement("menuseparator"));
+      const show = win.document.createXULElement("menuitem");
+      show.setAttribute("label", L("Show config file…", "Ayar dosyasını göster…"));
+      show.addEventListener("command", env.showConfig);
+      permissionsPopup.append(show);
     };
     this.builders.set(win, build);
     const contextTabs = () => {

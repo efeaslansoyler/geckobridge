@@ -28,7 +28,7 @@ MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser
 | `instances.ts` | Live instance discovery, stale endpoint cleanup and sticky browser selection |
 | `launch.ts`, `profiles.ts` | Resolve an installation, check launch permission, prepare and manage profiles, start the browser and wait for its bridge |
 | `paths.ts`, `i18n.ts` | Package name and every user-visible path in one place; English or Turkish CLI text from the locale |
-| `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/geckobridge/config.json` |
+| `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/geckobridge/config.jsonc` |
 | `codex-watch.ts` | Watches the Codex service and connects open Codex conversations (see [codex.md](codex.md)) |
 | `codex-hooks.ts`, `codex-relay.ts`, `delivery.ts` | Codex lifecycle hooks (fallback), per-thread receiver, `codex queue` and `t3 thread send` delivery |
 | `hooks.ts` | `hooks install`: prompt hooks for Claude Code and Antigravity CLI, plus the Codex hooks and the OpenCode plugin |
@@ -60,7 +60,7 @@ shared context lets tests replace helpers with fakes (see `test/support/bridge.m
 | `PageQuery.sys.mjs` | `query` to a frame's actor, refs across frames, coordinate translation, load waits, page dialogs |
 | `PageInput.sys.mjs` | Mouse, keys, held input and screenshots |
 | `Control.sys.mjs` | Stop/Resume and island questions (`askIsland`, tab-less `ask_user`, notifications) |
-| `Config.sys.mjs`, `Activity.sys.mjs` | `config.json` and site access checks; island action text and the activity log |
+| `Config.sys.mjs`, `Activity.sys.mjs` | `config.jsonc` and site access checks; island action text and the activity log |
 | `TabTools`, `ReadTools`, `InputTools`, `BrowserTools.sys.mjs` | Tool groups |
 | `Island.sys.mjs` | The island: the agents at work on one row (one shown, ◀ their icons ▶, hold lock), question cards (`ask` returns a card id, `askEnded(id)`; a new card never replaces the one on screen; a card opens for a few seconds of being looked at, then shrinks to a line until hover or keyboard focus opens it), Stop/Resume, dialogs, the recording and its review, pick note box |
 | `AgentPip.sys.mjs` | In-browser floating pop-out view for watching an agent tab across tabs and workspaces: draggable, resizable HiDPI canvas stream, auto-hides on its own tab, closes on take-over or release, multi-tab switcher and auto-follow |
@@ -101,7 +101,7 @@ tool's answer timeout (`callTimeout` in `tools.ts`). After acquiring the tab loc
 skips expired requests, including whole batches. Older clients omit the deadline.
 Closing a request connection does not cancel work that already started. After a timeout
 the agent should read the page before it retries. MCP
-`notifications/cancelled` is not forwarded either; it only aborts a pending `browser.launch`
+`notifications/cancelled` is not forwarded either; it only aborts a pending browser launch
 approval. Only Stop on the island, the user taking a tab over, taking it back or giving it to
 another session, and a bridge reload or quit cancel calls in the browser.
 
@@ -240,26 +240,26 @@ when the selected instance has no queued picks.
 
 ## Permissions
 
-`~/.config/geckobridge/config.json`: `{"mode": "ask" | "auto" | "custom", "sites": {"mode": "blocklist" | "allowlist", "blocklist": [], "allowlist": []}, "workspace": "Agents", "container": "Agent", "browser": "Zen", "profile": "Default", "browserMode": "together", "launch": "allow"}`
-(`workspace` is the optional Zen space for new agent tabs. See [Browser instances](#browser-instances) for `browser`, `profile` and `browserMode`).
+The CLI and browser share the [settings](installation.md#settings) format in
+`SiteRules.sys.mjs`. Its schema supplies the canonical comments, defaults and validation.
+`Config.sys.mjs` reads the current file and chooses the most specific applicable
+`sites.overrides` template before applying autonomous restrictions.
 
 - **Operations and templates** (`Policy.sys.mjs`, shared with the CLI): every tool call is an
   operation (`operationOf`: a tool, or `tool.action` for `computer`, `clipboard`,
   `extensions`, `browser_settings`, `handle_dialog`, `network_capture`, `recipes`), plus `submit`,
-  `secret_field`, `request_tab.agent_tab` and `browser.launch`. A mode gives each one a rule: `allow`, `ask` or
+  `secret_field` and `request_tab.agent_tab`. A mode gives each one a rule: `allow`, `ask` or
   `deny`. The `ask` and `auto` columns of `SECTIONS` are the built-in templates; `custom`
   reads `permissions.jsonc` (a base template plus the user's rules, parsed by
   `parsePermissions`; errors fail closed). A test checks that every MCP tool and action has an
   operation.
-- **Startup approval** is handled by the MCP server, which resolves `browser.launch`
-  with the same template logic as the island. The optional `launch` preference
-  overrides the template except for a denial. MCP clients that advertise form
-  elicitation can show the approval before the bridge exists. **Always open**
-  saves `launch: "allow"` in `config.json`.
+- **Startup approval** is handled by the MCP server using `launch` in `config.jsonc`
+  (default `ask`). MCP clients that advertise form elicitation can show the approval before
+  the bridge exists. **Always open** saves `launch: "allow"`.
 - **One decision** (`Permissions.sys.mjs`): `requirePermission` checks a page call (every
   step of a batch, against the current document, origin and settings; an answer covers
   only the steps it listed, and a redirect or new document invalidates it), `requireToolPermission` a call without a page, and
-  `gate(key)` the operations that keep their own prompt (clipboard, `request_tab`,
+  `gate(key, browser)` the operations that keep their own prompt (clipboard, `request_tab`,
   `browser_settings` changes, extension tab switches, recipe deletes, joining agent tabs).
   A click, Enter or Space is also checked against `submit`, and typing against `secret_field`,
   when that could make the rule stricter: the page answers a `risk` query (`PageReader.risk`:
