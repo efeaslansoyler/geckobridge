@@ -393,7 +393,7 @@ export class HarCapture {
       });
     }
     const file = await this.write({
-      log: { version: "1.2", creator: { name: "zen-browser-mcp", version: "1" }, pages: [], entries },
+      log: { version: "1.2", creator: { name: "geckobridge", version: "1" }, pages: [], entries },
     });
     try {
       call.check();

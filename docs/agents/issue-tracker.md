@@ -1,6 +1,6 @@
 # Issue tracker: GitHub
 
-Issues live in GitHub Issues (`efeaslansoyler/zen-browser-mcp`). Use the `gh` CLI; it infers the
+Issues live in GitHub Issues (`efeaslansoyler/geckobridge`). Use the `gh` CLI; it infers the
 repo from the clone.
 
 - Create: `gh issue create --title "..." --body "..."` (heredoc for multi-line bodies)

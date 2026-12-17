@@ -23,7 +23,7 @@ const inspectorUtils = () =>
 const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
 
 const MAX_TEXT = 100000;
-const RECORDING_KEY = "zen-mcp:recording";
+const RECORDING_KEY = "geckobridge:recording";
 const RECORD_EVENTS = new Set(["click", "change", "keydown", "input", "pagehide"]);
 
 // why: Letters keep refs short; these form no words and none looks like a digit in an annotated screenshot.
@@ -41,7 +41,7 @@ function pageSandbox(win) {
   return Cu.Sandbox(win, { sandboxPrototype: win, wantXrays: false, sameZoneAs: win });
 }
 
-export class ZenMcpChild extends JSWindowActorChild {
+export class GeckoBridgeChild extends JSWindowActorChild {
   #operations = new Map();
   #refs = new Map();
   #ids = new WeakMap();
@@ -107,7 +107,7 @@ export class ZenMcpChild extends JSWindowActorChild {
       try {
         this.#recorder.handle(event);
       } catch (e) {
-        console.error("zen-mcp recorder", e);
+        console.error("geckobridge recorder", e);
       }
     }
     if (event.type === "DOMContentLoaded" && event.target === this.document) {
@@ -336,7 +336,7 @@ export class ZenMcpChild extends JSWindowActorChild {
         webdriver: navigator.webdriver })`,
           sandbox,
           null,
-          "zen-mcp-metrics",
+          "geckobridge-metrics",
           1,
         ),
       );
@@ -348,7 +348,7 @@ export class ZenMcpChild extends JSWindowActorChild {
   async #eval(code) {
     const win = this.contentWindow;
     const sandbox = pageSandbox(win);
-    let value = Cu.evalInSandbox(code, sandbox, null, "zen-mcp", 1);
+    let value = Cu.evalInSandbox(code, sandbox, null, "geckobridge", 1);
     if (value && typeof value.then === "function") value = await value;
     return info.describe(value);
   }
@@ -376,7 +376,7 @@ export class ZenMcpChild extends JSWindowActorChild {
         sandbox,
       );
       Services.scriptloader.loadSubScript(new URL("../vendor/axe.min.js", import.meta.url).href, sandbox);
-      const pending = Cu.evalInSandbox("axe.run(scanTarget, scanOptions)", sandbox, null, "zen-mcp-axe", 1);
+      const pending = Cu.evalInSandbox("axe.run(scanTarget, scanOptions)", sandbox, null, "geckobridge-axe", 1);
       const results = await scope.race(
         Promise.race([
           pending,
@@ -483,7 +483,7 @@ export class ZenMcpChild extends JSWindowActorChild {
     this.#annotation?.remove();
     this.#annotation = null;
     if (!enabled) return [];
-    const host = this.document.createElement("zen-mcp-annotations");
+    const host = this.document.createElement("geckobridge-annotations");
     host.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:2147483647";
     const root = host.attachShadow({ mode: "closed" });
     const refs = [];
@@ -736,8 +736,8 @@ export class ZenMcpChild extends JSWindowActorChild {
   // why: Remove transient overlays from agent-facing screenshots so they cannot cover page content.
   #overlays(hidden) {
     this.#cursor.setHidden(hidden);
-    if (hidden) for (const ripple of this.document.querySelectorAll("zen-mcp-ripple")) ripple.remove();
-    for (const pick of this.document.querySelectorAll("zen-mcp-pick, zen-mcp-highlight")) {
+    if (hidden) for (const ripple of this.document.querySelectorAll("geckobridge-ripple")) ripple.remove();
+    for (const pick of this.document.querySelectorAll("geckobridge-pick, geckobridge-highlight")) {
       pick.style.setProperty("visibility", hidden ? "hidden" : "visible", "important");
     }
     return "done";

@@ -11,9 +11,9 @@ import { call, subscribe } from "../src/zen.ts";
 import { assertBridgeRunsCheckout } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const socketPath = process.env.ZEN_MCP_SOCKET;
+const socketPath = process.env.GECKOBRIDGE_SOCKET;
 assert(
-  socketPath === path.join(RUNTIME_DIR, "zen-mcp.sock") &&
+  socketPath === path.join(RUNTIME_DIR, "geckobridge.sock") &&
     path.basename(RUNTIME_DIR).startsWith("zs.") &&
     existsSync(path.join(RUNTIME_DIR, "browser.pid")),
   "Run this check in scripts/sandbox.ts.",

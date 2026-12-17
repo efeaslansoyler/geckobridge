@@ -6,10 +6,10 @@ import { reloadBridge } from "./support/bridge.ts";
 
 const argv = process.argv.slice(2);
 const named = argv[0] === "--session" ? argv.splice(0, 2)[1] : undefined;
-const session = named ? `zenctl:${named}` : undefined;
+const session = named ? `gbctl:${named}` : undefined;
 const [cmd, arg] = argv;
 if (!cmd) {
-  console.error("usage: zenctl [--session NAME] <reload|eval CODE|TOOL JSON>");
+  console.error("usage: gbctl [--session NAME] <reload|eval CODE|TOOL JSON>");
   process.exit(1);
 }
 
@@ -57,7 +57,7 @@ try {
   for (const c of content) {
     if (c.type === "text") console.log(c.text);
     else {
-      const file = `${process.env.ZENCTL_OUT ?? "/tmp"}/zen-mcp-shot.jpg`;
+      const file = `${process.env.GBCTL_OUT ?? "/tmp"}/geckobridge-shot.jpg`;
       writeFileSync(file, Buffer.from(c.data, "base64"));
       console.log(`[image: ${file}]`);
     }

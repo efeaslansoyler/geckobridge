@@ -5,15 +5,11 @@ import path from "node:path";
 import { L } from "./i18n.ts";
 import { PACKAGE_DIR, VERSION } from "./paths.ts";
 
-const SKILL = "zen-browser";
+const SKILL = "geckobridge";
+// why: Before 0.5.0 the package was called zen-browser-mcp and installed its skill under this name.
+const LEGACY_SKILL = "zen-browser";
 const SOURCE = path.join(PACKAGE_DIR, "skills", SKILL);
 const STAMP = ".installed";
-
-// why: 0.2.0 and 0.3.0 installed the skill without a stamp.
-const UNSTAMPED = new Set([
-  "f736965238da35cd6809ed2347275a0bbd2127aa75b64147ffed07e366bc0b23",
-  "7161bcf48104bc4a012d3976559097137146ee356c9fa5222301e2c5041621ad",
-]);
 
 export function skillTargets(home = os.homedir(), env = process.env) {
   const claude = env.CLAUDE_CONFIG_DIR || path.join(home, ".claude");
@@ -23,6 +19,10 @@ export function skillTargets(home = os.homedir(), env = process.env) {
     { client: "Codex", present: fs.existsSync(codex), dir: path.join(home, ".agents", "skills", SKILL) },
   ];
 }
+
+// why: The old copy sits next to the new one, so tests and custom targets never reach the real home.
+const legacyOf = (targets: ReturnType<typeof skillTargets>) =>
+  targets.map((t) => ({ ...t, dir: path.join(path.dirname(t.dir), LEGACY_SKILL) }));
 
 const hashOf = (dir: string) =>
   createHash("sha256")
@@ -55,7 +55,6 @@ function statusOf(dir: string): "missing" | "current" | "outdated" | "newer" | "
     return "edited";
   }
   if (hash === hashOf(SOURCE)) return "current";
-  if (UNSTAMPED.has(hash)) return "outdated";
   const stamped = stampOf(dir);
   if (hash !== stamped?.hash) return "edited";
   // why: Servers of several versions can share one copy, and must not replace it in turns.
@@ -68,7 +67,50 @@ export function skillStatus(targets = skillTargets()) {
 
 const isLink = (file: string) => fs.lstatSync(file, { throwIfNoEntry: false })?.isSymbolicLink();
 
+// why: Only a copy our installer stamped and nobody edited is ours to delete.
+function legacyCopyUntouched(dir: string) {
+  if (isLink(dir) || isLink(path.join(dir, "SKILL.md"))) return false;
+  try {
+    return stampOf(dir)?.hash === hashOf(dir);
+  } catch {
+    return false;
+  }
+}
+
+export function legacySkillStatus(targets = skillTargets()) {
+  return legacyOf(targets)
+    .filter((t) => t.present && fs.existsSync(t.dir))
+    .map((t) => ({ ...t, untouched: legacyCopyUntouched(t.dir) }));
+}
+
+// why: Two skills for the same tools would both load, and the old one names a server that is gone.
+export function removeLegacySkills(targets = skillTargets()) {
+  const removed: string[] = [];
+  for (const { dir, untouched } of legacySkillStatus(targets)) {
+    if (!untouched) continue;
+    try {
+      for (const name of ["SKILL.md", STAMP]) fs.rmSync(path.join(dir, name), { force: true });
+      // why: Leave the folder when the user keeps their own files in it.
+      if (!fs.readdirSync(dir).length) fs.rmdirSync(dir);
+      removed.push(dir);
+    } catch {
+      // why: A folder we can't change must not stop the install.
+    }
+  }
+  return removed;
+}
+
+const legacySkillNote = (dir: string) =>
+  L(
+    `✓ migration: removed the old zen-browser skill from ${dir} (replaced by ${SKILL})`,
+    `✓ geçiş: eski zen-browser skill'i ${dir} klasöründen kaldırıldı (yerine ${SKILL} geldi)`,
+  );
+
 export function refreshSkills(targets = skillTargets()) {
+  // why: Removing the old skill is only safe once the new one is in place.
+  removeLegacySkills(
+    skillStatus(targets).filter((t) => t.status === "current" || t.status === "outdated" || t.status === "newer"),
+  );
   for (const { dir, status } of skillStatus(targets)) {
     const file = path.join(dir, "SKILL.md");
     if ((status !== "current" && status !== "outdated") || isLink(dir) || isLink(file)) continue;
@@ -88,7 +130,7 @@ export function refreshSkills(targets = skillTargets()) {
 }
 
 export function skillCommand(action: string | undefined, targets = skillTargets()) {
-  if (action !== "install" && action !== "uninstall") throw new Error("Usage: zen-browser-mcp skill install|uninstall");
+  if (action !== "install" && action !== "uninstall") throw new Error("Usage: geckobridge skill install|uninstall");
   const found = targets.filter((t) => t.present);
   if (!found.length) {
     console.log(
@@ -111,4 +153,5 @@ export function skillCommand(action: string | undefined, targets = skillTargets(
       console.log(L(`✓ ${client}: skill removed from ${dir}`, `✓ ${client}: skill ${dir} klasöründen kaldırıldı`));
     }
   }
+  for (const dir of removeLegacySkills(found)) console.log(legacySkillNote(dir));
 }

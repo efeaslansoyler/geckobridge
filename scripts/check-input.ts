@@ -74,7 +74,7 @@ try {
   );
   for (let i = 0; i < 100; i++) {
     const ready = await chrome(
-      `(()=>{if(h.island.state!=='ask')return false;const n=h.findTab(${tabId}).ownerDocument.getElementById('zen-mcp-island');if(!/System clipboard permission|Sistem panosu izni/.test(n.textContent))return false;n.querySelector('.cancel').click();return true;})()`,
+      `(()=>{if(h.island.state!=='ask')return false;const n=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!/System clipboard permission|Sistem panosu izni/.test(n.textContent))return false;n.querySelector('.cancel').click();return true;})()`,
     );
     if (ready) break;
     await sleep(20);
@@ -98,7 +98,7 @@ try {
   await computer("key_down", { text: "Shift", hold_ms: 100 });
   await sleep(180);
   const released = await chrome(
-    `(async()=>{const b=h.findTab(${tabId}).linkedBrowser;return (await b.browsingContext.currentWindowGlobal.getActor('ZenMcp').sendQuery('input_state',{})).value;})()`,
+    `(async()=>{const b=h.findTab(${tabId}).linkedBrowser;return (await b.browsingContext.currentWindowGlobal.getActor('GeckoBridge').sendQuery('input_state',{})).value;})()`,
   );
   assert.equal(released.keys.length, 0);
   console.log("✓ Held-key watchdog releases input without a later key_up call");
@@ -150,12 +150,12 @@ try {
   const annotated = await computer("screenshot", { annotate: true });
   assert(annotated.some((c) => c.type === "image"));
   assert(text(annotated).includes("Annotated refs:"));
-  assert.equal(await evaluate('document.querySelectorAll("zen-mcp-annotations").length'), "0");
+  assert.equal(await evaluate('document.querySelectorAll("geckobridge-annotations").length'), "0");
   console.log("✓ Unchanged screenshots skip image output; ref annotations are removed after capture");
   async function answer(allow: boolean) {
     for (let i = 0; i < 100; i++) {
       const ready = await chrome(
-        `(()=>{if(h.island.state!=='ask')return false;const n=h.findTab(${tabId}).ownerDocument.getElementById('zen-mcp-island');if(!/Browser settings permission|Tarayıcı ayarı izni/.test(n.textContent))return false;n.querySelector('${allow ? ".ok" : ".cancel"}').click();return true;})()`,
+        `(()=>{if(h.island.state!=='ask')return false;const n=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!/Browser settings permission|Tarayıcı ayarı izni/.test(n.textContent))return false;n.querySelector('${allow ? ".ok" : ".cancel"}').click();return true;})()`,
       );
       if (ready) return;
       await sleep(30);
@@ -199,7 +199,7 @@ try {
 } finally {
   if (tabId != null) {
     await chrome(
-      `(()=>{const t=h.findTab(${tabId}),n=t?.ownerDocument.getElementById('zen-mcp-island');if(h.island.state==='ask'&&n?.textContent.includes('Browser settings permission'))n.querySelector('.cancel').click();const old=h.findTab(${original});if(old&&t&&t.ownerDocument.defaultView.gBrowser.selectedTab===t)old.ownerDocument.defaultView.gBrowser.selectedTab=old;return true;})()`,
+      `(()=>{const t=h.findTab(${tabId}),n=t?.ownerDocument.getElementById('geckobridge-island');if(h.island.state==='ask'&&n?.textContent.includes('Browser settings permission'))n.querySelector('.cancel').click();const old=h.findTab(${original});if(old&&t&&t.ownerDocument.defaultView.gBrowser.selectedTab===t)old.ownerDocument.defaultView.gBrowser.selectedTab=old;return true;})()`,
     ).catch(() => {});
     await tool("tabs_close_mcp", { tabId }).catch(console.error);
   }

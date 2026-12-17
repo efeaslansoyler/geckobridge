@@ -59,11 +59,11 @@ jobs:
             });
             try {
               run("scripts/check-macos-sandbox.ts", "--baseline");
-              run("scripts/zenctl.ts", "reload");
+              run("scripts/gbctl.ts", "reload");
               for (const check of ["macos-sandbox", "compat", "clickables", "read-diff", "inspection"])
                 run(`scripts/check-${check}.ts`);
             } finally {
-              const log = runtime + "/zen-mcp.log";
+              const log = runtime + "/geckobridge.log";
               if (existsSync(log)) console.error(readFileSync(log, "utf8"));
               stopSandbox(runtime, copy);
               console.log("::endgroup::");

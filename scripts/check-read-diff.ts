@@ -39,7 +39,7 @@ async function connect(name: string) {
       command: process.execPath,
       args: ["src/server.ts"],
       cwd: process.cwd(),
-      env: { ...env, ZEN_MCP_CHANNEL: "0" },
+      env: { ...env, GECKOBRIDGE_CHANNEL: "0" },
     }),
   );
   return client;
@@ -47,7 +47,7 @@ async function connect(name: string) {
 try {
   const configFile = path.join(
     process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "zen-mcp/config.json",
+    "geckobridge/config.json",
   );
   const config = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
   assert(config.mode !== "ask", "Requires your existing auto mode; no settings changed.");

@@ -27,15 +27,15 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   [SandboxPolicyContent.h](https://github.com/mozilla-firefox/firefox/blob/main/security/sandbox/mac/SandboxPolicyContent.h)
   permits reads under `~/Library/Application Support/<name>/Extensions/` as well as the app
   bundle. Symlinks resolve to their targets. The installer stages real copies of the actor
-  and its dependencies under `~/Library/Application Support/zen-mcp/Extensions/child/`.
+  and its dependencies under `~/Library/Application Support/geckobridge/Extensions/child/`.
   Each generation has its own directory. At startup and reload the bridge compares the
   version and all file contents, staging a new generation if necessary. Only `start()`
-  binds `resource://zenmcp-child/`, including when recovering from a failed reload.
+  binds `resource://geckobridge-child/`, including when recovering from a failed reload.
   Other browsers can still need old generations, so they remain until uninstall.
 - Tool group factories (`readTools(ctx)` …) destructure `ctx` when they are created, so
   `main.js` builds them last; other modules read `ctx` at call time.
 - A `.sys.mjs` module has its own global: `globalThis` there is not `main.js`'s autoconfig
-  scope. State that must survive a reload (`globalThis.zenMcp*`) is kept in `main.js` and
+  scope. State that must survive a reload (`globalThis.geckoBridge*`) is kept in `main.js` and
   handed to modules through `ctx`.
 - A static `import` between `.sys.mjs` files drops the `?v=` query that makes a bridge reload
   load new code, so the imported module stays on its old version until the browser restarts.
@@ -50,7 +50,7 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
 ## Sockets and streams
 
 - A Unix socket can be unlinked while its server is listening. With the old shared
-  `zen-mcp.sock` path, the last browser to start took over the path and a subsequent
+  `geckobridge.sock` path, the last browser to start took over the path and a subsequent
   crash left a refused socket while the first browser was still running. Give each bind
   a fresh path and publish metadata after the listener is bound. `nsIFile.isSymlink()`
   throws on a path that does not exist.
@@ -63,7 +63,7 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   `lastModifiedTime` can stay identical across rapid config writes within the same tick (check
   `fileSize` alongside `lastModifiedTime`). Use an ephemeral loopback TCP listener
   (`server.init(-1, true, -1)`) authenticated with a per-instance random token stored in the user's
-  private `%LOCALAPPDATA%\zen-mcp\runtime` metadata file, and check `parent.lock` with exclusive
+  private `%LOCALAPPDATA%\geckobridge\runtime` metadata file, and check `parent.lock` with exclusive
   open (`EBUSY` / `EACCES`) to detect an active profile.
 - In Zen, `CurProcD` is the installation's `browser/` subdirectory. Use `GreD`
   for the directory that matches the installer.
@@ -99,7 +99,7 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   send from its actor to dispatch trusted input even in a background tab.
 - `EventUtils` places an event sent through the window of a same-process iframe by the frame's
   offset alone, without transforms and zoom, so it lands elsewhere. Send it through the outermost
-  window of the process, at the mapped point (`ZenMcpChild`). `getBoxQuads({ box: "content" })`
+  window of the process, at the mapped point (`GeckoBridgeChild`). `getBoxQuads({ box: "content" })`
   has the transforms, also those of ancestors; the bounding rect doesn't tell rotation.
 - Passing a startup URL (such as `about:blank`) when launching Zen on a fresh profile marks the
   window `zen-unsynced-window` (`gZenWorkspaces.currentWindowIsSyncing === false`), which makes

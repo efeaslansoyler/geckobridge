@@ -4,16 +4,21 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
-import { childGenerations, childRoot, stageMacChild } from "./mac-child.ts";
+import { childGenerations, childRoot, legacyChildRoot, stageMacChild } from "./mac-child.ts";
 import { L } from "./i18n.ts";
-import { DATA_DIR, IS_WINDOWS, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
+import { DATA_DIR, IS_WINDOWS, LEGACY_NAME, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
 import { compareVersions } from "./skill.ts";
 import { call } from "./zen.ts";
 
 const BEGIN = `// BEGIN ${NAME}`;
 const END = `// END ${NAME}`;
-// why: Recognize unmarked loaders from older development installs.
-const LEGACY = "resource://zenmcp/main.js";
+// why: Recognize loaders added by hand without our markers.
+const UNMARKED = "resource://geckobridge/main.js";
+// why: Before 0.5.0 the loader had another name, and two bridges in one browser would fight over its windows.
+const LEGACY_BEGIN = `// BEGIN ${LEGACY_NAME}`;
+const LEGACY_END = `// END ${LEGACY_NAME}`;
+const LEGACY_UNMARKED = "resource://zenmcp/main.js";
+const LEGACY_MAC_CHILD_FILES = MACOS_CHILD_FILES.map((rel) => rel.replace("GeckoBridgeChild", "ZenMcpChild"));
 
 export type Browser = { name: string; dir: string };
 
@@ -49,8 +54,8 @@ try {
     dir.normalize();
     // loadSubScript rejects file:// URIs, so map the folder to resource://
     Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler)
-      .setSubstitution("zenmcp", Services.io.newFileURI(dir));
-    Services.scriptloader.loadSubScript("resource://zenmcp/main.js", { zenMcpDir: dir.path, zenMcpName: "${NAME}" });
+      .setSubstitution("geckobridge", Services.io.newFileURI(dir));
+    Services.scriptloader.loadSubScript("resource://geckobridge/main.js", { geckoBridgeDir: dir.path, geckoBridgeName: "${NAME}" });
   }
 } catch (e) {
   Components.utils.reportError(e);
@@ -219,7 +224,91 @@ export function loaderStatus(dir: string): "installed" | "legacy" | "missing" {
     return "missing";
   }
   if (text.includes(BEGIN)) return "installed";
-  return text.includes(LEGACY) ? "legacy" : "missing";
+  return text.includes(UNMARKED) ? "legacy" : "missing";
+}
+
+type LegacyLoader = { remove: string[]; writes: { file: string; content: string }[]; custom: string[] };
+
+// why: Every autoconfig file a prefs file points to may carry the old block, not only the first one.
+function autoconfigFiles(dir: string) {
+  const prefsDir = path.join(dir, "defaults", "pref");
+  const found = new Map<string, string>();
+  let names: string[] = [];
+  try {
+    names = fs.readdirSync(prefsDir).filter((f) => f.endsWith(".js"));
+  } catch {}
+  for (const name of names) {
+    try {
+      const filename = PREF("general.config.filename")
+        .exec(fs.readFileSync(path.join(prefsDir, name), "utf8"))?.[1]
+        ?.trim()
+        .replace(/^["']|["']$/g, "");
+      if (filename && filename === path.basename(filename) && filename !== "..")
+        found.set(path.join(dir, filename), path.join(prefsDir, name));
+    } catch {}
+  }
+  const own = path.join(dir, `${LEGACY_NAME}.cfg`);
+  if (!found.has(own) && fs.existsSync(own)) found.set(own, path.join(prefsDir, `${LEGACY_NAME}-prefs.js`));
+  return found;
+}
+
+export function legacyLoader(dir: string): LegacyLoader {
+  const plan: LegacyLoader = { remove: [], writes: [], custom: [] };
+  for (const [cfg, prefs] of autoconfigFiles(dir)) {
+    let text: string;
+    try {
+      text = fs.readFileSync(cfg, "utf8");
+    } catch {
+      continue;
+    }
+    const start = text.indexOf(LEGACY_BEGIN);
+    const end = text.indexOf(LEGACY_END, start);
+    if (start < 0 || end < 0) {
+      if (text.includes(LEGACY_UNMARKED)) plan.custom.push(cfg);
+      continue;
+    }
+    const after = end + LEGACY_END.length + 1;
+    const alone =
+      cfg === path.join(dir, `${LEGACY_NAME}.cfg`) &&
+      text.slice(0, start).trim() === `// ${LEGACY_NAME} autoconfig (the first line is skipped)` &&
+      !text.slice(after).trim();
+    if (alone) {
+      plan.remove.push(cfg);
+      if (
+        fs.existsSync(prefs) &&
+        fs.readFileSync(prefs, "utf8").startsWith(`// ${LEGACY_NAME}: loads ${LEGACY_NAME}.cfg`)
+      )
+        plan.remove.push(prefs);
+    } else plan.writes.push({ file: cfg, content: text.slice(0, start).replace(/\n+$/, "\n") + text.slice(after) });
+  }
+  return plan;
+}
+
+export const hasLegacyLoader = (dir: string) => {
+  const { remove, writes, custom } = legacyLoader(dir);
+  return !!(remove.length || writes.length || custom.length);
+};
+
+function removeLegacyLoader(browser: Browser, strict = true) {
+  const plan = legacyLoader(browser.dir);
+  if (strict && plan.custom.length)
+    throw new Error(
+      L(
+        `${plan.custom.join(", ")} loads the old ${LEGACY_NAME} bridge through a hand-written block (${LEGACY_UNMARKED}). Remove that block, then run ${PACKAGE} install again: two bridges in one browser would conflict.`,
+        `${plan.custom.join(", ")} eski ${LEGACY_NAME} köprüsünü elle yazılmış bir blokla (${LEGACY_UNMARKED}) yüklüyor. O bloğu kaldırıp ${PACKAGE} install komutunu yeniden çalıştır: aynı tarayıcıda iki köprü çakışır.`,
+      ),
+    );
+  if (process.platform === "darwin")
+    removeChildFiles(path.join(browser.dir, LEGACY_NAME + "-child"), LEGACY_MAC_CHILD_FILES);
+  if (!plan.remove.length && !plan.writes.length) return;
+  removeFiles(browser.dir, plan.remove);
+  writeFiles(browser.dir, plan.writes);
+  console.log(
+    L(
+      `✓ ${browser.name}: migration: removed the old ${LEGACY_NAME} loader (replaced by ${NAME})`,
+      `✓ ${browser.name}: geçiş: eski ${LEGACY_NAME} yükleyicisi kaldırıldı (yerine ${NAME} geldi)`,
+    ),
+  );
 }
 
 function planInstall(dir: string): Plan {
@@ -267,7 +356,7 @@ function planInstall(dir: string): Plan {
       writes: [{ file: existing.cfg, content: text.slice(0, start) + block + text.slice(after) }],
     };
   }
-  if (text.includes(LEGACY)) return { status: "legacy", writes: [] };
+  if (text.includes(UNMARKED)) return { status: "legacy", writes: [] };
   return { status: "append", writes: [{ file: existing.cfg, content: text.replace(/\n*$/, "\n\n") + block }] };
 }
 
@@ -586,6 +675,7 @@ function chooseBrowsers(args: string[]): Browser[] {
 export async function install(args: string[]) {
   const browsers = chooseBrowsers(args);
   for (const browser of browsers) {
+    removeLegacyLoader(browser);
     const plan = planInstall(browser.dir);
     writeFiles(browser.dir, plan.writes);
     const what = {
@@ -611,6 +701,13 @@ export async function install(args: string[]) {
     copyBrowserFiles();
     console.log(L(`✓ browser files copied to ${DATA_DIR}`, `✓ tarayıcı dosyaları ${DATA_DIR} klasörüne kopyalandı`));
   }
+  if (process.platform === "darwin" && removeLegacyMacChildren())
+    console.log(
+      L(
+        `✓ migration: removed the old ${LEGACY_NAME} content actor files`,
+        `✓ geçiş: eski ${LEGACY_NAME} içerik aktör dosyaları kaldırıldı`,
+      ),
+    );
   if (browsers.length > 1)
     console.log(`Choose a browser with: ${PACKAGE} config browser <name|dir> [--profile <name>]`);
   console.log(
@@ -637,15 +734,17 @@ Hepsini kontrol etmek için: ${PACKAGE} doctor`,
   );
 }
 
-function removeChildFiles(root: string) {
+function removeChildFiles(root: string, manifest = MACOS_CHILD_FILES) {
   if (!fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) return;
   const marker = path.join(root, ".version");
   if (!fs.lstatSync(marker, { throwIfNoEntry: false })?.isFile()) return;
-  const files = MACOS_CHILD_FILES.map((rel) => path.join(root, rel)).filter(
-    (file) =>
-      fs.lstatSync(path.dirname(file), { throwIfNoEntry: false })?.isDirectory() &&
-      fs.lstatSync(file, { throwIfNoEntry: false })?.isFile(),
-  );
+  const files = manifest
+    .map((rel) => path.join(root, rel))
+    .filter(
+      (file) =>
+        fs.lstatSync(path.dirname(file), { throwIfNoEntry: false })?.isDirectory() &&
+        fs.lstatSync(file, { throwIfNoEntry: false })?.isFile(),
+    );
 
   removeFiles(root, [...files, marker]);
   for (const folder of [path.join(root, "actors"), path.join(root, "vendor"), root]) {
@@ -665,9 +764,24 @@ export function removeMacChildren(root = childRoot) {
   if (fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory() && !fs.readdirSync(root).length) fs.rmdirSync(root);
 }
 
+const legacyGeneration = (name: string) => new RegExp(`^${LEGACY_NAME}-[a-f0-9-]{36}$`).test(name);
+
+export const hasLegacyMacChildren = (root = legacyChildRoot) => childGenerations(root, legacyGeneration).length > 0;
+
+export function removeLegacyMacChildren(root = legacyChildRoot) {
+  const dirs = childGenerations(root, legacyGeneration);
+  for (const dir of dirs) removeChildFiles(dir, LEGACY_MAC_CHILD_FILES);
+  for (const folder of [root, path.dirname(root), path.dirname(path.dirname(root))]) {
+    if (!fs.lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() || fs.readdirSync(folder).length) break;
+    fs.rmdirSync(folder);
+  }
+  return dirs.length > 0;
+}
+
 export async function uninstall(args: string[]) {
   const browsers = args.includes("--browser") ? chooseBrowsers(args) : findBrowsers();
   for (const browser of browsers) {
+    removeLegacyLoader(browser, false);
     const plan = planUninstall(browser.dir);
     if (!plan.length) continue;
     if (process.platform === "darwin") removeChildFiles(path.join(browser.dir, NAME + "-child"));
@@ -675,7 +789,10 @@ export async function uninstall(args: string[]) {
     else writeFiles(browser.dir, plan as { file: string; content: string }[]);
     console.log(L(`✓ ${browser.name}: loader removed`, `✓ ${browser.name}: yükleyici kaldırıldı`));
   }
-  if (process.platform === "darwin") removeMacChildren();
+  if (process.platform === "darwin") {
+    removeMacChildren();
+    removeLegacyMacChildren();
+  }
   if (
     !isDevLink() &&
     fs.lstatSync(path.join(DATA_DIR, ".version"), { throwIfNoEntry: false })?.isFile() &&
@@ -688,10 +805,10 @@ export async function uninstall(args: string[]) {
   console.log(
     L(
       IS_WINDOWS
-        ? "Restart the browser to unload it. Settings and the activity log are kept in %APPDATA%\\zen-mcp and %LOCALAPPDATA%\\zen-mcp."
+        ? "Restart the browser to unload it. Settings and the activity log are kept in %APPDATA%\\geckobridge and %LOCALAPPDATA%\\geckobridge."
         : "Restart the browser to unload it. Settings and the activity log are kept in ~/.config and ~/.local/state.",
       IS_WINDOWS
-        ? "Tamamen çıkması için tarayıcıyı yeniden başlat. Ayarlar ve etkinlik günlüğü %APPDATA%\\zen-mcp ve %LOCALAPPDATA%\\zen-mcp içinde kalır."
+        ? "Tamamen çıkması için tarayıcıyı yeniden başlat. Ayarlar ve etkinlik günlüğü %APPDATA%\\geckobridge ve %LOCALAPPDATA%\\geckobridge içinde kalır."
         : "Tamamen çıkması için tarayıcıyı yeniden başlat. Ayarlar ve etkinlik günlüğü ~/.config ve ~/.local/state'te kalır.",
     ),
   );

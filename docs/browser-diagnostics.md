@@ -114,7 +114,7 @@ for observed metric support.
   usable after encoding completes.
 
 PDF and video files are private and retained for about five minutes in
-`$XDG_RUNTIME_DIR/zen-mcp-artifacts/`. Copy them elsewhere to keep them.
+`$XDG_RUNTIME_DIR/geckobridge-artifacts/`. Copy them elsewhere to keep them.
 The tools choose the filename and directory.
 
 ## Cookies and Web Storage

@@ -3,10 +3,10 @@ import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const { XDG_RUNTIME_DIR: runtime, ZEN_MCP_SOCKET: socket } = process.env;
+const { XDG_RUNTIME_DIR: runtime, GECKOBRIDGE_SOCKET: socket } = process.env;
 const own =
   process.platform === "win32"
-    ? path.resolve(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "zen-mcp", "runtime")
+    ? path.resolve(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "geckobridge", "runtime")
     : process.getuid
       ? `/run/user/${process.getuid()}`
       : undefined;
@@ -14,7 +14,7 @@ if (
   !runtime ||
   !socket ||
   (own && path.resolve(runtime) === path.resolve(own)) ||
-  path.resolve(socket) !== path.resolve(runtime, "zen-mcp.sock") ||
+  path.resolve(socket) !== path.resolve(runtime, "geckobridge.sock") ||
   !existsSync(socket)
 ) {
   console.error(

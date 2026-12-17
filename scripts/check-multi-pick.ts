@@ -87,7 +87,7 @@ async function until(check: () => Promise<boolean>, message: string) {
   throw new Error(message);
 }
 try {
-  const file = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "zen-mcp/config.json");
+  const file = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "geckobridge/config.json");
   const config = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
   assert(config.mode !== "ask", "Requires your existing auto mode; settings were not changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused,picking:!!h.pick})");
@@ -154,7 +154,7 @@ try {
   const send = async (target: string, note: string) => {
     await chrome(`(() => {
       const win=h.findTab(${tabId}).ownerDocument.defaultView;
-      const el=win.document.getElementById('zen-mcp-island');
+      const el=win.document.getElementById('geckobridge-island');
       if (el.hasAttribute('pick-collapsed')) el.querySelector('.pick-toggle')?.click();
       const select=el.querySelector('.target');select.value=${JSON.stringify(target)};
       select.dispatchEvent(new win.Event('change',{bubbles:true}));

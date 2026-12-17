@@ -77,16 +77,16 @@ function up(installDir: string, runtime: string, copy: string) {
   for (const dir of Object.values(dirs)) fs.mkdirSync(dir);
   fs.mkdirSync(path.dirname(copy), { recursive: true });
   copyInstall(installDir, copy);
-  fs.symlinkSync(path.join(CHECKOUT, "browser"), path.join(dirs.data, "zen-mcp"), IS_WIN ? "junction" : "dir");
-  fs.mkdirSync(path.join(dirs.config, "zen-mcp"), { mode: 0o700 });
-  fs.writeFileSync(path.join(dirs.config, "zen-mcp", "config.json"), JSON.stringify({ mode: "auto" }) + "\n");
+  fs.symlinkSync(path.join(CHECKOUT, "browser"), path.join(dirs.data, "geckobridge"), IS_WIN ? "junction" : "dir");
+  fs.mkdirSync(path.join(dirs.config, "geckobridge"), { mode: 0o700 });
+  fs.writeFileSync(path.join(dirs.config, "geckobridge", "config.json"), JSON.stringify({ mode: "auto" }) + "\n");
   const env = {
     XDG_RUNTIME_DIR: runtime,
     XDG_CONFIG_HOME: dirs.config,
     XDG_DATA_HOME: dirs.data,
     XDG_STATE_HOME: dirs.state,
     XDG_CACHE_HOME: dirs.cache,
-    ZEN_MCP_SOCKET: path.join(runtime, "zen-mcp.sock"),
+    GECKOBRIDGE_SOCKET: path.join(runtime, "geckobridge.sock"),
   };
   const installRes = spawnSync(
     process.execPath,
@@ -149,11 +149,16 @@ export async function startSandbox(installDir: string): Promise<SandboxHandle> {
         ? linuxRuntimeRoot
         : os.tmpdir();
   const runtime = fs.mkdtempSync(path.join(runtimeRoot, "zs."));
-  const copy = path.join(os.homedir(), ".cache", "zen-mcp-sandbox", path.basename(runtime) + (IS_MAC ? ".app" : ""));
+  const copy = path.join(
+    os.homedir(),
+    ".cache",
+    "geckobridge-sandbox",
+    path.basename(runtime) + (IS_MAC ? ".app" : ""),
+  );
   assert(!fs.existsSync(copy), `Sandbox directory already exists: ${copy}`);
   try {
     const { file, env } = up(installDir, runtime, copy);
-    const socket = env.ZEN_MCP_SOCKET;
+    const socket = env.GECKOBRIDGE_SOCKET;
     for (let i = 0; i < 450 && !fs.existsSync(socket); i++) await sleep(100);
     const stat = fs.lstatSync(socket, { throwIfNoEntry: false });
     assert(IS_WIN ? stat?.isFile() : stat?.isSocket(), `No sandbox socket at ${socket}`);
@@ -180,7 +185,7 @@ export async function startSandbox(installDir: string): Promise<SandboxHandle> {
     }
     return { runtime, copy, file, env };
   } catch (error) {
-    const log = path.join(runtime, "zen-mcp.log");
+    const log = path.join(runtime, "geckobridge.log");
     if (fs.existsSync(log)) console.error(fs.readFileSync(log, "utf8"));
     stopSandbox(runtime, copy);
     throw error;
@@ -202,7 +207,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToP
         console.log(
           IS_WIN
             ? `Sandbox ready. In PowerShell:\n  . ${handle.file}\nStop it with:\n  node scripts/sandbox.ts down ${handle.runtime}`
-            : `Sandbox ready. In the shell that runs zenctl and checks:\n  source ${handle.file}\nStop it with:\n  node scripts/sandbox.ts down ${handle.runtime}`,
+            : `Sandbox ready. In the shell that runs gbctl and checks:\n  source ${handle.file}\nStop it with:\n  node scripts/sandbox.ts down ${handle.runtime}`,
         );
       } else {
         for (const check of checks) {

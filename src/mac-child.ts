@@ -3,14 +3,17 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { isChildGeneration, MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
-import { NAME } from "./paths.ts";
+import { LEGACY_NAME, NAME } from "./paths.ts";
 
-export const childRoot = path.join(os.homedir(), "Library", "Application Support", NAME, "Extensions", "child");
-export const childGenerations = (root: string) =>
+const childRootFor = (name: string) =>
+  path.join(os.homedir(), "Library", "Application Support", name, "Extensions", "child");
+export const childRoot = childRootFor(NAME);
+export const legacyChildRoot = childRootFor(LEGACY_NAME);
+export const childGenerations = (root: string, isGeneration = isChildGeneration) =>
   fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory()
     ? fs
         .readdirSync(root, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory() && isChildGeneration(entry.name))
+        .filter((entry) => entry.isDirectory() && isGeneration(entry.name))
         .map((entry) => path.join(root, entry.name))
     : [];
 

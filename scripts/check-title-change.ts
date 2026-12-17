@@ -28,7 +28,7 @@ const names = () => chrome("h.sendTargets().map(({id,name})=>({id,name}))") as P
 const named = async (start: string) => (await names()).find(({ name }) => name.startsWith(start));
 
 const token = `title-${Date.now()}`;
-const home = fs.mkdtempSync(path.join(os.tmpdir(), "zen-mcp-titles-"));
+const home = fs.mkdtempSync(path.join(os.tmpdir(), "geckobridge-titles-"));
 const transcript = path.join(home, "projects", "-fixture", "conversation.jsonl");
 const rename = (customTitle: string) =>
   fs.appendFileSync(transcript, JSON.stringify({ type: "custom-title", customTitle }) + "\n");
@@ -61,7 +61,7 @@ try {
       command: process.execPath,
       args: ["src/server.ts"],
       cwd: process.cwd(),
-      env: { ...env, ZEN_MCP_CHANNEL: "0", CLAUDE_CONFIG_DIR: home },
+      env: { ...env, GECKOBRIDGE_CHANNEL: "0", CLAUDE_CONFIG_DIR: home },
     }),
   );
   const tool = (name: string, args: Record<string, unknown> = {}) =>

@@ -1,5 +1,5 @@
 export const MACOS_CHILD_FILES = [
-  "actors/ZenMcpChild.sys.mjs",
+  "actors/GeckoBridgeChild.sys.mjs",
   "actors/PageReader.sys.mjs",
   "actors/ElementInfo.sys.mjs",
   "actors/Overlays.sys.mjs",
@@ -14,7 +14,7 @@ export const MACOS_CHILD_FILES = [
   "vendor/axe.min.js",
 ];
 
-export const isChildGeneration = (name) => /^zen-mcp-[a-f0-9-]{36}$/.test(name);
+export const isChildGeneration = (name) => /^geckobridge-[a-f0-9-]{36}$/.test(name);
 
 // why: Keep each generation immutable while another browser or a rollback can still use it.
 export function macChildDirectory({ root, dir, version, localFile, readTextFile, writeTextFile }) {
@@ -54,7 +54,7 @@ export function macChildDirectory({ root, dir, version, localFile, readTextFile,
       if (!matches(dest.path, text)) throw new Error(`Child module changed during staging: ${rel}`);
     }
     writeTextFile(localFile(`${tmp.path}/.version`), version + "\n");
-    tmp.moveTo(base, "zen-mcp-" + id);
+    tmp.moveTo(base, "geckobridge-" + id);
     return tmp;
   } catch (error) {
     tmp.remove(true);

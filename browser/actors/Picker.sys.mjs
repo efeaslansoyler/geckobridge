@@ -7,7 +7,7 @@ const DRAG_THRESHOLD = 6;
 const MIN_REGION = 8;
 const MAX_REGION_ELEMENTS = 8;
 const WARN_DURATION = 2500;
-const SKIP_TAGS = new Set(["script", "style", "noscript", "template", "zen-mcp-pick"]);
+const SKIP_TAGS = new Set(["script", "style", "noscript", "template", "geckobridge-pick"]);
 const PICK_COLORS = [
   { hex: "#f97316", rgb: "249, 115, 22", fg: "#fff" },
   { hex: "#38bdf8", rgb: "56, 189, 248", fg: "#0b1120" },
@@ -536,7 +536,7 @@ export class Picker {
     const { L } = this.env;
     const doc = this.env.document();
     const win = this.env.window();
-    const host = doc.createElement("zen-mcp-pick");
+    const host = doc.createElement("geckobridge-pick");
     host.setAttribute(
       "style",
       "all: initial !important; position: fixed !important; inset: 0 !important; z-index: 2147483647 !important; pointer-events: none !important; display: block !important;",

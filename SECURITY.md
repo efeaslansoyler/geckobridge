@@ -8,10 +8,10 @@ minor version (see [docs/releasing.md](docs/releasing.md)).
 ## Reporting a vulnerability
 
 Report privately through GitHub:
-[Security → Report a vulnerability](https://github.com/efeaslansoyler/zen-browser-mcp/security/advisories/new).
+[Security → Report a vulnerability](https://github.com/efeaslansoyler/geckobridge/security/advisories/new).
 Don't open a public issue, pull request or discussion for it.
 
-Include the version (`zen-browser-mcp --version`), the browser and its version, the
+Include the version (`geckobridge --version`), the browser and its version, the
 permission mode, and the steps or page that trigger it. A minimal local HTML page is the most
 useful reproduction. Leave out real cookies, tokens and page contents from your accounts.
 

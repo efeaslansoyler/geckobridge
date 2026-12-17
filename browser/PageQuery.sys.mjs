@@ -178,7 +178,7 @@ export function pageQueries(ctx) {
     if (!wg) throw new Error("The page has not loaded yet.");
     throwIfDialog(browser);
     let done = false;
-    const actor = wg.getActor("ZenMcp");
+    const actor = wg.getActor("GeckoBridge");
     const requestId = ++querySequence;
     const watcher = new ctx.Cancellation();
     const cancelActor = () => {
@@ -235,7 +235,7 @@ export function pageQueries(ctx) {
     let timer;
     try {
       return await Promise.race([
-        wg.getActor("ZenMcp").sendQuery(name, { ...data, requestId: ++querySequence }),
+        wg.getActor("GeckoBridge").sendQuery(name, { ...data, requestId: ++querySequence }),
         new Promise((_, reject) => {
           timer = ctx.setTimeout(() => reject(new Error("The page did not answer.")), 5000);
         }),

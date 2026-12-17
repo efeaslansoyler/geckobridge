@@ -158,7 +158,7 @@ function showMeContext({ answers, steps }) {
     L: (en) => en,
     text: (value) => [{ type: "text", text: value }],
     runtimeDir: root,
-    app: "zen-mcp",
+    app: "geckobridge",
     recipes,
     ReviewModel,
     fileURL: (path) => `file://${path}`,

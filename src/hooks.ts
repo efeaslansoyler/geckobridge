@@ -6,9 +6,9 @@ import path from "node:path";
 import { L } from "./i18n.ts";
 import { IS_WINDOWS, PACKAGE_DIR } from "./paths.ts";
 import { call } from "./zen.ts";
-import { configureCodexHooks } from "./codex-hooks.ts";
+import { configureCodexHooks, legacyCodexHooksInstalled } from "./codex-hooks.ts";
 import { clientPid } from "./claude.ts";
-import { configureOpenCodePlugin, openCodePluginFile } from "./opencode.ts";
+import { configureOpenCodePlugin, legacyOpenCodePluginInstalled, openCodePluginFile } from "./opencode.ts";
 
 export type HookClient = "claude" | "codex" | "antigravity";
 export const HOOK_CLIENTS: HookClient[] = ["claude", "codex", "antigravity"];
@@ -70,7 +70,7 @@ export function configureClaudeHook(action: "install" | "uninstall", file = clau
   const content = JSON.stringify(settings, null, 2) + "\n";
   if (content === existing) return file;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (existing !== undefined) fs.copyFileSync(file, `${file}.zen-backup-${Date.now()}`);
+  if (existing !== undefined) fs.copyFileSync(file, `${file}.geckobridge-backup-${Date.now()}`);
   fs.writeFileSync(file, content, { mode: 0o600 });
   return file;
 }
@@ -89,11 +89,20 @@ export function claudeHookInstalled(file = claudeSettingsFile()) {
 export function antigravityHooksFile(home = os.homedir()) {
   return path.join(home, ".gemini", "config", "hooks.json");
 }
-const ANTIGRAVITY_HOOK = "zen-browser";
+const ANTIGRAVITY_HOOK = "geckobridge";
+// why: Before 0.5.0 the hook was registered under this key.
+const LEGACY_ANTIGRAVITY_HOOK = "zen-browser";
+
+// why: A key that holds anything but our own commands belongs to the user.
+const legacyAntigravityHook = (hooks: any) => {
+  const entries = hooks?.[LEGACY_ANTIGRAVITY_HOOK]?.PreInvocation;
+  return Array.isArray(entries) && entries.length > 0 && entries.every((h: any) => isOurs(h.command, "antigravity"));
+};
 
 export function configureAntigravityHook(action: "install" | "uninstall", file = antigravityHooksFile()) {
   const existing = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined;
   const hooks = existing?.trim() ? JSON.parse(existing) : {};
+  if (legacyAntigravityHook(hooks)) delete hooks[LEGACY_ANTIGRAVITY_HOOK];
   if (action === "install")
     hooks[ANTIGRAVITY_HOOK] = {
       PreInvocation: [{ type: "command", command: hookCommand("antigravity"), timeout: 5 }],
@@ -102,7 +111,7 @@ export function configureAntigravityHook(action: "install" | "uninstall", file =
   const content = JSON.stringify(hooks, null, 2) + "\n";
   if (content === existing) return file;
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  if (existing !== undefined) fs.copyFileSync(file, `${file}.zen-backup-${Date.now()}`);
+  if (existing !== undefined) fs.copyFileSync(file, `${file}.geckobridge-backup-${Date.now()}`);
   fs.writeFileSync(file, content, { mode: 0o600 });
   return file;
 }
@@ -116,9 +125,24 @@ export function antigravityHookInstalled(file = antigravityHooksFile()) {
   }
 }
 
+export function legacyAntigravityHookInstalled(file = antigravityHooksFile()) {
+  try {
+    return legacyAntigravityHook(JSON.parse(fs.readFileSync(file, "utf8")));
+  } catch {
+    return false;
+  }
+}
+
 export function hooksCommand(action: string | undefined, home = os.homedir(), env = process.env) {
-  if (action !== "install" && action !== "uninstall") throw new Error("Usage: zen-browser-mcp hooks install|uninstall");
+  if (action !== "install" && action !== "uninstall") throw new Error("Usage: geckobridge hooks install|uninstall");
   const lines: string[] = [];
+  const migrated = (what: string) =>
+    lines.push(
+      L(
+        `  migration: replaced the old ${what} from zen-browser-mcp`,
+        `  geçiş: zen-browser-mcp'den kalan eski ${what} değiştirildi`,
+      ),
+    );
   const claude = env.CLAUDE_CONFIG_DIR || path.join(home, ".claude");
   if (fs.existsSync(claude)) {
     const file = configureClaudeHook(action, path.join(claude, "settings.json"));
@@ -128,30 +152,36 @@ export function hooksCommand(action: string | undefined, home = os.homedir(), en
   }
   const codex = env.CODEX_HOME || path.join(home, ".codex");
   if (fs.existsSync(codex)) {
+    const legacy = legacyCodexHooksInstalled(codex);
     const file = configureCodexHooks(action, codex);
     lines.push(
       `✓ Codex: ${action === "install" ? L("hooks in", "hook'lar") : L("hooks removed from", "hook'lar kaldırıldı:")} ${file}`,
     );
+    if (legacy) migrated("Codex hooks");
     if (action === "install")
       lines.push(
         L(
-          "  Review and trust the Zen hooks once in Codex with /hooks.",
-          "  Codex'te bir kez /hooks ile Zen hook'larını incele ve onayla.",
+          "  Review and trust the GeckoBridge hooks once in Codex with /hooks.",
+          "  Codex'te bir kez /hooks ile GeckoBridge hook'larını incele ve onayla.",
         ),
       );
   }
   if (fs.existsSync(path.join(home, ".gemini", "antigravity-cli"))) {
+    const legacy = legacyAntigravityHookInstalled(antigravityHooksFile(home));
     const file = configureAntigravityHook(action, antigravityHooksFile(home));
     lines.push(
       `✓ Antigravity CLI: ${action === "install" ? L("prompt hook in", "prompt hook'u") : L("prompt hook removed from", "prompt hook'u kaldırıldı:")} ${file}`,
     );
+    if (legacy) migrated("Antigravity CLI hook");
   }
   const opencode = openCodePluginFile(env, home);
   if (fs.existsSync(path.dirname(path.dirname(opencode)))) {
+    const legacy = legacyOpenCodePluginInstalled(opencode);
     configureOpenCodePlugin(action, opencode);
     lines.push(
       `✓ OpenCode: ${action === "install" ? L("plugin in", "plugin") : L("plugin removed:", "plugin kaldırıldı:")} ${opencode}`,
     );
+    if (legacy) migrated("OpenCode plugin");
   }
   if (!lines.length)
     lines.push(

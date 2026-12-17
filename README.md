@@ -1,10 +1,10 @@
-# zen-browser-mcp
+# GeckoBridge
 
 Let Claude Code, Codex and other MCP agents work in the browser you already use: your tabs,
 your logins, real input, and an island at the top of the window that shows what they do.
 
-[![CI](https://github.com/efeaslansoyler/zen-browser-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/efeaslansoyler/zen-browser-mcp/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/zen-browser-mcp)](https://www.npmjs.com/package/zen-browser-mcp)
+[![CI](https://github.com/efeaslansoyler/geckobridge/actions/workflows/ci.yml/badge.svg)](https://github.com/efeaslansoyler/geckobridge/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/geckobridge)](https://www.npmjs.com/package/geckobridge)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [English](README.md) · [Türkçe](README.tr.md)
@@ -37,15 +37,15 @@ folder you can write to (with `sudo` or Windows UAC elevation if needed).
 > The macOS checks exclude Intel Macs and interactions with visible browser windows.
 
 ```sh
-npm install -g zen-browser-mcp
-zen-browser-mcp install
+npm install -g geckobridge
+geckobridge install
 ```
 
 Restart the browser, then connect your client:
 
 ```sh
-claude mcp add --scope user zen -- zen-browser-mcp   # Claude Code
-codex mcp add zen -- zen-browser-mcp                 # Codex
+claude mcp add --scope user geckobridge -- geckobridge   # Claude Code
+codex mcp add geckobridge -- geckobridge                 # Codex
 ```
 
 Ask your agent: *"Open example.com and tell me what the page says."* An agent tab opens and
@@ -58,7 +58,7 @@ and running from source.
 ## How it works
 
 ```
-MCP client ──stdio──▶ zen-browser-mcp ──local socket──▶ bridge inside the browser ──▶ pages
+MCP client ──stdio──▶ geckobridge ──local socket──▶ bridge inside the browser ──▶ pages
 ```
 
 `install` adds a small autoconfig loader to the browser. It starts a bridge in the browser
@@ -66,6 +66,30 @@ that listens on a private Unix socket on Linux/macOS (or a token-authenticated `
 loopback port on Windows); the MCP server your client runs talks to it. Input
 reaches pages as trusted events from the page's own process, so agents can work in background
 tabs while you use the browser.
+
+## Migrating from zen-browser-mcp
+
+GeckoBridge is `zen-browser-mcp` under a new name (0.5.0). It is a clean break: the package, the
+command, the MCP server name, the environment variables (`ZEN_MCP_*` → `GECKOBRIDGE_*`) and the
+folders all changed, and `geckobridge` supersedes the `zen-browser-mcp` package.
+
+1. Remove the old package: `npm uninstall -g zen-browser-mcp`.
+2. Install the new one and replace the loader: `npm install -g geckobridge`, then `geckobridge install`.
+   It removes the old `zen-mcp` loader from each browser, so the two bridges never start together.
+   Restart the browser.
+3. Replace the client entry, because the old command is gone:
+   `claude mcp remove zen && claude mcp add --scope user geckobridge -- geckobridge`, and
+   `codex mcp remove zen && codex mcp add geckobridge -- geckobridge`.
+   Start Claude Code with `--dangerously-load-development-channels server:geckobridge` instead of
+   `server:zen`.
+4. Run `geckobridge hooks install` (replaces the old hooks and OpenCode plugin) and
+   `geckobridge skill install` (replaces the `zen-browser` skill).
+5. Your settings are not moved. Copy what you want from `~/.config/zen-mcp` (`config.json`,
+   `permissions.jsonc`) to `~/.config/geckobridge`, and `~/.local/state/zen-mcp/recipes` to
+   `~/.local/state/geckobridge/recipes`. On Windows these folders are under `%APPDATA%` and
+   `%LOCALAPPDATA%`.
+
+`geckobridge doctor` lists whatever is left from the old version and the command that fixes it.
 
 ## Security
 
@@ -93,5 +117,7 @@ changes are listed in the [changelog](CHANGELOG.md).
 
 ## License
 
-[MIT](LICENSE). An independent project, not affiliated with or endorsed by the Zen Browser
-team or Mozilla.
+[MIT](LICENSE). GeckoBridge is an independent project. It is not affiliated with, sponsored by or
+endorsed by Mozilla or the Zen Browser team. Firefox is a trademark of the Mozilla Foundation, and
+Zen, LibreWolf, Floorp, Waterfox and other names are the property of their owners; they appear only
+to say which browsers GeckoBridge works with.

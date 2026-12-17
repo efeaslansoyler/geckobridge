@@ -32,7 +32,9 @@ export async function handleCodexHook(value: unknown) {
   }
 }
 
-const description = "Zen MCP: automatically connect this Codex conversation to the browser.";
+const description = "GeckoBridge: automatically connect this Codex conversation to the browser.";
+// why: Before 0.5.0 the package was Zen MCP; its hooks must be replaced, not duplicated.
+const LEGACY_DESCRIPTION = "Zen MCP: automatically connect this Codex conversation to the browser.";
 const shellQuote = (s: string) =>
   IS_WINDOWS ? `"${s.replaceAll('"', '\\"')}"` : "'" + s.replaceAll("'", "'\\''") + "'";
 export function codexHookCommand() {
@@ -59,7 +61,8 @@ export function configureCodexHooks(
           (hook: any) =>
             !(
               hook.command === command ||
-              (hook.statusMessage === description && String(hook.command).endsWith(" codex-hook"))
+              ([description, LEGACY_DESCRIPTION].includes(hook.statusMessage) &&
+                String(hook.command).endsWith(" codex-hook"))
             ),
         ),
       }))
@@ -71,7 +74,18 @@ export function configureCodexHooks(
   }
   const content = JSON.stringify(config, null, 2) + "\n";
   if (content === existing) return file;
-  if (existing !== undefined) fs.copyFileSync(file, `${file}.zen-backup-${Date.now()}`);
+  if (existing !== undefined) fs.copyFileSync(file, `${file}.geckobridge-backup-${Date.now()}`);
   fs.writeFileSync(file, content, { mode: 0o600 });
   return file;
+}
+
+export function legacyCodexHooksInstalled(codexHome = process.env.CODEX_HOME || path.join(os.homedir(), ".codex")) {
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(codexHome, "hooks.json"), "utf8"));
+    return Object.values<any[]>(config.hooks ?? {}).some((groups) =>
+      groups.some((group) => (group.hooks ?? []).some((hook: any) => hook.statusMessage === LEGACY_DESCRIPTION)),
+    );
+  } catch {
+    return false;
+  }
 }

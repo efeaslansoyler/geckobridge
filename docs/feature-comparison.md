@@ -1,6 +1,6 @@
 # Browser automation alternatives
 
-zen-browser-mcp is an MCP bridge for working with an agent in an open Zen or
+geckobridge is an MCP bridge for working with an agent in an open Zen or
 Firefox-based window. Its browser UI covers approval, tab sharing and take-back,
 element picks sent to a conversation, and recording tasks as recipes. The
 autoconfig loader requires write access to the browser installation and runs the
@@ -15,13 +15,13 @@ are separate decisions.
 
 | Tool | Browser and connection | Where it fits |
 |---|---|---|
-| **zen-browser-mcp** | Autoconfig loader in the running Gecko browser: a local Unix socket (`0600`) on Linux and macOS, an authenticated `127.0.0.1` loopback listener on Windows | Work alongside an agent in the window you use. Grant a live tab to one or more MCP sessions, approve actions in the island, or send an element or recipe to a conversation. |
+| **geckobridge** | Autoconfig loader in the running Gecko browser: a local Unix socket (`0600`) on Linux and macOS, an authenticated `127.0.0.1` loopback listener on Windows | Work alongside an agent in the window you use. Grant a live tab to one or more MCP sessions, approve actions in the island, or send an element or recipe to a conversation. |
 | [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp) | Chrome through the DevTools protocol, with its own profile by default or a running Chrome you attach to | Debug and profile pages in Chrome: performance traces, network and console inspection, and automation of Chrome. |
 | [Playwright MCP](https://github.com/microsoft/playwright-mcp) | Playwright-managed Chromium, Firefox or WebKit, with an optional extension for connecting to an open Chrome tab | Scripted, repeatable automation and testing across engines from accessibility snapshots, mostly in a browser the agent starts. |
 | [Claude in Chrome](https://claude.com/chrome) | Anthropic's Chrome extension, driven by Claude | Browse in your signed-in Chrome with Claude when you use Chrome rather than a Gecko browser. |
 | Other Zen and Firefox MCP servers, such as [Kitsune](https://github.com/junyeong-nero/kitsune), [ZenPilot](https://github.com/beSaif/zenpilot), [spaxe-dev/zen-mcp](https://github.com/spaxe-dev/zen-mcp) and [Firefox DevTools MCP](https://firefox-source-docs.mozilla.org/ai-agent-tools/firefox-devtools-mcp.html) | WebExtensions, WebDriver BiDi or Marionette, often with a separate or temporary profile | Automate or debug Firefox-family browsers without an autoconfig loader. Each has its own consent model, so compare how it handles your signed-in tabs. |
 
-## What sharing a tab means in zen-browser-mcp
+## What sharing a tab means in geckobridge
 
 - **Read access.** User tabs appear as metadata. The agent needs access from
   `request_tab` or **Give to session…** before it can read the page. A tab
@@ -37,7 +37,7 @@ are separate decisions.
 
 ## Agent-browser capabilities
 
-| Capability | zen-browser-mcp |
+| Capability | geckobridge |
 |---|---|
 | Reload | `navigate` supports reload, cache bypass and an optional page read. |
 | PDF | `save_pdf` prints through Gecko, including headless profiles. |

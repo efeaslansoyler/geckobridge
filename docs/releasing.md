@@ -95,7 +95,7 @@ manual updates and switching back.
    - A clean source install works: `git archive HEAD` into an empty directory, then
      `npm ci`, `npm run build` and `node dist/cli.js --version`.
    - `npm pack --dry-run` lists only the expected files, and installing that tarball in an
-     empty folder gives a working `zen-browser-mcp --version`.
+     empty folder gives a working `geckobridge --version`.
 2. Pick the version from the table above. Rename `## [Unreleased]` to
    `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it and update the
    compare links at the bottom.
@@ -106,14 +106,14 @@ manual updates and switching back.
    `.github/workflows/publish.yml`, which checks that the tag matches `package.json`, runs
    the CI matrix and publishes to npm through trusted publishing (OIDC, no token), with
    provenance.
-5. When the workflow is green, check `npm view zen-browser-mcp version`, then create the
+5. When the workflow is green, check `npm view geckobridge version`, then create the
    GitHub release with the version's changelog section as its notes:
    `gh release create vX.Y.Z --title "X.Y.Z" --notes-file <section.md> --verify-tag`.
 
 The very first version of the package (0.2.0) was published by hand: npm only accepts a
 trusted publisher for a package that already exists. After `npm login` and `npm publish` from
 the release commit, the package's npm settings got a GitHub Actions trusted publisher for
-`efeaslansoyler/zen-browser-mcp` and `publish.yml` with direct publishing allowed, and only
+`efeaslansoyler/geckobridge` and `publish.yml` with direct publishing allowed, and only
 then was the tag pushed; the workflow saw the version on npm and skipped publishing. CI
 covers the Node checks only; the Gecko, archive and tarball checks in step 1 stay manual.
 
@@ -123,5 +123,5 @@ version, since tags are protected and can't be moved. Fixes for a released versi
 
 A published version is never unpublished or republished. If it is broken, release the fix
 as the next patch and mark the bad one with
-`npm deprecate zen-browser-mcp@X.Y.Z "<what is wrong>; use X.Y.Z+1"`. A breaking change
+`npm deprecate geckobridge@X.Y.Z "<what is wrong>; use X.Y.Z+1"`. A breaking change
 released by mistake in a patch is reverted in the next patch and comes back in a minor.

@@ -7,9 +7,24 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `zen-browser-mcp` is now **GeckoBridge**. The npm package and the command are
+  `geckobridge`, the default MCP server name is `geckobridge` (start Claude Code with
+  `--dangerously-load-development-channels server:geckobridge`), the environment variables are
+  `GECKOBRIDGE_*` instead of `ZEN_MCP_*`, and the skill is `geckobridge`. Files move to
+  `~/.config/geckobridge`, `~/.local/share/geckobridge`, `~/.local/state/geckobridge` and
+  `geckobridge.sock`/`geckobridge.log` in the runtime folder (the Windows folders and pipes and
+  the macOS `Application Support/geckobridge` folder follow). Settings are not moved: copy what
+  you want from the `zen-mcp` folders. To migrate, run `npm uninstall -g zen-browser-mcp`,
+  `npm install -g geckobridge`, `geckobridge install` (removes the old `zen-mcp` loader from each
+  browser), `geckobridge hooks install` and `geckobridge skill install`, then re-add the server
+  to your MCP client. `geckobridge doctor` lists anything left from the old version. See
+  [Migrating from zen-browser-mcp](README.md#migrating-from-zen-browser-mcp).
+
 ### Added
 
-- Opt into nightly releases with `npm install -g zen-browser-mcp@nightly`. Updates are manual.
+- Opt into nightly releases with `npm install -g geckobridge@nightly`. Updates are manual.
   See [Nightly](docs/installation.md#nightly) for returning to stable.
 
 ### Fixed

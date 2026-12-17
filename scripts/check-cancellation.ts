@@ -41,7 +41,7 @@ try {
   }
   assert(
     ready,
-    `Updated bridge did not become ready. Last state: ${JSON.stringify(lastState)}. Check $XDG_RUNTIME_DIR/zen-mcp.log for the reload error.`,
+    `Updated bridge did not become ready. Last state: ${JSON.stringify(lastState)}. Check $XDG_RUNTIME_DIR/geckobridge.log for the reload error.`,
   );
   console.log("✓ Updated browser code loaded without restarting Zen");
   tabId = JSON.parse(text(await command("tabs_create_mcp"))).tabId;
@@ -101,7 +101,7 @@ try {
   for (let i = 0; i < 100 && count === 0; i++) {
     await sleep(20);
     count = await chrome(`(async () => {
-      const actor=h.findTab(${tabId}).linkedBrowser.browsingContext.currentWindowGlobal.getActor("ZenMcp");
+      const actor=h.findTab(${tabId}).linkedBrowser.browsingContext.currentWindowGlobal.getActor("GeckoBridge");
       const result=await actor.sendQuery("eval",{code:'document.getElementById("message").value.length'});
       if(result.error) throw new Error(result.error);
       return Number(result.value);

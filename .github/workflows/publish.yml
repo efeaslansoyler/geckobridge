@@ -62,8 +62,8 @@ jobs:
         run: |
           npm install -g npm@11
           version=$(node -p 'require("./package.json").version')
-          if npm view "zen-browser-mcp@$version" version >/dev/null 2>&1; then
-            echo "zen-browser-mcp@$version is already on npm; nothing to publish."
+          if npm view "geckobridge@$version" version >/dev/null 2>&1; then
+            echo "geckobridge@$version is already on npm; nothing to publish."
           else
             npm ci
             npm publish --tag "$DIST_TAG"

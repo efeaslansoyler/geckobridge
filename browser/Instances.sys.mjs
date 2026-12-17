@@ -127,7 +127,7 @@ export function instanceSocket({
       const max = Services.appinfo.OS === "Linux" ? 107 : 103;
       if (unescape(encodeURIComponent(socket)).length > max)
         throw new Error(
-          `Unix socket path exceeds ${max} bytes: ${socket}. Use a shorter XDG_RUNTIME_DIR or ZEN_MCP_SOCKET.`,
+          `Unix socket path exceeds ${max} bytes: ${socket}. Use a shorter XDG_RUNTIME_DIR or GECKOBRIDGE_SOCKET.`,
         );
       if (directory) {
         if (!directory.exists()) {
@@ -214,10 +214,10 @@ export function browserIdentity(profilesDir, localFile) {
   const [group, name, ...rest] = relative.split("/");
   const persistent = !rest.length && group && group !== "temporary" && name === "agent";
   const temporary = !rest.length && group === "temporary" && !!name;
-  const mode = Services.env.get("ZEN_MCP_BROWSER_MODE");
-  const owner = Services.env.get("ZEN_MCP_PROFILE_OWNER");
-  const launched = Services.env.get("ZEN_MCP_LAUNCHED") === "1";
-  if (launched && Services.env.get("ZEN_MCP_LAUNCHED_PROFILE") === profile) {
+  const mode = Services.env.get("GECKOBRIDGE_BROWSER_MODE");
+  const owner = Services.env.get("GECKOBRIDGE_PROFILE_OWNER");
+  const launched = Services.env.get("GECKOBRIDGE_LAUNCHED") === "1";
+  if (launched && Services.env.get("GECKOBRIDGE_LAUNCHED_PROFILE") === profile) {
     if (persistent && (mode === "agent" || mode === "autonomous-agent"))
       return { browserMode: mode, launchedByMcp: true };
     if (temporary && owner && (mode === "scratch" || mode === "autonomous"))

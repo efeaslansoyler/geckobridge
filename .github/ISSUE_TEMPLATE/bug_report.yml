@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Security problems go to [a private report](https://github.com/efeaslansoyler/zen-browser-mcp/security/advisories/new), not here.
+        Security problems go to [a private report](https://github.com/efeaslansoyler/geckobridge/security/advisories/new), not here.
         Leave out cookies, tokens and contents of pages from your accounts.
   - type: textarea
     id: what
@@ -25,7 +25,7 @@ body:
     id: doctor
     attributes:
       label: Output of `doctor`
-      description: Run `zen-browser-mcp doctor` and paste the output. It lists versions, browsers, profiles and the permission mode.
+      description: Run `geckobridge doctor` and paste the output. It lists versions, browsers, profiles and the permission mode.
       render: text
     validations:
       required: true
@@ -38,5 +38,5 @@ body:
     id: log
     attributes:
       label: Bridge log
-      description: Recent lines of `$XDG_RUNTIME_DIR/zen-mcp.log` (on macOS, the runtime folder `doctor` names), if there are any.
+      description: Recent lines of `$XDG_RUNTIME_DIR/geckobridge.log` (on macOS, the runtime folder `doctor` names), if there are any.
       render: text

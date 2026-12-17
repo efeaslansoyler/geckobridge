@@ -12,17 +12,17 @@ import { VERSION } from "../dist/paths.js";
 function fixture(t) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "mac-child-"));
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
-  const source = path.join(home, "data", "zen-mcp");
-  const root = path.join(home, "Library", "Application Support", "zen-mcp", "Extensions", "child");
+  const source = path.join(home, "data", "geckobridge");
+  const root = path.join(home, "Library", "Application Support", "geckobridge", "Extensions", "child");
   const browser = path.join(home, "Custom.app", "Contents", "Resources");
   fs.mkdirSync(path.join(browser, "defaults", "pref"), { recursive: true });
   fs.writeFileSync(path.join(browser, "application.ini"), "[App]\nName=Custom\n");
   function loader() {
     fs.writeFileSync(
-      path.join(browser, "defaults", "pref", "zen-mcp-prefs.js"),
-      'pref("general.config.filename", "zen-mcp.cfg");\n',
+      path.join(browser, "defaults", "pref", "geckobridge-prefs.js"),
+      'pref("general.config.filename", "geckobridge.cfg");\n',
     );
-    fs.writeFileSync(path.join(browser, "zen-mcp.cfg"), "// skip\n// BEGIN zen-mcp\n// END zen-mcp\n");
+    fs.writeFileSync(path.join(browser, "geckobridge.cfg"), "// skip\n// BEGIN geckobridge\n// END geckobridge\n");
   }
   for (const file of MACOS_CHILD_FILES) {
     fs.mkdirSync(path.dirname(path.join(source, file)), { recursive: true });
@@ -33,7 +33,7 @@ function fixture(t) {
 }
 
 test("the shared manifest contains the entire child import closure, including lazy React and axe", () => {
-  const files = new Set(["actors/ZenMcpChild.sys.mjs"]);
+  const files = new Set(["actors/GeckoBridgeChild.sys.mjs"]);
   for (const file of files) {
     if (!file.endsWith(".mjs")) continue;
     const text = fs.readFileSync(path.join("browser", file), "utf8");
@@ -137,7 +137,7 @@ test("doctor checks a custom browser only with its loader and compares the insta
           XDG_DATA_HOME: path.dirname(source),
           XDG_CONFIG_HOME: home,
           XDG_RUNTIME_DIR: home,
-          ZEN_MCP_SOCKET: path.join(home, "missing.sock"),
+          GECKOBRIDGE_SOCKET: path.join(home, "missing.sock"),
           TEST_BROWSER: browser,
         },
       },
@@ -188,12 +188,12 @@ test("uninstall leaves unrelated files and legacy directories without an owned l
   removeMacChildren(root);
   assert.deepEqual(fs.readdirSync(staged), ["keep"]);
   assert(fs.existsSync(path.join(root, "unrelated")));
-  const legacy = path.join(browser, "zen-mcp-child");
+  const legacy = path.join(browser, "geckobridge-child");
   fs.cpSync(source, legacy, { recursive: true });
   fs.writeFileSync(path.join(legacy, "keep"), "unrelated");
-  fs.writeFileSync(path.join(browser, "zen-mcp.cfg"), "// unrelated");
+  fs.writeFileSync(path.join(browser, "geckobridge.cfg"), "// unrelated");
   uninstall();
-  assert.equal(fs.readFileSync(path.join(browser, "zen-mcp.cfg"), "utf8"), "// unrelated");
+  assert.equal(fs.readFileSync(path.join(browser, "geckobridge.cfg"), "utf8"), "// unrelated");
   assert(fs.existsSync(path.join(legacy, ".version")));
   loader();
   uninstall();

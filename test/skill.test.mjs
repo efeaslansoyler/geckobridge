@@ -7,12 +7,12 @@ import path from "node:path";
 import { refreshSkills, skillCommand, skillStatus, skillTargets } from "../dist/skill.js";
 import { runsFromCheckout } from "../dist/paths.js";
 
-const source = fs.readFileSync(new URL("../skills/zen-browser/SKILL.md", import.meta.url), "utf8");
+const source = fs.readFileSync(new URL("../skills/geckobridge/SKILL.md", import.meta.url), "utf8");
 
 test("the skill has the frontmatter Claude Code and Codex need", () => {
   const front = source.match(/^---\n([\s\S]*?)\n---\n/)?.[1];
   assert(front, "frontmatter missing");
-  assert.match(front, /^name: zen-browser$/m);
+  assert.match(front, /^name: geckobridge$/m);
   assert.match(front, /^description: .{40,}/m);
 });
 
@@ -29,14 +29,14 @@ test("skill install and uninstall touch only present clients and only the skill 
         [["Claude Code", "missing"]],
       );
       skillCommand("install", targets);
-      assert.equal(fs.readFileSync(path.join(home, ".claude/skills/zen-browser/SKILL.md"), "utf8"), source);
+      assert.equal(fs.readFileSync(path.join(home, ".claude/skills/geckobridge/SKILL.md"), "utf8"), source);
       assert.equal(fs.existsSync(path.join(home, ".agents")), false, "Codex is not installed");
       assert.equal(skillStatus(targets)[0].status, "current");
-      fs.writeFileSync(path.join(home, ".claude/skills/zen-browser/SKILL.md"), "old");
+      fs.writeFileSync(path.join(home, ".claude/skills/geckobridge/SKILL.md"), "old");
       assert.equal(skillStatus(targets)[0].status, "edited");
       fs.mkdirSync(path.join(home, ".claude/skills/other"));
       skillCommand("uninstall", targets);
-      assert.equal(fs.existsSync(path.join(home, ".claude/skills/zen-browser")), false);
+      assert.equal(fs.existsSync(path.join(home, ".claude/skills/geckobridge")), false);
       assert(fs.existsSync(path.join(home, ".claude/skills/other")));
       assert.throws(() => skillCommand("remove", targets), /Usage/);
     } finally {
@@ -52,7 +52,7 @@ const VERSION = JSON.parse(fs.readFileSync(new URL("../package.json", import.met
 
 function installedSkill(content, stamp, version) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "zen-skill-"));
-  const dir = path.join(home, ".claude/skills/zen-browser");
+  const dir = path.join(home, ".claude/skills/geckobridge");
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, "SKILL.md");
   fs.writeFileSync(file, content);
@@ -205,7 +205,7 @@ test("a copy that can't be written doesn't stop the others", () => {
 });
 
 test("a refresh replaces only SKILL.md, so the skill must stay that one file", () => {
-  assert.deepEqual(fs.readdirSync(new URL("../skills/zen-browser", import.meta.url)), ["SKILL.md"]);
+  assert.deepEqual(fs.readdirSync(new URL("../skills/geckobridge", import.meta.url)), ["SKILL.md"]);
 });
 
 test("a checkout or worktree is told apart from an installed package", () => {

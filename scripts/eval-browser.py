@@ -661,8 +661,8 @@ def isolated_env(run):
         env[key] = str(path)
     env.update(
         LANG="C.UTF-8",
-        ZEN_MCP_CHANNEL="0",
-        ZEN_MCP_SOCKET=str(Path(env["XDG_RUNTIME_DIR"]) / "zen-mcp.sock"),
+        GECKOBRIDGE_CHANNEL="0",
+        GECKOBRIDGE_SOCKET=str(Path(env["XDG_RUNTIME_DIR"]) / "geckobridge.sock"),
     )
     return env
 
@@ -670,7 +670,7 @@ def isolated_env(run):
 def chrome(env, code):
     with socket.socket(socket.AF_UNIX) as connection:
         connection.settimeout(5)
-        connection.connect(env["ZEN_MCP_SOCKET"])
+        connection.connect(env["GECKOBRIDGE_SOCKET"])
         connection.sendall(
             json.dumps({"tool": "chrome_eval", "args": {"code": code}}).encode() + b"\n"
         )
@@ -718,7 +718,7 @@ def launch(stack, env, run, log_dir, browser, fixture):
             for key, value in prefs.items()
         )
     )
-    config = Path(env["XDG_CONFIG_HOME"]) / "zen-mcp"
+    config = Path(env["XDG_CONFIG_HOME"]) / "geckobridge"
     config.mkdir()
     write_json(
         config / "config.json",
@@ -751,7 +751,7 @@ def launch(stack, env, run, log_dir, browser, fixture):
             start_new_session=True,
         )
     stack.callback(kill_group, process)
-    wait_until(Path(env["ZEN_MCP_SOCKET"]).is_socket, process, "bridge socket")
+    wait_until(Path(env["GECKOBRIDGE_SOCKET"]).is_socket, process, "bridge socket")
     if fixture.scenario == "existing-tab":
         fixture.tab_id = wait_until(
             lambda: chrome(
@@ -786,7 +786,7 @@ def configure_codex(env):
         + "".join(
             f"{key} = {json.dumps(value)}\n"
             for key, value in env.items()
-            if key.startswith(("XDG_", "ZEN_MCP_")) or key == "HOME"
+            if key.startswith(("XDG_", "GECKOBRIDGE_")) or key == "HOME"
         )
     )
 
@@ -822,7 +822,7 @@ def respond(env, fixture, thread_id, tab_id):
       const tab = h.findTab(id);
       const browser = tab?.linkedBrowser;
       if (!browser || browser.currentURI?.spec !== {json.dumps(fixture.url)}) return null;
-      const island = browser.ownerDocument.getElementById("zen-mcp-island");
+      const island = browser.ownerDocument.getElementById("geckobridge-island");
       const button = island?.querySelector(".ok");
       const matches = () =>
         h.tabRequests.has(browser) &&
@@ -1021,7 +1021,7 @@ def trial(args, scenario, repeat):
                 install = run / "zen"
                 # Dereference symlinks so install cannot write through to the source browser.
                 shutil.copytree(args.browser.parent, install)
-                for name in ("zen-mcp.cfg", "defaults/pref/zen-mcp-prefs.js"):
+                for name in ("geckobridge.cfg", "defaults/pref/geckobridge-prefs.js"):
                     (install / name).unlink(missing_ok=True)
                 fixture.start(stack)
                 launch(stack, env, run, log_dir, install / args.browser.name, fixture)
@@ -1160,9 +1160,9 @@ def trial(args, scenario, repeat):
             if sessions.is_dir():
                 shutil.copytree(sessions, log_dir / "sessions")
             for source, name in [
-                (Path(env["XDG_RUNTIME_DIR"]) / "zen-mcp.log", "bridge.log"),
+                (Path(env["XDG_RUNTIME_DIR"]) / "geckobridge.log", "bridge.log"),
                 (
-                    Path(env["XDG_STATE_HOME"]) / "zen-mcp/activity.jsonl",
+                    Path(env["XDG_STATE_HOME"]) / "geckobridge/activity.jsonl",
                     "activity.jsonl",
                 ),
             ]:

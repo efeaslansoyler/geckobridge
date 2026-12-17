@@ -299,7 +299,7 @@ test("parent modules load through the trusted resource scheme", () => {
       },
     },
   });
-  assert.equal(loaded, "resource://zenmcp/Cancellation.sys.mjs?v=12");
+  assert.equal(loaded, "resource://geckobridge/Cancellation.sys.mjs?v=12");
 });
 
 test("held keys survive completed requests and are released by actor destruction", async () => {

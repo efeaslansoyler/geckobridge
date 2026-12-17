@@ -7,6 +7,7 @@ import { openCodePluginFile, openCodePluginInstalled } from "./opencode.ts";
 import { childActorStatus } from "./mac-child.ts";
 import { browserAt, findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
 import { installationFor } from "./launch.ts";
+import { legacyFindings } from "./legacy.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
 import { readConfig, readPermissions } from "./config.ts";
 import {
@@ -186,6 +187,11 @@ export async function doctor() {
       `mod ${config.mode}, ${config.sites[config.sites.mode].length} siteli ${config.sites.mode} (${CONFIG_FILE})`,
     ),
   );
+
+  for (const { text, fix, problem } of legacyFindings({ browsers })) {
+    if (problem) fail(text, fix);
+    else console.log(`⚠ ${text}\n    → ${fix}`);
+  }
 
   console.log(
     L(

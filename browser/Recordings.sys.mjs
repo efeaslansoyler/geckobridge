@@ -2,8 +2,8 @@
 // why: Serialize screenshot capture and finish it before returning the recording.
 // why: Skip images for secret fields so recording cannot expose their values.
 
-export const RECORDING_KEY = "zen-mcp:recording";
-export const STEP_TOPIC = "zen-mcp-record-step";
+export const RECORDING_KEY = "geckobridge:recording";
+export const STEP_TOPIC = "geckobridge-record-step";
 const MAX_STEPS = 300;
 const ACTIONS = new Set(["click", "type", "select", "check", "upload", "key"]);
 const TARGET_FIELDS = ["role", "name", "label", "selector", "text", "href", "type"];
@@ -146,7 +146,7 @@ async function topRect(browserId, rect, frameId) {
       for (const down of [0, rect.height]) {
         const point = [rect.x + right, rect.y + down];
         const corner = await frame.parent.currentWindowGlobal
-          ?.getActor("ZenMcp")
+          ?.getActor("GeckoBridge")
           .sendQuery("frame_point", { bcId: frame.id, point, scroll: false })
           .catch(() => null);
         if (!corner || corner.error) return null;
@@ -179,7 +179,7 @@ export async function captureStep({ recording, index, rect, frameId, color }) {
     Promise.all(
       frames.map((bc) => {
         try {
-          return bc.currentWindowGlobal?.getActor("ZenMcp").sendQuery("overlays", { hidden });
+          return bc.currentWindowGlobal?.getActor("GeckoBridge").sendQuery("overlays", { hidden });
         } catch {}
       }),
     ).catch(() => {});

@@ -62,7 +62,7 @@ export function readPermissions() {
 
 function permissionsCommand([action, base = "auto"]: string[]) {
   if (action === "init") {
-    if (base !== "ask" && base !== "auto") throw new Error("Use: zen-browser-mcp config permissions init [ask|auto]");
+    if (base !== "ask" && base !== "auto") throw new Error("Use: geckobridge config permissions init [ask|auto]");
     if (fs.existsSync(PERMISSIONS_FILE))
       throw new Error(
         L(
@@ -80,7 +80,7 @@ function permissionsCommand([action, base = "auto"]: string[]) {
     );
     return;
   }
-  if (action) throw new Error("Use: zen-browser-mcp config permissions [init [ask|auto]]");
+  if (action) throw new Error("Use: geckobridge config permissions [init [ask|auto]]");
   const custom = readPermissions();
   const changed = Object.entries(custom.rules).filter(([key, rule]) => rule !== ruleOf(key, custom.base));
   console.log(`${PERMISSIONS_FILE}\n`);
@@ -161,7 +161,7 @@ export function configCommand(args: string[]) {
     ) {
       writeConfig({ ...remaining, browser, ...(profile ? { profile } : {}) });
       console.log(`✓ browser: ${browser}${profile ? ` / ${profile}` : ""}`);
-    } else throw new Error("Use: zen-browser-mcp config browser <name|dir> [--profile <name|dir>] | clear");
+    } else throw new Error("Use: geckobridge config browser <name|dir> [--profile <name|dir>] | clear");
     return;
   }
   if (cmd === "launch") {
@@ -171,7 +171,7 @@ export function configCommand(args: string[]) {
       return;
     }
     if (rest.length !== 1 || (pref !== "default" && pref !== "ask" && pref !== "allow" && pref !== "deny"))
-      throw new Error("Use: zen-browser-mcp config launch [default|ask|allow|deny]");
+      throw new Error("Use: geckobridge config launch [default|ask|allow|deny]");
     setLaunchPreference(pref === "default" ? undefined : pref);
     console.log(`✓ launch: ${pref}`);
     return;
@@ -194,10 +194,7 @@ export function configCommand(args: string[]) {
     const name = rest.join(" ").trim();
     if (!name)
       throw new Error(
-        L(
-          "Use: zen-browser-mcp config workspace <name>|current",
-          "Kullanım: zen-browser-mcp config workspace <ad>|current",
-        ),
+        L("Use: geckobridge config workspace <name>|current", "Kullanım: geckobridge config workspace <ad>|current"),
       );
     const { workspace: _, ...rest2 } = config;
     writeConfig(name === "current" ? rest2 : { ...config, workspace: name });
@@ -213,7 +210,7 @@ export function configCommand(args: string[]) {
     const name = rest.join(" ").trim();
     if (!name)
       throw new Error(
-        L("Use: zen-browser-mcp config container <name>|off", "Kullanım: zen-browser-mcp config container <ad>|off"),
+        L("Use: geckobridge config container <name>|off", "Kullanım: geckobridge config container <ad>|off"),
       );
     const { container: _, ...rest2 } = config;
     writeConfig(name === "off" ? rest2 : { ...config, container: name });
@@ -236,7 +233,7 @@ export function configCommand(args: string[]) {
     if (action === "mode") {
       const mode = values[0];
       if (mode !== "blocklist" && mode !== "allowlist")
-        throw new Error("Use: zen-browser-mcp config site mode blocklist|allowlist");
+        throw new Error("Use: geckobridge config site mode blocklist|allowlist");
       config.sites.mode = mode;
       writeConfig(config);
     } else if (edits[action]) {
@@ -255,7 +252,7 @@ export function configCommand(args: string[]) {
         );
     } else if (action !== "list")
       throw new Error(
-        "Use: zen-browser-mcp config site [list] | mode blocklist|allowlist | block|unblock|allow|disallow <domain>…",
+        "Use: geckobridge config site [list] | mode blocklist|allowlist | block|unblock|allow|disallow <domain>…",
       );
     printSites(config.sites);
     console.log(`browser: ${config.browser ?? "(automatic)"}${config.profile ? ` / ${config.profile}` : ""}`);

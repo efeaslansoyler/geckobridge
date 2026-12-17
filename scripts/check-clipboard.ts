@@ -123,7 +123,7 @@ try {
   async function answer(allow: boolean) {
     for (let i = 0; i < 100; i++) {
       const ready = await chrome(
-        `(()=>{if(h.island.state!=='ask')return false;const node=h.findTab(${tabId}).ownerDocument.getElementById('zen-mcp-island');if(!/System clipboard permission|Sistem panosu izni/.test(node.textContent))return false;node.querySelector('${allow ? ".ok" : ".cancel"}').click();return true;})()`,
+        `(()=>{if(h.island.state!=='ask')return false;const node=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!/System clipboard permission|Sistem panosu izni/.test(node.textContent))return false;node.querySelector('${allow ? ".ok" : ".cancel"}').click();return true;})()`,
       );
       if (ready) return;
       await sleep(30);
@@ -222,7 +222,7 @@ try {
   const opening = tool("extensions", { action: "open", tabId, extensionId });
   for (let i = 0; i < 100; i++) {
     const answered = await chrome(
-      `(()=>{const n=h.findTab(${tabId}).ownerDocument.getElementById('zen-mcp-island');if(h.island.state!=='ask'||!n.textContent.includes('Zen clipboard panel fixture'))return false;n.querySelector('.ok').click();return true;})()`,
+      `(()=>{const n=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(h.island.state!=='ask'||!n.textContent.includes('Zen clipboard panel fixture'))return false;n.querySelector('.ok').click();return true;})()`,
     );
     if (answered) break;
     await sleep(30);
@@ -253,7 +253,7 @@ try {
 } finally {
   if (tabId !== undefined) {
     await chrome(
-      `(()=>{const n=h.findTab(${tabId})?.ownerDocument.getElementById('zen-mcp-island');if(h.island.state==='ask' && /System clipboard permission|Sistem panosu izni/.test(n?.textContent||''))n.querySelector('.cancel').click();return true;})()`,
+      `(()=>{const n=h.findTab(${tabId})?.ownerDocument.getElementById('geckobridge-island');if(h.island.state==='ask' && /System clipboard permission|Sistem panosu izni/.test(n?.textContent||''))n.querySelector('.cancel').click();return true;})()`,
     ).catch(() => {});
     await tool("extensions", { action: "close", tabId, extensionId }).catch(() => {});
     await chrome(

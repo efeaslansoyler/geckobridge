@@ -21,7 +21,10 @@ const clients: Client[] = [];
 const tabs = new Set<number>();
 const running: Promise<unknown>[] = [];
 const token = `zen-tab-access-${Date.now()}`;
-const configFile = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "zen-mcp/config.json");
+const configFile = path.join(
+  process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
+  "geckobridge/config.json",
+);
 let original: Buffer | undefined, temporary: string | undefined;
 const settle = <T>(promise: Promise<T>) =>
   promise.then(
@@ -48,7 +51,7 @@ async function connect() {
       command: process.execPath,
       args: ["src/server.ts"],
       cwd: process.cwd(),
-      env: { ...env, ZEN_MCP_CHANNEL: "0" },
+      env: { ...env, GECKOBRIDGE_CHANNEL: "0" },
     }),
   );
   return client;
@@ -59,7 +62,7 @@ async function menu(tabId: number, session: string | null) {
     h.prepareTabMenu(win,[tab]);
     const item=${JSON.stringify(session)}
       ? [...win.document.getElementById('tabContextMenu').querySelectorAll('[data-zen-session]')].find(node=>node.getAttribute('data-zen-session')===${JSON.stringify(session)})
-      : win.document.getElementById('zen-mcp-context-give');
+      : win.document.getElementById('geckobridge-context-give');
     if(!item) throw new Error('Tab menu entry missing');
     item.doCommand();
     return true;
@@ -69,7 +72,7 @@ async function answer(tabId: number, accept: boolean) {
   for (let i = 0; i < 100; i++) {
     const clicked = await chrome(`(() => {
       if(h.island.state!=="ask") return false;
-      const el=h.findTab(${tabId}).ownerDocument.getElementById("zen-mcp-island");
+      const el=h.findTab(${tabId}).ownerDocument.getElementById("geckobridge-island");
       if(!el.textContent.includes(${JSON.stringify(token)})) return false;
       el.querySelector(${JSON.stringify(accept ? ".ok" : ".cancel")}).click();
       return true;
@@ -104,7 +107,7 @@ try {
       }
     } catch {}
   }
-  assert(ready, "Updated bridge did not become ready; check $XDG_RUNTIME_DIR/zen-mcp.log.");
+  assert(ready, "Updated bridge did not become ready; check $XDG_RUNTIME_DIR/geckobridge.log.");
   // why: An origin-bearing URL is necessary to exercise an origin-scoped hold.
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const fixture = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
@@ -210,7 +213,7 @@ try {
   await chrome(`(() => {
     const tab=h.findTab(${tabId}), win=tab.ownerDocument.defaultView;
     h.prepareTabMenu(win,[tab]);
-    const item=win.document.getElementById('zen-mcp-context-give-release');
+    const item=win.document.getElementById('geckobridge-context-give-release');
     if(item.hidden||!item.getAttribute('label').includes(${JSON.stringify(token)})) throw new Error('Remove hold item missing');
     item.doCommand();
     return true;

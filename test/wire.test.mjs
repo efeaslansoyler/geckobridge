@@ -7,12 +7,12 @@ import { call } from "../dist/zen.js";
 // why: Mock the wire connection alone; instance discovery has its own tests.
 let previousSocket;
 beforeEach(() => {
-  previousSocket = process.env.ZEN_MCP_SOCKET;
-  process.env.ZEN_MCP_SOCKET = "/wire-test.sock";
+  previousSocket = process.env.GECKOBRIDGE_SOCKET;
+  process.env.GECKOBRIDGE_SOCKET = "/wire-test.sock";
 });
 afterEach(() => {
-  if (previousSocket === undefined) delete process.env.ZEN_MCP_SOCKET;
-  else process.env.ZEN_MCP_SOCKET = previousSocket;
+  if (previousSocket === undefined) delete process.env.GECKOBRIDGE_SOCKET;
+  else process.env.GECKOBRIDGE_SOCKET = previousSocket;
 });
 
 test("wire carries identity and preserves partial batch failures", async (t) => {

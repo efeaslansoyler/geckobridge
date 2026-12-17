@@ -15,7 +15,7 @@ Bridge tests build the same `ctx` as `main.js` with `bridgeContext()` from
 each other through `ctx`, a fake replaces the real function everywhere. Tool groups can also
 be tested alone by calling their factory (`readTools(ctx)` …) with a hand-made `ctx`.
 
-Page actor tests run the real `ZenMcpChild` in a VM with `loadActor()` from
+Page actor tests run the real `GeckoBridgeChild` in a VM with `loadActor()` from
 `test/support/actor.mjs`; its helper modules are the real ones, and the test passes the Gecko
 globals it needs (`Services`, `Cu`, timers).
 
@@ -35,7 +35,7 @@ failure. It skips real delivery, native UI and checks that start their own brows
 Unit tests can't prove Gecko behavior. `scripts/check-*.ts` drive the real browser through a
 real MCP server, open and close only their own tabs, and restore anything they change. Run
 them in the sandbox described [below](#testing-without-touching-your-browser), not in the
-browser you use. A check refuses to start unless `ZEN_MCP_SOCKET` is `zen-mcp.sock` in a runtime
+browser you use. A check refuses to start unless `GECKOBRIDGE_SOCKET` is `geckobridge.sock` in a runtime
 directory other than your own; import `./support/require-sandbox.ts` in a new one:
 
 | Script | Covers |
@@ -88,7 +88,7 @@ The page checks require the global mode to be `auto` and refuse to run in `ask` 
 (device emulation) and `check-extensions` (toolbar popups) also need the Zen window visible:
 on Hyprland a window on a hidden workspace is suspended. For clipboard checks, use
 `wl-clipboard` on Wayland or `xclip` on X11. Afterwards check that
-`~/.config/zen-mcp/config.json` still says `"mode": "auto"`.
+`~/.config/geckobridge/config.json` still says `"mode": "auto"`.
 
 Use `node scripts/check-downloads.ts --native-dialog` in a disposable profile on a build that
 opens Gecko's file-handling dialog for the fixture. The check verifies the pending status and
@@ -104,19 +104,19 @@ a real MCP process (`toolsOnly: true` plus a `push` path), or picks wait in the 
 
 `node scripts/sandbox.ts up` starts a headless Zen in its own XDG folders that loads this
 checkout's `browser/`, prints an env file to `source`, and `down <dir>` removes it again. Run
-zenctl and the live checks from that shell; checks that need a visible window or the native
+gbctl and the live checks from that shell; checks that need a visible window or the native
 clipboard still need a private display. By hand, the same setup is:
 
 1. Copy the browser installation to a writable scratch directory. In a dedicated shell,
    set `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME` and
    `XDG_RUNTIME_DIR` to separate scratch directories. Set the runtime directory's mode to
-   `0700` and export `ZEN_MCP_SOCKET="$XDG_RUNTIME_DIR/zen-mcp.sock"`.
+   `0700` and export `GECKOBRIDGE_SOCKET="$XDG_RUNTIME_DIR/geckobridge.sock"`.
 2. Run `node dist/cli.js install --browser <copy>` and start the browser copy with
    `--no-remote --profile <tmp-profile>`. Use a private display for native UI and clipboard
    checks. For fixtures without a visible UI requirement, use `--headless`.
-3. Run `zenctl` and the check scripts from the same shell so the MCP subprocesses inherit
+3. Run `gbctl` and the check scripts from the same shell so the MCP subprocesses inherit
    the same paths. Close the disposable browser when finished.
-4. For `node scripts/check-instances.ts <copy>/zen` and `node scripts/check-launch.ts <copy>/zen`, leave `ZEN_MCP_SOCKET` unset and
+4. For `node scripts/check-instances.ts <copy>/zen` and `node scripts/check-launch.ts <copy>/zen`, leave `GECKOBRIDGE_SOCKET` unset and
    put the isolated XDG directories under a short runtime directory, such as one created
    by `mktemp -d /run/user/$(id -u)/zi.XXXXXX`. The script starts and closes both
    headless processes and removes their profiles. Remove the scratch runtime directory
@@ -144,11 +144,11 @@ To check the local package contents, run `npm pack --dry-run`.
 
 | Symptom | Where to look |
 |---|---|
-| "Could not connect", the wrong browser or profile is used, a launch fails | `zen-browser-mcp doctor`: versions, installed loaders, running instances, which one is selected and why, the permission mode |
-| The bridge did not start, or a reload failed | `node scripts/zenctl.ts ping` (`bridge` version, `startError`, `onDisk`) and `zen-mcp.log` in the runtime directory: `$XDG_RUNTIME_DIR`, else `/run/user/<uid>`, else `$TMPDIR` |
-| A tool does the wrong thing on a page | Reproduce it in the sandbox with `zenctl` calls, then inspect bridge state with `zenctl eval` (`h.state`, `h.sessions`, `h.access`…) |
-| What agents did and when | `~/.local/state/zen-mcp/activity.jsonl`, or **Agent history** in the tab menu |
-| You need breakpoints in bridge code | The Browser Toolbox (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> after setting `devtools.chrome.enabled` and `devtools.debugger.remote-enabled` in `about:config`); bridge modules load from `resource://zenmcp/`, the page actor runs in the content process (multiprocess mode) |
+| "Could not connect", the wrong browser or profile is used, a launch fails | `geckobridge doctor`: versions, installed loaders, running instances, which one is selected and why, the permission mode |
+| The bridge did not start, or a reload failed | `node scripts/gbctl.ts ping` (`bridge` version, `startError`, `onDisk`) and `geckobridge.log` in the runtime directory: `$XDG_RUNTIME_DIR`, else `/run/user/<uid>`, else `$TMPDIR` |
+| A tool does the wrong thing on a page | Reproduce it in the sandbox with `gbctl` calls, then inspect bridge state with `gbctl eval` (`h.state`, `h.sessions`, `h.access`…) |
+| What agents did and when | `~/.local/state/geckobridge/activity.jsonl`, or **Agent history** in the tab menu |
+| You need breakpoints in bridge code | The Browser Toolbox (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> after setting `devtools.chrome.enabled` and `devtools.debugger.remote-enabled` in `about:config`); bridge modules load from `resource://geckobridge/`, the page actor runs in the content process (multiprocess mode) |
 
 For a bug report, attach the `doctor` output, the relevant log lines and a minimal page that
 reproduces the problem. Don't attach the whole activity log, HAR files, recipes or cookies

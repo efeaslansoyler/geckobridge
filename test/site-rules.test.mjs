@@ -43,7 +43,7 @@ test("a listed domain covers its subdomains, not look-alikes; only the mode's li
 
 test("CLI edits each list and switches between them without losing either", () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "zen-sites-"));
-  const file = path.join(directory, "zen-mcp/config.json");
+  const file = path.join(directory, "geckobridge/config.json");
   const run = (...args) =>
     execFileSync(process.execPath, ["dist/cli.js", "config", ...args], {
       env: { ...process.env, XDG_CONFIG_HOME: directory, LANG: "en_US.UTF-8" },
@@ -63,7 +63,7 @@ test("CLI edits each list and switches between them without losing either", () =
     assert.deepEqual(read().sites, { mode: "allowlist", blocklist: ["bank.test"], allowlist: ["work.test"] });
     const before = fs.readFileSync(file, "utf8");
     assert.throws(() => run("site", "allow", "valid.test", "file:///bad"));
-    assert.throws(() => run("site", "ask", "valid.test"), /Use: zen-browser-mcp config site/);
+    assert.throws(() => run("site", "ask", "valid.test"), /Use: geckobridge config site/);
     assert.equal(fs.readFileSync(file, "utf8"), before);
   } finally {
     fs.rmSync(directory, { recursive: true });

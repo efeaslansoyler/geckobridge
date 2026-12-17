@@ -48,7 +48,7 @@ export default defineConfig([
   {
     // The bridge entry point is a classic script that autoconfig runs with loadSubScript.
     files: ["browser/main.js"],
-    languageOptions: { sourceType: "script", globals: { zenMcpDir: "readonly", zenMcpName: "readonly" } },
+    languageOptions: { sourceType: "script", globals: { geckoBridgeDir: "readonly", geckoBridgeName: "readonly" } },
   },
   {
     files: ["src/**", "test/**", "scripts/**", "*.mjs"],

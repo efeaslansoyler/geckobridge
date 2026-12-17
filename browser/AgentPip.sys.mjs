@@ -4,7 +4,7 @@ const { agentTheme, applyTheme, agentIcon } = ChromeUtils.importESModule(
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
-const ID = "zen-mcp-pip";
+const ID = "geckobridge-pip";
 const DEFAULT_WIDTH = 360;
 const MIN_WIDTH = 240;
 const MAX_WIDTH = 680;

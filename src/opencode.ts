@@ -114,20 +114,29 @@ export async function openCodePlugin(
   };
 }
 
+const pluginsDir = (env: NodeJS.ProcessEnv, home: string) =>
+  path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "opencode", "plugins");
 export function openCodePluginFile(env = process.env, home = os.homedir()) {
-  return path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "opencode", "plugins", "zen-browser.js");
+  return path.join(pluginsDir(env, home), "geckobridge.js");
 }
-const MARKER = "// zen-browser-mcp plugin";
+// why: Before 0.5.0 the plugin was zen-browser.js, and OpenCode would load it next to the new one.
+export function legacyOpenCodePluginFile(file = openCodePluginFile()) {
+  return path.join(path.dirname(file), "zen-browser.js");
+}
+const MARKER = "// geckobridge plugin";
+const LEGACY_MARKER = "// zen-browser-mcp plugin";
 export function openCodePluginSource() {
   const module = path.join(PACKAGE_DIR, "dist", "opencode.js");
   const specifier = IS_WINDOWS ? pathToFileURL(module).href : module;
   return `${MARKER}: delivers what you send from the browser. Remove with \`${PACKAGE} hooks uninstall\`.
 import { openCodePlugin } from ${JSON.stringify(specifier)};
-export const ZenBrowser = (input) => openCodePlugin(input);
+export const GeckoBridge = (input) => openCodePlugin(input);
 `;
 }
 
 export function configureOpenCodePlugin(action: "install" | "uninstall", file = openCodePluginFile()) {
+  const legacy = legacyOpenCodePluginFile(file);
+  if (legacyOpenCodePluginInstalled(file)) fs.rmSync(legacy);
   if (action === "install") {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, openCodePluginSource());
@@ -138,6 +147,14 @@ export function configureOpenCodePlugin(action: "install" | "uninstall", file = 
 export function openCodePluginInstalled(file = openCodePluginFile()) {
   try {
     return fs.readFileSync(file, "utf8").startsWith(MARKER);
+  } catch {
+    return false;
+  }
+}
+
+export function legacyOpenCodePluginInstalled(file = openCodePluginFile()) {
+  try {
+    return fs.readFileSync(legacyOpenCodePluginFile(file), "utf8").startsWith(LEGACY_MARKER);
   } catch {
     return false;
   }

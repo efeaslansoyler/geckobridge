@@ -4,12 +4,12 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const T3 = { T3CODE_THREAD_ID: "nested-test-thread", T3CODE_CLI_PATH: "/bin/t3" };
-const CHANNEL = ["--dangerously-load-development-channels", "server:zen"];
+const CHANNEL = ["--dangerously-load-development-channels", "server:geckobridge"];
 
 // why: Process ancestry is what is under test, so each step is a real process; the last one is the MCP server.
 function delivery(...steps) {
   const env = { ...process.env, ZEN_TEST_CHAIN: JSON.stringify(steps) };
-  for (const name of ["T3CODE_THREAD_ID", "T3CODE_CLI_PATH", "ZEN_MCP_CHANNEL"]) delete env[name];
+  for (const name of ["T3CODE_THREAD_ID", "T3CODE_CLI_PATH", "GECKOBRIDGE_CHANNEL"]) delete env[name];
   const script = path.join(import.meta.dirname, "support/process-chain.mjs");
   return JSON.parse(execFileSync(process.execPath, [script], { env, encoding: "utf8" }));
 }

@@ -196,7 +196,7 @@ def launch(stack, tool, browser, run, env, kitsune, zenpilot, harness):
     )
     flags = []
     if tool == "zen-browser-mcp":
-        config = Path(env["XDG_CONFIG_HOME"]) / "zen-mcp"
+        config = Path(env["XDG_CONFIG_HOME"]) / "geckobridge"
         config.mkdir()
         (config / "config.json").write_text(
             json.dumps(
@@ -244,7 +244,7 @@ def launch(stack, tool, browser, run, env, kitsune, zenpilot, harness):
         )
     stack.callback(stop, proc)
     if tool == "zen-browser-mcp":
-        wait_for(lambda: Path(env["ZEN_MCP_SOCKET"]).is_socket(), proc)
+        wait_for(lambda: Path(env["GECKOBRIDGE_SOCKET"]).is_socket(), proc)
         return ["node", str(ROOT / "dist/cli.js")]
     wait_for(lambda: port_ready(port), proc)
     return [str(zenpilot / ".venv/bin/zenpilot")]
@@ -273,8 +273,8 @@ def trial(args, tool, task, repeat, harness, browsers, env_base):
             path.mkdir(mode=0o700)
             env[key] = str(path)
         env.update(
-            ZEN_MCP_SOCKET=str(Path(env["XDG_RUNTIME_DIR"]) / "zen-mcp.sock"),
-            ZEN_MCP_CHANNEL="0",
+            GECKOBRIDGE_SOCKET=str(Path(env["XDG_RUNTIME_DIR"]) / "geckobridge.sock"),
+            GECKOBRIDGE_CHANNEL="0",
         )
         work = run / "work"
         work.mkdir()
@@ -306,7 +306,7 @@ def trial(args, tool, task, repeat, harness, browsers, env_base):
                 + "".join(
                     f"{k} = {json.dumps(v)}\n"
                     for k, v in env.items()
-                    if k.startswith(("XDG_", "KITSUNE_", "ZENPILOT_", "ZEN_MCP_"))
+                    if k.startswith(("XDG_", "KITSUNE_", "ZENPILOT_", "GECKOBRIDGE_"))
                 )
                 + f"HOME = {json.dumps(env['HOME'])}\n"
             )
@@ -422,7 +422,7 @@ def main():
         app_dir = Path(directory)
         clean = app_dir / "competitors"
         shutil.copytree(args.browser.parent, clean, symlinks=True)
-        for name in ("zen-mcp.cfg", "defaults/pref/zen-mcp-prefs.js"):
+        for name in ("geckobridge.cfg", "defaults/pref/geckobridge-prefs.js"):
             (clean / name).unlink(missing_ok=True)
         own = app_dir / "ours"
         shutil.copytree(clean, own, symlinks=True)

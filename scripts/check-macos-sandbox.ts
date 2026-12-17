@@ -18,12 +18,12 @@ const info = JSON.parse(
     const {classes: Cc, interfaces: Ci} = Components;
     const res = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
     if (${baseline}) {
-      res.setSubstitution("zenmcp-child", res.getSubstitution("zenmcp"));
+      res.setSubstitution("geckobridge-child", res.getSubstitution("geckobridge"));
       // why: Force a fresh module URL even if another tab already loaded the working actor.
-      ChromeUtils.unregisterWindowActor("ZenMcp");
-      ChromeUtils.registerWindowActor("ZenMcp", {
-        parent: { esModuleURI: "resource://zenmcp/actors/ZenMcpParent.sys.mjs?baseline" },
-        child: { esModuleURI: "resource://zenmcp-child/actors/ZenMcpChild.sys.mjs?baseline" },
+      ChromeUtils.unregisterWindowActor("GeckoBridge");
+      ChromeUtils.registerWindowActor("GeckoBridge", {
+        parent: { esModuleURI: "resource://geckobridge/actors/GeckoBridgeParent.sys.mjs?baseline" },
+        child: { esModuleURI: "resource://geckobridge-child/actors/GeckoBridgeChild.sys.mjs?baseline" },
         safeForUntrustedWebProcess: true,
         allFrames: true,
       });
@@ -32,8 +32,8 @@ const info = JSON.parse(
       browser: Services.appinfo.name, version: Services.appinfo.version,
       disabled: Services.env.exists("MOZ_DISABLE_CONTENT_SANDBOX"),
       effectiveContentSandboxLevel: Cc["@mozilla.org/sandbox/sandbox-settings;1"].getService(Ci.mozISandboxSettings).effectiveContentSandboxLevel,
-      child: res.getSubstitution("zenmcp-child").spec,
-      bridge: res.getSubstitution("zenmcp").spec,
+      child: res.getSubstitution("geckobridge-child").spec,
+      bridge: res.getSubstitution("geckobridge").spec,
     };
   })()`,
   }),
@@ -42,7 +42,8 @@ console.log(info);
 assert.equal(info.disabled, false);
 assert(info.effectiveContentSandboxLevel >= 3);
 if (baseline) assert.equal(info.child, info.bridge);
-else assert.match(decodeURI(info.child), /\/Library\/Application Support\/zen-mcp\/Extensions\/child\/zen-mcp-/);
+else
+  assert.match(decodeURI(info.child), /\/Library\/Application Support\/geckobridge\/Extensions\/child\/geckobridge-/);
 const serve = await httpFixtures();
 const url = serve(
   `<!doctype html><title>Actor probe</title><button onclick="this.textContent='Clicked'">Probe</button>`,

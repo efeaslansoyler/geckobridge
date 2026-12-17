@@ -1,15 +1,15 @@
 # Architecture
 
-zen-browser-mcp lets AI agents (Claude Code, Codex, any MCP client) use your
+geckobridge lets AI agents (Claude Code, Codex, any MCP client) use your
 Zen or Firefox-based browser with your window and logins. Input reaches pages as
 trusted events through the page actor without starting the remote agent or WebDriver.
 
 ```
 MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser/main.js (browser parent process)
 (Claude, Codex…)      tool schemas,     $XDG_RUNTIME_DIR/   ├─ Island.sys.mjs   status island, prompts
-                      agent identity    zen-mcp/<id>.sock  ├─ TabMenu, Picks   tab menu, element picker
+                      agent identity    geckobridge/<id>.sock  ├─ TabMenu, Picks   tab menu, element picker
                                                             ├─ *Tools.sys.mjs   tool implementations
-                                                            └─ JSWindowActor ──▶ actors/ZenMcpChild.sys.mjs
+                                                            └─ JSWindowActor ──▶ actors/GeckoBridgeChild.sys.mjs
                                                                                  (every frame, page process)
 ```
 
@@ -19,16 +19,16 @@ MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser
 
 | File | Role |
 |---|---|
-| `cli.ts` | The `zen-browser-mcp` command: no arguments runs the MCP server. Setup and configuration commands are listed by `--help`. |
+| `cli.ts` | The `geckobridge` command: no arguments runs the MCP server. Setup and configuration commands are listed by `--help`. |
 | `server.ts` | The MCP server: registers the tools, agent identity and per-call session, channel and lifecycle subscriptions |
 | `tools.ts`, `instructions.ts` | Tool schemas, descriptions and answer timeouts; server instructions |
 | `claude.ts` | Channel detection and the Claude conversation title |
-| `skill.ts` | `skill install`: copies `skills/zen-browser` into Claude Code's and Codex's skill folders, with a hash and the version in `.installed`. The server refreshes copies that still match their hash and aren't from a newer version, unless it runs from a checkout |
+| `skill.ts` | `skill install`: copies `skills/geckobridge` into Claude Code's and Codex's skill folders, with a hash and the version in `.installed`. The server refreshes copies that still match their hash and aren't from a newer version, unless it runs from a checkout |
 | `zen.ts` | Socket client: one request per connection (`call`) and long-lived subscriptions (`subscribe`) |
 | `instances.ts` | Live instance discovery, stale endpoint cleanup and sticky browser selection |
 | `launch.ts`, `profiles.ts` | Resolve an installation, check launch permission, prepare and manage profiles, start the browser and wait for its bridge |
 | `paths.ts`, `i18n.ts` | Package name and every user-visible path in one place; English or Turkish CLI text from the locale |
-| `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/zen-mcp/config.json` |
+| `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/geckobridge/config.json` |
 | `codex-watch.ts` | Watches the Codex service and connects open Codex conversations (see [codex.md](codex.md)) |
 | `codex-hooks.ts`, `codex-relay.ts`, `delivery.ts` | Codex lifecycle hooks (fallback), per-thread receiver, `codex queue` and `t3 thread send` delivery |
 | `hooks.ts` | `hooks install`: prompt hooks for Claude Code and Antigravity CLI, plus the Codex hooks and the OpenCode plugin |
@@ -38,8 +38,8 @@ MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser
 ### Browser side (`browser/`)
 
 The loader is a few lines of [autoconfig](https://support.mozilla.org/kb/customizing-firefox-using-autoconfig):
-`zen-browser-mcp install` adds a marked block to the browser's `.cfg` that maps
-`resource://zenmcp/` to the data directory (usually `~/.local/share/zen-mcp`) and
+`geckobridge install` adds a marked block to the browser's `.cfg` that maps
+`resource://geckobridge/` to the data directory (usually `~/.local/share/geckobridge`) and
 loads `main.js` with `loadSubScript`. Developers can link that directory to
 the checkout's `browser/`.
 
@@ -73,15 +73,15 @@ shared context lets tests replace helpers with fakes (see `test/support/bridge.m
 | `Recordings.sys.mjs` | "Show me once": publishes the recorded tabs to content processes, cleans and collects their steps, screenshots each step |
 | `Demonstrations.sys.mjs` | "Show me once" end to end: record, review, save; `show_me`, and "Record steps for an agent…" in the page menu with sending to a session |
 | `RecordingReview.sys.mjs` | The island's review after a recording: name, delete steps, values that change every time, Play |
-| `Recipes.sys.mjs` | Saved recordings (`~/.local/state/zen-mcp/recipes/<id>/`), their text for agents, the `recipes` tool; the CLI uses it too |
+| `Recipes.sys.mjs` | Saved recordings (`~/.local/state/geckobridge/recipes/<id>/`), their text for agents, the `recipes` tool; the CLI uses it too |
 | `SiteRules.sys.mjs` | Config normalization and domain matching for blocklists and allowlists |
 | `Cancellation.sys.mjs` | Real Stop: cancels waits, typing, drags and navigation in flight |
 | `NetworkLog.sys.mjs`, `NetworkFilters.sys.mjs`, `NetworkControl.sys.mjs`, `HarCapture.sys.mjs`, `DownloadLog.sys.mjs` | Tab network logs and their URL, method, status and type filters, in-memory HTTP rules, redacted HAR lifecycle and download tracking |
 | `Artifacts.sys.mjs`, `TabVideo.sys.mjs` | Silent PDF printing, bounded tab snapshots encoded by a bridge-side ffmpeg subprocess, private file expiry |
 | `AgentData.sys.mjs` | Agent-mode first-party cookies through the Gecko cookie service and top-level Web Storage through a dedicated page actor query |
 | `ReadSnapshots`, `ScreenshotCache`, `ScreenshotHistory`, `InputMotion`, `BrowserSettings`, `ExtensionPanels`, `Clipboard`, `ReactInspect` | Read diffs, `if_changed` screenshots, screenshot IDs and scales, human-like input, per-tab emulation, extension popups, clipboard consent, React tree |
-| `actors/ZenMcpChild.sys.mjs` | Runs in every frame: answers the parent's queries and owns per-page state (refs, held input, cursor, pending questions); `form_input`, `file_upload`, console, clipboard targets, axe. Its one message to the parent is a recorded step |
-| `actors/ZenMcpParent.sys.mjs` | Passes recorded steps to `Recordings` (observer topic), adding the tab and page URL itself |
+| `actors/GeckoBridgeChild.sys.mjs` | Runs in every frame: answers the parent's queries and owns per-page state (refs, held input, cursor, pending questions); `form_input`, `file_upload`, console, clipboard targets, axe. Its one message to the parent is a recorded step |
+| `actors/GeckoBridgeParent.sys.mjs` | Passes recorded steps to `Recordings` (observer topic), adding the tab and page URL itself |
 | `actors/PageReader`, `ElementInfo` | Roles, declared and inferred names, and the `read_page`/`find` tree; selectors, styles, component chains and raw source hints for picks |
 | `actors/InputDriver`, `Overlays`, `Picker` | Input through the browser's own `EventUtils` with hit testing; virtual cursor, ripple, `ask_user` outline and `highlight` frames; the element picker |
 | `actors/WebVitals` | Local TTFB, FCP, LCP, CLS and INP for the current document, or why one is unsupported |
@@ -107,12 +107,12 @@ another session, and a bridge reload or quit cancel calls in the browser.
 
 ## Browser instances
 
-Every bridge binds a private socket in `$XDG_RUNTIME_DIR/zen-mcp/` on Linux/macOS (directory
+Every bridge binds a private socket in `$XDG_RUNTIME_DIR/geckobridge/` on Linux/macOS (directory
 mode `0700`, socket and metadata mode `0600`). Linux falls back to `/run/user/<uid>` when
 available. With a shared temporary directory the instance directory has a per-user suffix. On
 Windows, where Gecko does not support Unix domain sockets (`nsIServerSocket.initWithFilename`),
 the bridge binds an ephemeral `127.0.0.1` loopback TCP port with a per-instance random auth
-token and stores `port` and `token` in `%LOCALAPPDATA%\zen-mcp\runtime\zen-mcp\<id>.json`
+token and stores `port` and `token` in `%LOCALAPPDATA%\geckobridge\runtime\geckobridge\<id>.json`
 (clients include `token` in the first JSON line of every connection, and error messages redact
 it). The socket name is a short random ID minted on each bind. The matching `<id>.json` contains
 `browser`, `installationDir`, `profileDir`,
@@ -123,22 +123,22 @@ publishes metadata atomically after binding, updates focus on activation at most
 twice per second, and removes its files on stop. Discovery checks the PID and
 socket listener and removes entries left by crashes.
 
-The resolver uses `ZEN_MCP_SOCKET` directly when explicitly pinned. For discovery
+The resolver uses `GECKOBRIDGE_SOCKET` directly when explicitly pinned. For discovery
 the client flags `--browser`, `--profile` and `--browser-mode` override their
 corresponding environment variables, then config. The mode defaults to
 `together` and is fixed for the MCP process. Discovery applies mode and installation
 filters before using focus and startup time to rank eligible instances.
 
 - `together` discovers user profiles and applies the optional profile selector.
-  Older metadata defaults to this mode. The legacy `$XDG_RUNTIME_DIR/zen-mcp.sock`
+  Older metadata defaults to this mode. The legacy `$XDG_RUNTIME_DIR/geckobridge.sock`
   is available in this mode with automatic browser and profile selection.
 - `agent` and `autonomous-agent` match the persistent `agent` profile under
-  `$XDG_STATE_HOME/zen-mcp/profiles/<installation-slug>/`. The slug includes a
+  `$XDG_STATE_HOME/geckobridge/profiles/<installation-slug>/`. The slug includes a
   hash of the canonical installation directory. Both modes reuse a live instance
   for that profile with its current window mode and permission behavior.
 - `scratch` and `autonomous` discover only instances with the requested mode and
   the MCP process's random owner ID. Their profiles live under
-  `$XDG_STATE_HOME/zen-mcp/profiles/temporary/`.
+  `$XDG_STATE_HOME/geckobridge/profiles/temporary/`.
 
 If selection finds no live bridge, an MCP browser tool can start the selected
 installation, or the first installation found (Zen first). In `together` it uses
@@ -148,12 +148,12 @@ one approval and launch attempt per server. The server spawns the browser
 detached with the inherited XDG environment, then waits up to 30 seconds
 for discovery to publish its bridge. The result becomes the sticky selection.
 Dedicated profiles use `--profile` with a separate instance and a seed `user.js`.
-The launcher sets `ZEN_MCP_BROWSER_MODE` and identifies the launched profile in
+The launcher sets `GECKOBRIDGE_BROWSER_MODE` and identifies the launched profile in
 the browser process environment. The bridge checks that identity against its
 actual profile directory before enabling autonomous rules or managed shutdown.
 It reports its effective mode in `tabs_context_mcp` for dedicated profiles.
 Doctor, hooks, subscriptions and standalone bridge clients only connect to
-existing browsers. A `ZEN_MCP_SOCKET` pin also bypasses launch.
+existing browsers. A `GECKOBRIDGE_SOCKET` pin also bypasses launch.
 
 The `profile_lease` connection follows the MCP process independently of pick
 delivery and reconnects after a bridge reload. For a temporary profile the owning
@@ -188,7 +188,7 @@ when the selected instance has no queued picks.
   at initialize, Codex conversations through `codex-watch` or lifecycle hooks. Menus ("Give to session",
   pick targets) list live sessions only, named by conversation title. When the last
   connection closes, access survives a 5 s grace period, then the session leaves its tabs; a
-  tab with no member left returns to the user (it stays open). Connectionless sessions (one-off calls such as `zenctl`) are never listed.
+  tab with no member left returns to the user (it stays open). Connectionless sessions (one-off calls such as `gbctl`) are never listed.
   They are swept after ten idle minutes without tabs, or after 24 idle hours while they
   still belong to a tab.
 - Claude conversation titles come from Claude Code's session files
@@ -223,7 +223,7 @@ when the selected instance has no queued picks.
   a waiting call's result carries the note; other members get it, and sessions that were interrupted
   or told `user_control` are woken, through the inbox. Each member then owes a read: acting tools are
   refused until one of its earlier calls read or navigated the tab (screenshots, scrolling and waiting
-  are free, hovering isn't; a call that a takeover cancelled doesn't count). State lives in `zenMcpState`, so a
+  are free, hovering isn't; a call that a takeover cancelled doesn't count). State lives in `geckoBridgeState`, so a
   reload keeps it; `TabAccess.clear` (tab closed, taken back, last member gone) ends it. Page
   JavaScript that was already running can't be stopped, only its result is dropped.
 - Calls on one tab run in order; calls on different tabs run side by side, and calls without a
@@ -240,7 +240,7 @@ when the selected instance has no queued picks.
 
 ## Permissions
 
-`~/.config/zen-mcp/config.json`: `{"mode": "ask" | "auto" | "custom", "sites": {"mode": "blocklist" | "allowlist", "blocklist": [], "allowlist": []}, "workspace": "Agents", "container": "Agent", "browser": "Zen", "profile": "Default", "browserMode": "together", "launch": "allow"}`
+`~/.config/geckobridge/config.json`: `{"mode": "ask" | "auto" | "custom", "sites": {"mode": "blocklist" | "allowlist", "blocklist": [], "allowlist": []}, "workspace": "Agents", "container": "Agent", "browser": "Zen", "profile": "Default", "browserMode": "together", "launch": "allow"}`
 (`workspace` is the optional Zen space for new agent tabs. See [Browser instances](#browser-instances) for `browser`, `profile` and `browserMode`).
 
 - **Operations and templates** (`Policy.sys.mjs`, shared with the CLI): every tool call is an
@@ -280,7 +280,7 @@ asks for a note and a target session) and recipes the user recorded go through
    connection (it also keeps the session live) and acknowledges each event; it tells the
    bridge its push path when it connects:
    - **Claude Code** through [channels](https://code.claude.com/docs/en/channels): when Claude
-     runs with `--dangerously-load-development-channels server:zen`, `claude.ts` detects the
+     runs with `--dangerously-load-development-channels server:geckobridge`, `claude.ts` detects the
      flag on the client's own process, declares `claude/channel` and forwards events as
      `notifications/claude/channel`. Claude Code ignores the flag in `-p` mode and under the
      Agent SDK (stream-json input, e.g. T3 Code), so those sessions have no push path.
@@ -293,10 +293,10 @@ asks for a note and a target session) and recipes the user recorded go through
      push path. A client that T3 starts through a wrapper process that stays alive looks nested
      too.
    - **OpenCode** through the plugin `hooks install` writes to
-     `~/.config/opencode/plugins/zen-browser.js` (`opencode.ts`). OpenCode gives its MCP
+     `~/.config/opencode/plugins/geckobridge.js` (`opencode.ts`). OpenCode gives its MCP
      servers only `OPENCODE_PID`, but a plugin runs inside OpenCode with its API client: it
-     listens on `$XDG_RUNTIME_DIR/zen-mcp-opencode/<OpenCode PID>.sock` (in a shared temp
-     directory, a private per-user `zen-mcp-<hash>-opencode` folder), the MCP process (its
+     listens on `$XDG_RUNTIME_DIR/geckobridge-opencode/<OpenCode PID>.sock` (in a shared temp
+     directory, a private per-user `geckobridge-<hash>-opencode` folder), the MCP process (its
      child) pushes there, and the plugin sends the text as a new prompt to the session the user
      last wrote to (`session.promptAsync`, with that session's agent and model). Before the
      user's first message there is no session to send to, so the push is refused and the
@@ -328,7 +328,7 @@ its next action. After sending, the island says which of these happened.
 
 `DownloadLog` adds a view to Gecko's download list and keeps downloads whose source browsing
 context belongs to an agent tab (or a popup it opened). Each one appends JSON lines to
-`$XDG_RUNTIME_DIR/zen-mcp-downloads/<id>-<time>.jsonl` on start, every 10 % and at the end, with the
+`$XDG_RUNTIME_DIR/geckobridge-downloads/<id>-<time>.jsonl` on start, every 10 % and at the end, with the
 sha256 when done (hashed in 4 MB chunks so the UI never blocks). Agents with a background
 monitor watch that file; others call `downloads wait`. The bridge deletes the file five
 minutes after the download ends. Gecko's native file-handling dialog can open before a download
@@ -346,7 +346,7 @@ when waiting for an element to appear. The third identical page read in a row
 to `wait_for`, `watch` and `downloads` instead of polling. For longer waits and for following changes,
 `watch` starts a background check on an agent tab (`Watches.sys.mjs`): text or a selector
 appearing or disappearing, or every change of a selector's text. Results go to
-`$XDG_RUNTIME_DIR/zen-mcp-watch/<id>-<time>.jsonl` (`started`, `matched`/`changed`, and a final
+`$XDG_RUNTIME_DIR/geckobridge-watch/<id>-<time>.jsonl` (`started`, `matched`/`changed`, and a final
 line), written by the same `EventFiles` helper as downloads. Checks use a light query path
 that doesn't belong to a tool call, so a call ending or being cancelled doesn't cancel them;
 the watch re-checks tab access and site rules itself on every tick. A watch ends at its first
@@ -365,9 +365,9 @@ works; a call refused by a hold says to start one instead of retrying. A hold wa
 
 ## Other files at runtime
 
-- `$XDG_RUNTIME_DIR/zen-mcp.log`: bridge errors (the browser's stderr goes nowhere).
-- `~/.local/state/zen-mcp/activity.jsonl`: one line per tool call (time, tool, tab, site, session name, island label, action description, destination, error); rotated at 5 MB. The tab menu's **Agent history** reads its tail (`ActivityView.sys.mjs`); **Full history…** renders it to `$XDG_RUNTIME_DIR/zen-mcp-history.html` (0600) with every field HTML-escaped and opens it in a new user tab.
-- `$XDG_RUNTIME_DIR/zen-mcp-picks/`: pick screenshots (last 20).
+- `$XDG_RUNTIME_DIR/geckobridge.log`: bridge errors (the browser's stderr goes nowhere).
+- `~/.local/state/geckobridge/activity.jsonl`: one line per tool call (time, tool, tab, site, session name, island label, action description, destination, error); rotated at 5 MB. The tab menu's **Agent history** reads its tail (`ActivityView.sys.mjs`); **Full history…** renders it to `$XDG_RUNTIME_DIR/geckobridge-history.html` (0600) with every field HTML-escaped and opens it in a new user tab.
+- `$XDG_RUNTIME_DIR/geckobridge-picks/`: pick screenshots (last 20).
 
 ## Frames
 

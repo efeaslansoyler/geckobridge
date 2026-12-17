@@ -5,10 +5,10 @@ edit loop and [docs/testing.md](docs/testing.md) for the live checks.
 
 - **The bridge runs inside the user's real browser.** Test on a copy or in your own tabs;
   never act on the user's tabs without `request_tab` approval.
-- After changing `browser/`: `node scripts/zenctl.ts reload` in the sandbox (it fails loudly
+- After changing `browser/`: `node scripts/gbctl.ts reload` in the sandbox (it fails loudly
   if the new version didn't start). Reload the user's own bridge only when they ask: a reload
   cancels every running agent call. Copy `browser/` to the installed directory first
-  (`~/.local/share/zen-mcp`) unless it is a symlink to the checkout. After changing `src/`:
+  (`~/.local/share/geckobridge`) unless it is a symlink to the checkout. After changing `src/`:
   run `npm run build`; MCP clients must reconnect.
 - `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` must pass. For
   behavior that depends on Gecko, also run the matching `scripts/check-*.ts` live check.
@@ -17,7 +17,7 @@ edit loop and [docs/testing.md](docs/testing.md) for the live checks.
   `node scripts/sandbox.ts up`, then `source` the printed env file in the same shell. This is
   required from a worktree or next to other agents. If a check uses the user's config,
   confirm `"mode": "auto"` afterwards.
-- `zenctl` calls are one-off sessions unless you pass `--session <name>`. Clean up tabs you
+- `gbctl` calls are one-off sessions unless you pass `--session <name>`. Clean up tabs you
   open.
 - Check [docs/gecko-pitfalls.md](docs/gecko-pitfalls.md) before debugging browser behavior,
   and add new pitfalls there.

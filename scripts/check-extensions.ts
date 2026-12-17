@@ -30,7 +30,7 @@ async function tool(name: string, args: Record<string, unknown> = {}): Promise<C
   return content;
 }
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), "zen-extension-fixture-"));
-const extensionId = `zen-mcp-ui-${Date.now()}@local.invalid`;
+const extensionId = `geckobridge-ui-${Date.now()}@local.invalid`;
 fs.writeFileSync(
   path.join(directory, "manifest.json"),
   JSON.stringify({
@@ -87,7 +87,7 @@ try {
   async function answerSwitch(allow: boolean) {
     for (let i = 0; i < 100; i++) {
       const answered = await chrome(
-        `(()=>{if(h.island.state!=="ask")return false;const node=h.findTab(${tabId}).ownerDocument.getElementById('zen-mcp-island');if(!node.textContent.includes('Zen disposable UI fixture'))return false;node.querySelector(${JSON.stringify(allow ? ".ok" : ".cancel")}).click();return true;})()`,
+        `(()=>{if(h.island.state!=="ask")return false;const node=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!node.textContent.includes('Zen disposable UI fixture'))return false;node.querySelector(${JSON.stringify(allow ? ".ok" : ".cancel")}).click();return true;})()`,
       );
       if (answered) return;
       await sleep(50);

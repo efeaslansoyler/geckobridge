@@ -100,7 +100,7 @@ export class VirtualCursor {
     const win = this.env.window();
     const { host, root } = overlayHost(
       this.env,
-      "zen-mcp-cursor",
+      "geckobridge-cursor",
       CURSOR_CSS,
       "left: 0 !important; top: 0 !important;",
     );
@@ -194,7 +194,7 @@ export class VirtualCursor {
 export function ripple(env, x, y) {
   const { host, root } = overlayHost(
     env,
-    "zen-mcp-ripple",
+    "geckobridge-ripple",
     RIPPLE_CSS,
     `left: ${x}px !important; top: ${y}px !important;`,
   );
@@ -235,7 +235,7 @@ const SIDE = 8;
 export function highlight(env, items) {
   const doc = env.document();
   const win = env.window();
-  const { host, root } = overlayHost(env, "zen-mcp-highlight", HIGHLIGHT_CSS);
+  const { host, root } = overlayHost(env, "geckobridge-highlight", HIGHLIGHT_CSS);
   const parts = items.map(({ element, label, number }) => {
     const ring = doc.createElement("div");
     ring.className = "ring";
@@ -290,8 +290,8 @@ export function highlight(env, items) {
 export function outlineAndWait(env, { target, wait, timeout }) {
   const doc = env.document();
   const win = env.window();
-  for (const old of doc.querySelectorAll("zen-mcp-ask")) old.remove();
-  const { host, root } = overlayHost(env, "zen-mcp-ask", ASK_CSS);
+  for (const old of doc.querySelectorAll("geckobridge-ask")) old.remove();
+  const { host, root } = overlayHost(env, "geckobridge-ask", ASK_CSS);
   let box = null;
   if (target) {
     box = doc.createElement("div");

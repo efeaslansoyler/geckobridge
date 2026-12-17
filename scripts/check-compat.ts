@@ -15,9 +15,9 @@ const text = (content: Content[]) =>
 const parse = (content: Content[]) => JSON.parse(text(content));
 const command = (agent: AgentIdentity, tool: string, args: object = {}) => call(tool, args, 60_000, agent);
 const serve = await httpFixtures();
-const fixture = serve(`<!doctype html><meta charset="utf-8"><title>Zen MCP compatibility test</title>
+const fixture = serve(`<!doctype html><meta charset="utf-8"><title>GeckoBridge compatibility test</title>
 <style>body{font:20px system-ui;padding:40px;background:#fafafa}input,button{font:inherit;padding:12px}</style>
-<h1>Zen MCP compatibility test</h1><label>Message <input id="message"></label>
+<h1>GeckoBridge compatibility test</h1><label>Message <input id="message"></label>
 <button onclick="document.getElementById('result').textContent='Result: '+document.getElementById('message').value">Run test</button><p id="result">Waiting</p>`);
 
 if (process.argv.includes("--reload")) {
@@ -65,7 +65,7 @@ for (const name of ["claude-code", "codex-mcp-client", "Example Agent"]) {
       await call("chrome_eval", {
         code: `(() => {
       const tab=h.findTab(${tabId});
-      const island=tab.ownerDocument.getElementById('zen-mcp-island');
+      const island=tab.ownerDocument.getElementById('geckobridge-island');
       return {tabAgent:tab.getAttribute('data-zen-agent'),islandAgent:island.getAttribute('data-zen-agent'),label:island.getAttribute('aria-label'),accent:tab.style.getPropertyValue('--zen-agent-accent')};
     })()`,
       }),

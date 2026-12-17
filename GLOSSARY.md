@@ -1,4 +1,4 @@
-# zen-browser-mcp
+# GeckoBridge
 
 A bridge between the user's own Zen or Firefox-based browser and their coding agents. It carries
 precise context between the two; the agent, never the bridge, edits the user's code.

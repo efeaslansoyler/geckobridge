@@ -8,13 +8,13 @@ for (const name of ["Agent", "InputMotion", "Cancellation", "ReactInspect"]) {
   modules.set(`${name}.sys.mjs`, await import(new URL(`${name}.sys.mjs`, browser)));
 }
 for (const name of fs.readdirSync(new URL("actors/", browser))) {
-  if (name.endsWith(".sys.mjs") && !name.startsWith("ZenMcp"))
+  if (name.endsWith(".sys.mjs") && !name.startsWith("GeckoBridge"))
     modules.set(name, await import(new URL(`actors/${name}`, browser)));
 }
 const source = fs
-  .readFileSync(new URL("actors/ZenMcpChild.sys.mjs", browser), "utf8")
-  .replaceAll("import.meta.url", JSON.stringify("file:///browser/actors/ZenMcpChild.sys.mjs"))
-  .replace("export class ZenMcpChild", "globalThis.Actor = class ZenMcpChild");
+  .readFileSync(new URL("actors/GeckoBridgeChild.sys.mjs", browser), "utf8")
+  .replaceAll("import.meta.url", JSON.stringify("file:///browser/actors/GeckoBridgeChild.sys.mjs"))
+  .replace("export class GeckoBridgeChild", "globalThis.Actor = class GeckoBridgeChild");
 
 export function loadActor(globals = {}, { timers = { setTimeout, clearTimeout } } = {}) {
   const context = vm.createContext({

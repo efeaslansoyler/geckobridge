@@ -9,7 +9,7 @@ import { call, subscribe, type Content } from "../src/zen.ts";
 import { withSourceStackServer } from "./support/source-stack-server.ts";
 import "./support/require-sandbox.ts";
 
-const work = path.resolve(process.argv[2] ?? path.join(os.homedir(), ".cache", "zen-mcp-stacks"));
+const work = path.resolve(process.argv[2] ?? path.join(os.homedir(), ".cache", "geckobridge-stacks"));
 const only = process.argv.slice(3);
 fs.mkdirSync(work, { recursive: true });
 
@@ -309,7 +309,7 @@ async function pick(url: string, name: string): Promise<string> {
     const note = `${token}: ${name}`;
     await chrome(`(() => {
       const win=h.findTab(${tabId}).ownerDocument.defaultView;
-      const el=win.document.getElementById('zen-mcp-island');
+      const el=win.document.getElementById('geckobridge-island');
       const select=el.querySelector('.target');select.value=${JSON.stringify(session)};
       select.dispatchEvent(new win.Event('change',{bubbles:true}));
       el.querySelector('.compose textarea').value=${JSON.stringify(note)};

@@ -11,7 +11,10 @@ import { discoverInstances, type Instance } from "../src/instances.ts";
 
 const binary = process.argv[2];
 const runtime = process.env.XDG_RUNTIME_DIR;
-assert(binary && runtime && !process.env.ZEN_MCP_SOCKET, "Use: node scripts/check-instances.ts <isolated Zen binary>");
+assert(
+  binary && runtime && !process.env.GECKOBRIDGE_SOCKET,
+  "Use: node scripts/check-instances.ts <isolated Zen binary>",
+);
 for (const key of ["XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"])
   assert(process.env[key]?.startsWith(runtime + "/"), `${key} must be inside the disposable XDG_RUNTIME_DIR.`);
 assert.equal(fs.statSync(runtime).mode & 0o777, 0o700);
@@ -34,7 +37,7 @@ async function until<T>(get: () => T | Promise<T>, label: string): Promise<NonNu
     if (result) return result;
     await sleep(100);
   }
-  throw new Error(`Timed out waiting for ${label}. See ${runtime}/zen-mcp.log.`);
+  throw new Error(`Timed out waiting for ${label}. See ${runtime}/geckobridge.log.`);
 }
 
 async function close(child: ChildProcess, signal: NodeJS.Signals) {
@@ -49,9 +52,9 @@ async function close(child: ChildProcess, signal: NodeJS.Signals) {
 }
 
 const cli = (...args: string[]) => execFileSync(process.execPath, ["dist/cli.js", ...args], { encoding: "utf8" });
-const zenctl = (instance: Instance, ...args: string[]) =>
-  execFileSync(process.execPath, ["scripts/zenctl.ts", ...args], {
-    env: { ...process.env, ZEN_MCP_SOCKET: instance.socket },
+const gbctl = (instance: Instance, ...args: string[]) =>
+  execFileSync(process.execPath, ["scripts/gbctl.ts", ...args], {
+    env: { ...process.env, GECKOBRIDGE_SOCKET: instance.socket },
     encoding: "utf8",
   }).trim();
 
@@ -65,7 +68,7 @@ async function connect(args: string[] = []) {
     new StdioClientTransport({
       command: process.execPath,
       args: ["dist/cli.js", ...args],
-      env: { ...env, ZEN_MCP_CHANNEL: "0" },
+      env: { ...env, GECKOBRIDGE_CHANNEL: "0" },
     }),
   );
   return client;
@@ -94,7 +97,7 @@ try {
   let first = both[0];
   const second = both[1];
   for (const entry of both) {
-    assert.equal(zenctl(entry, "eval", "Services.appinfo.processID"), String(entry.pid));
+    assert.equal(gbctl(entry, "eval", "Services.appinfo.processID"), String(entry.pid));
     assert.equal(entry.installationDir, path.dirname(fs.realpathSync(binary)));
     assert(entry.bridgeVersion && entry.startedAt > 0);
     assert.equal(fs.statSync(entry.socket).mode & 0o777, 0o600);
@@ -113,7 +116,7 @@ try {
   console.log("✓ config.json selects the second profile and MCP CLI flags select the first");
 
   assert.equal(
-    zenctl(
+    gbctl(
       first,
       "eval",
       `(() => {
@@ -136,8 +139,8 @@ try {
   assert.equal((await context(configured)).browser, "Zen / second");
   console.log("✓ Window activation drives automatic selection and existing MCP sessions stay on their profile");
 
-  execFileSync(process.execPath, ["scripts/zenctl.ts", "reload"], {
-    env: { ...process.env, ZEN_MCP_PROFILE: "first" },
+  execFileSync(process.execPath, ["scripts/gbctl.ts", "reload"], {
+    env: { ...process.env, GECKOBRIDGE_PROFILE: "first" },
     encoding: "utf8",
   });
   const oldSocket = first.socket;
@@ -151,7 +154,7 @@ try {
   console.log("✓ Reload replaces only its own socket and preserves MCP attachment to the same instance");
 
   const exited = once(children[0], "exit");
-  zenctl(
+  gbctl(
     first,
     "eval",
     `(() => {
@@ -162,7 +165,7 @@ try {
   );
   await Promise.race([exited, sleep(8000, undefined, { ref: false }).then(() => assert.fail("Zen did not quit"))]);
   assert(!fs.existsSync(first.socket) && !fs.existsSync(metadataPath(first)), "Stop left discovery files behind");
-  assert.equal(zenctl(second, "eval", "Services.appinfo.processID"), String(second.pid));
+  assert.equal(gbctl(second, "eval", "Services.appinfo.processID"), String(second.pid));
   const changed = await automatic.callTool({ name: "tabs_context_mcp", arguments: {} });
   assert(changed.isError);
   assert.match((changed.content as { text: string }[])[0].text, /browser changed from Zen \/ first to Zen \/ second/);

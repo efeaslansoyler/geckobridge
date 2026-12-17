@@ -11,7 +11,7 @@ const { tabId } = JSON.parse(text(await call("tabs_create_mcp")));
 const name = `Recording fixture ${randomUUID()}`;
 const tab = `h.findTab(${tabId})`;
 const browser = `${tab}.linkedBrowser`;
-const island = `${tab}.ownerDocument.getElementById("zen-mcp-island")`;
+const island = `${tab}.ownerDocument.getElementById("geckobridge-island")`;
 let pending: ReturnType<typeof call> | undefined;
 let recipeId: string | undefined;
 
