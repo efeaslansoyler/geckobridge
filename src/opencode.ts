@@ -14,6 +14,7 @@ import {
   privateDir,
   windowsPipeName,
 } from "./paths.ts";
+import { alive } from "./processes.ts";
 import { call } from "./zen.ts";
 
 export const openCodeSocket = (pid: number) =>
@@ -59,14 +60,10 @@ export async function openCodePlugin(
     privateDir(path.dirname(file));
     // why: Killed OpenCode processes can leave a socket behind because their exit handler did not run.
     for (const name of fs.readdirSync(path.dirname(file))) {
-      const other = Number(name.replace(/\.sock$/, ""));
-      if (other === pid || !Number.isInteger(other)) continue;
-      try {
-        process.kill(other, 0);
-      } catch (e) {
-        if ((e as NodeJS.ErrnoException).code === "ESRCH")
-          fs.rmSync(path.join(path.dirname(file), name), { force: true });
-      }
+      const match = /^(\d+)\.sock$/.exec(name);
+      if (!match) continue;
+      const other = Number(match[1]);
+      if (other !== pid && !alive(other)) fs.rmSync(path.join(path.dirname(file), name), { force: true });
     }
     fs.rmSync(file, { force: true });
   }

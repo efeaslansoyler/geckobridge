@@ -379,108 +379,8 @@ function logError(where, e) {
     );
     Object.assign(ctx, permissions(ctx));
 
-    ctx.extensionPanels = new ExtensionPanels({
-      list: async () =>
-        (await AddonManager.getAddonsByTypes(["extension"]))
-          .filter((addon) => !addon.isSystem && !addon.hidden)
-          .map((addon) => ({
-            id: addon.id,
-            name: addon.name,
-            enabled: addon.isActive,
-            hasToolbarAction: !!ExtensionParent.apiManager.global.browserActionFor?.(
-              ExtensionParent.GlobalManager.extensionMap.get(addon.id),
-            ),
-          })),
-      extension: (id) => ExtensionParent.GlobalManager.extensionMap.get(id),
-      action: (extension) => ExtensionParent.apiManager.global.browserActionFor?.(extension),
-      popup: (extension, win) => ViewPopup.for(extension, win),
-      panelAllowed: (popup, id) =>
-        popup.browser?.currentURI?.scheme === "moz-extension" &&
-        ExtensionParent.WebExtensionPolicy.getByURI(popup.browser.currentURI)?.id === id,
-      busy: (win) => isGloballyBlockingOpenPopup(win),
-      check: (source, session) => {
-        ctx.callOf(source)?.check();
-        access.check(source.browserId, session);
-        ctx.assertSiteAccess(source);
-      },
-      version: (source) => access.version(source.browserId),
-      confirmSwitch: async (source, extension) => {
-        if (ctx.gate("extensions.switch_tab", source)) return true;
-        const context = ctx.permissionContext(source);
-        const title = source.contentTitle || ctx.hostOf(source) || source.currentURI.spec;
-        const call = ctx.callOf(source);
-        const result = await ctx.askIsland(
-          call,
-          source,
-          L("Switch tab for extension?", "Eklenti için sekme değiştirilsin mi?"),
-          L(
-            `${call.agent.name} needs to select “${title}” to use ${extension.name}. This will change the tab you are viewing.`,
-            `${call.agent.name}, ${extension.name} eklentisini kullanmak için “${title}” sekmesine geçmek istiyor. Baktığın sekme değişecek.`,
-          ),
-          { ok: L("Switch tab", "Sekmeye geç"), cancel: L("Stay here", "Burada kal") },
-        );
-        call.check();
-        if (!ctx.samePermissionContext(context, ctx.permissionContext(source)))
-          throw new Error("The target or permission settings changed during the switch request; nothing was switched.");
-        return result === "done";
-      },
-      wait: (ms, source) => ctx.operationSleep(ms, ctx.callOf(source)),
-    });
-
-    ctx.browserSettings = new BrowserSettings({
-      check: (source, session) => {
-        ctx.callOf(source)?.check();
-        access.check(source.browserId, session);
-        ctx.assertSiteAccess(source);
-      },
-      context: (source) =>
-        JSON.stringify([
-          source.currentURI.spec,
-          access.version(source.browserId),
-          ctx.readConfig(),
-          ctx.permissionContext(source).policy,
-        ]),
-      wait: (ms, source) => ctx.operationSleep(ms, ctx.callOf(source)),
-      geckoVersion: Services.appinfo.platformVersion.split(".").slice(0, 2).join("."),
-      ask: async (source, args, value) => {
-        if (ctx.gate("browser_settings.change", source)) return true;
-        const target = source.contentTitle || ctx.hostOf(source) || source.currentURI.spec;
-        // why: Name every field that change() will apply, not only the ones the action is named after.
-        const parts = [
-          value.width != null &&
-            L(
-              `the viewport to ${value.width}×${value.height}${args.action === "device" ? ` (${args.device}, Gecko emulation)` : ""}`,
-              `görünüm alanını ${value.width}×${value.height}${args.action === "device" ? ` (${args.device}, Gecko benzetimi)` : ""}`,
-            ),
-          value.dpr != null && L(`pixel ratio ${value.dpr}`, `piksel oranını ${value.dpr}`),
-          value.touch != null &&
-            L(`touch ${value.touch ? "on" : "off"}`, `dokunmayı ${value.touch ? "açık" : "kapalı"}`),
-          value.userAgent != null &&
-            L(`user agent “${value.userAgent.slice(0, 160)}”`, `user agent'ı “${value.userAgent.slice(0, 160)}”`),
-          value.color_scheme != null && L(`color scheme ${value.color_scheme}`, `renk temasını ${value.color_scheme}`),
-        ].filter(Boolean);
-        const details =
-          args.action === "reset"
-            ? L("restore this tab's original settings", "bu sekmenin önceki ayarlarını geri yüklemek")
-            : L(`set ${parts.join(", ")}`, `${parts.join(", ")} yapmak`);
-        const switching =
-          source.ownerDocument.defaultView.gBrowser.selectedBrowser !== source && args.action !== "reset";
-        const call = ctx.callOf(source);
-        const name = call.agent.name;
-        return (
-          (await ctx.askIsland(
-            call,
-            source,
-            L("Browser settings permission", "Tarayıcı ayarı izni"),
-            L(
-              `${name} wants to ${details} for “${target}”.${switching ? " This will select that tab." : ""}`,
-              `${name}, “${target}” için ${details} istiyor.${switching ? " Bu sekmeye geçilecek." : ""}`,
-            ),
-            { ok: L("Apply once", "Bir kez uygula"), cancel: L("Deny", "Verme") },
-          )) === "done"
-        );
-      },
-    });
+    ctx.extensionPanels = new ExtensionPanels(extensionPanelsEnvironment(ctx));
+    ctx.browserSettings = new BrowserSettings(browserSettingsEnvironment(ctx));
 
     const menuAgent = () =>
       ctx.picks.current?.agent ??
@@ -559,8 +459,7 @@ function logError(where, e) {
       deliver: (sub, event) => ctx.channels.deliver(sub, event),
       known: (session) => ctx.sessions.has(session) && !ctx.sessions.get(session).disconnected,
       // why: When the session disappears, fall back to the clipboard so the user's pick survives.
-      expired: (_session, items) =>
-        Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(inboxText(items)),
+      expired: (_session, items) => copyToClipboard(inboxText(items)),
       now: () => Date.now(),
     });
     ctx.inboxText = inboxText;
@@ -586,7 +485,7 @@ function logError(where, e) {
       assertSiteAccess: (browser) => ctx.assertSiteAccess(browser),
       logError,
       sleep: (ms) => ctx.sleep(ms),
-      copy: (value) => Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(value),
+      copy: copyToClipboard,
       paintIcon: paintMenuIcon,
       menuAgent,
       // why: Limit source map fetches to the origin of the picked page.
@@ -594,26 +493,7 @@ function logError(where, e) {
         siteAllowed: (host) => ctx.siteAllowed(host),
         sleep: (ms) => ctx.sleep(ms),
         budgetMs: 2000,
-        fetchText: async (url) => {
-          const win = Services.wm.getMostRecentWindow("navigator:browser");
-          const response = await win.fetch(url, { credentials: "omit", redirect: "error" });
-          const max = 50e6;
-          if (!response.ok || Number(response.headers.get("content-length")) > max)
-            throw new Error(`HTTP ${response.status}`);
-          const reader = response.body.getReader();
-          const decoder = new win.TextDecoder();
-          let text = "",
-            size = 0;
-          for (let chunk; !(chunk = await reader.read()).done;) {
-            size += chunk.value.byteLength;
-            if (size > max) {
-              reader.cancel().catch(() => {});
-              throw new Error("Response too large");
-            }
-            text += decoder.decode(chunk.value, { stream: true });
-          }
-          return text + decoder.decode();
-        },
+        fetchText: fetchSourceText,
       }),
     });
 
@@ -649,7 +529,7 @@ function logError(where, e) {
       ctx,
       channels: ctx.channels,
       assertSiteAccess: (browser) => ctx.assertSiteAccess(browser),
-      copy: (value) => Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(value),
+      copy: copyToClipboard,
       logError,
       paintIcon: paintMenuIcon,
       menuAgent,
@@ -756,6 +636,173 @@ function logError(where, e) {
       recipeTools(ctx),
       demonstrationTools(ctx),
     );
+
+    function copyToClipboard(value) {
+      Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(value);
+    }
+
+    function tabOperationEnvironment(ctx) {
+      return {
+        check: (source, session) => {
+          ctx.callOf(source)?.check();
+          ctx.access.check(source.browserId, session);
+          ctx.assertSiteAccess(source);
+        },
+        wait: (ms, source) => ctx.operationSleep(ms, ctx.callOf(source)),
+      };
+    }
+
+    function extensionPanelsEnvironment(ctx) {
+      return {
+        ...tabOperationEnvironment(ctx),
+        list: async () =>
+          (await AddonManager.getAddonsByTypes(["extension"]))
+            .filter((addon) => !addon.isSystem && !addon.hidden)
+            .map((addon) => ({
+              id: addon.id,
+              name: addon.name,
+              enabled: addon.isActive,
+              hasToolbarAction: !!ExtensionParent.apiManager.global.browserActionFor?.(
+                ExtensionParent.GlobalManager.extensionMap.get(addon.id),
+              ),
+            })),
+        extension: (id) => ExtensionParent.GlobalManager.extensionMap.get(id),
+        action: (extension) => ExtensionParent.apiManager.global.browserActionFor?.(extension),
+        popup: (extension, win) => ViewPopup.for(extension, win),
+        panelAllowed: (popup, id) =>
+          popup.browser?.currentURI?.scheme === "moz-extension" &&
+          ExtensionParent.WebExtensionPolicy.getByURI(popup.browser.currentURI)?.id === id,
+        busy: (win) => isGloballyBlockingOpenPopup(win),
+        version: (source) => ctx.access.version(source.browserId),
+        confirmSwitch: async (source, extension) => {
+          if (ctx.gate("extensions.switch_tab", source)) return true;
+          const context = ctx.permissionContext(source);
+          const title = source.contentTitle || ctx.hostOf(source) || source.currentURI.spec;
+          const call = ctx.callOf(source);
+          const result = await ctx.askIsland(
+            call,
+            source,
+            L("Switch tab for extension?", "Eklenti için sekme değiştirilsin mi?"),
+            L(
+              `${call.agent.name} needs to select “${title}” to use ${extension.name}. This will change the tab you are viewing.`,
+              `${call.agent.name}, ${extension.name} eklentisini kullanmak için “${title}” sekmesine geçmek istiyor. Baktığın sekme değişecek.`,
+            ),
+            { ok: L("Switch tab", "Sekmeye geç"), cancel: L("Stay here", "Burada kal") },
+          );
+          call.check();
+          if (!ctx.samePermissionContext(context, ctx.permissionContext(source)))
+            throw new Error(
+              "The target or permission settings changed during the switch request; nothing was switched.",
+            );
+          return result === "done";
+        },
+      };
+    }
+
+    function browserSettingsEnvironment(ctx) {
+      return {
+        ...tabOperationEnvironment(ctx),
+        context: (source) =>
+          JSON.stringify([
+            source.currentURI.spec,
+            ctx.access.version(source.browserId),
+            ctx.readConfig(),
+            ctx.permissionContext(source).policy,
+          ]),
+        geckoVersion: Services.appinfo.platformVersion.split(".").slice(0, 2).join("."),
+        ask: async (source, args, value) => {
+          if (ctx.gate("browser_settings.change", source)) return true;
+          const target = source.contentTitle || ctx.hostOf(source) || source.currentURI.spec;
+          // why: Name every field that change() will apply, not only the ones the action is named after.
+          const parts = [
+            value.width != null &&
+              L(
+                `the viewport to ${value.width}×${value.height}${args.action === "device" ? ` (${args.device}, Gecko emulation)` : ""}`,
+                `görünüm alanını ${value.width}×${value.height}${args.action === "device" ? ` (${args.device}, Gecko benzetimi)` : ""}`,
+              ),
+            value.dpr != null && L(`pixel ratio ${value.dpr}`, `piksel oranını ${value.dpr}`),
+            value.touch != null &&
+              L(`touch ${value.touch ? "on" : "off"}`, `dokunmayı ${value.touch ? "açık" : "kapalı"}`),
+            value.userAgent != null &&
+              L(`user agent “${value.userAgent.slice(0, 160)}”`, `user agent'ı “${value.userAgent.slice(0, 160)}”`),
+            value.color_scheme != null &&
+              L(`color scheme ${value.color_scheme}`, `renk temasını ${value.color_scheme}`),
+          ].filter(Boolean);
+          const details =
+            args.action === "reset"
+              ? L("restore this tab's original settings", "bu sekmenin önceki ayarlarını geri yüklemek")
+              : L(`set ${parts.join(", ")}`, `${parts.join(", ")} yapmak`);
+          const switching =
+            source.ownerDocument.defaultView.gBrowser.selectedBrowser !== source && args.action !== "reset";
+          const call = ctx.callOf(source);
+          const name = call.agent.name;
+          return (
+            (await ctx.askIsland(
+              call,
+              source,
+              L("Browser settings permission", "Tarayıcı ayarı izni"),
+              L(
+                `${name} wants to ${details} for “${target}”.${switching ? " This will select that tab." : ""}`,
+                `${name}, “${target}” için ${details} istiyor.${switching ? " Bu sekmeye geçilecek." : ""}`,
+              ),
+              { ok: L("Apply once", "Bir kez uygula"), cancel: L("Deny", "Verme") },
+            )) === "done"
+          );
+        },
+      };
+    }
+
+    async function fetchSourceText(url) {
+      const win = Services.wm.getMostRecentWindow("navigator:browser");
+      const response = await win.fetch(url, { credentials: "omit", redirect: "error" });
+      const max = 50e6;
+      if (!response.ok || Number(response.headers.get("content-length")) > max)
+        throw new Error(`HTTP ${response.status}`);
+      const reader = response.body.getReader();
+      const decoder = new win.TextDecoder();
+      let text = "",
+        size = 0;
+      for (let chunk; !(chunk = await reader.read()).done;) {
+        size += chunk.value.byteLength;
+        if (size > max) {
+          reader.cancel().catch(() => {});
+          throw new Error("Response too large");
+        }
+        text += decoder.decode(chunk.value, { stream: true });
+      }
+      return text + decoder.decode();
+    }
+
+    function agentBrowsers(ctx) {
+      const entries = [];
+      for (const tabId of ctx.state.tabs) {
+        const tab = ctx.findTab(tabId);
+        const browser = tab?.linkedBrowser;
+        if (!browser?.isConnected) continue;
+        const activity = ctx.island?.activityOf(browser);
+        let host = "";
+        try {
+          host = browser.currentURI.host;
+        } catch {}
+        const agent =
+          activity?.agent ??
+          ctx.agentTheme({
+            id: tab.getAttribute("data-geckobridge-agent") || ctx.lastAgent.id,
+            name: tab.getAttribute("geckobridge-agent-name") || ctx.lastAgent.name,
+          });
+        entries.push({
+          browser,
+          tabId,
+          agent,
+          host,
+          title: browser.contentTitle || "",
+          action: activity?.action || "",
+          active: !!activity?.active,
+          at: activity?.at ?? 0,
+        });
+      }
+      return entries.sort((a, b) => Number(b.active) - Number(a.active) || b.at - a.at || b.tabId - a.tabId);
+    }
 
     function fileVersion() {
       try {
@@ -1036,36 +1083,7 @@ function logError(where, e) {
           stopped: () => !!state.paused,
           takeover: (browser) => ctx.takeoverOf(browser),
           isAgentTab: (browser) => !!browser?.isConnected && state.tabs.has(browser.browserId),
-          agentBrowsers: () => {
-            const entries = [];
-            for (const tabId of state.tabs) {
-              const tab = ctx.findTab(tabId);
-              const browser = tab?.linkedBrowser;
-              if (!browser?.isConnected) continue;
-              const activity = ctx.island?.activityOf(browser);
-              let host = "";
-              try {
-                host = browser.currentURI.host;
-              } catch {}
-              const agent =
-                activity?.agent ??
-                agentTheme({
-                  id: tab.getAttribute("data-geckobridge-agent") || ctx.lastAgent.id,
-                  name: tab.getAttribute("geckobridge-agent-name") || ctx.lastAgent.name,
-                });
-              entries.push({
-                browser,
-                tabId,
-                agent,
-                host,
-                title: browser.contentTitle || "",
-                action: activity?.action || "",
-                active: !!activity?.active,
-                at: activity?.at ?? 0,
-              });
-            }
-            return entries.sort((a, b) => Number(b.active) - Number(a.active) || b.at - a.at || b.tabId - a.tabId);
-          },
+          agentBrowsers: () => agentBrowsers(ctx),
         },
         { setTimeout, clearTimeout },
         (globalThis.geckoBridgePipGeometry ||= {}),

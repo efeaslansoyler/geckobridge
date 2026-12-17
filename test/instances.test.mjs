@@ -22,7 +22,6 @@ function fixture(t, { discoverable = false } = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), "zi-"));
   const dir = discoverable ? path.join(runtime, "geckobridge") : runtime;
   if (discoverable) fs.mkdirSync(dir, { mode: 0o700 });
-  const legacy = path.join(dir, "legacy.sock");
   const servers = new Set();
   t.after(async () => {
     await Promise.all([...servers].map((server) => new Promise((resolve) => server.close(resolve))));
@@ -69,8 +68,8 @@ function fixture(t, { discoverable = false } = {}) {
     return { socket, metadata, close, write, data };
   }
   const resolver = (options = {}) =>
-    new BrowserResolver({ dir, legacy, override: "", env: {}, config: () => ({}), ...options });
-  return { dir, runtime, legacy, listen, resolver, instance };
+    new BrowserResolver({ dir, override: "", env: {}, config: () => ({}), ...options });
+  return { dir, runtime, listen, resolver, instance };
 }
 
 test("discovery returns live metadata and removes dead and refused entries", async (t) => {
@@ -155,8 +154,8 @@ test("a detached receiver stays scoped to the calling client's installation and 
   assert.equal((await resolver().resolve()).socket, second.socket);
 });
 
-test("exact socket override skips discovery and config; legacy is used with no discoverable instance", async (t) => {
-  const { dir, legacy, listen, resolver } = fixture(t);
+test("only an explicit socket override bypasses instance discovery", async (t) => {
+  const { dir, runtime, listen, resolver } = fixture(t, { discoverable: true });
   const override = path.join(dir, "custom.sock");
   const direct = resolver({
     dir: "/not-a-directory",
@@ -166,8 +165,8 @@ test("exact socket override skips discovery and config; legacy is used with no d
   assert.deepEqual(await direct.list(), []);
   assert.deepEqual(await direct.resolve(), { socket: override, reason: "GECKOBRIDGE_SOCKET" });
 
-  await listen(legacy);
-  assert.deepEqual(await resolver().resolve(), { socket: legacy, reason: "legacy socket fallback" });
+  await listen(path.join(runtime, "geckobridge.sock"));
+  await assert.rejects(resolver().resolve(), /No running browser found.*geckobridge doctor/);
   await assert.rejects(resolver({ config: () => ({ browser: "Zen" }) }).resolve(), /browser "Zen".*not running/);
 });
 
@@ -235,7 +234,7 @@ test("browser selection survives CLI config writes and a browser-side permission
 
 test("browser mode precedence and profile isolation apply before focus", async (t) => {
   const { agentProfile, profileOwner, TEMPORARY_DIR } = await import("../dist/profiles.js");
-  const { resolver, instance, listen, legacy } = fixture(t);
+  const { resolver, instance } = fixture(t);
   const user = await instance(1);
   const firefoxDir = canonicalPath("/opt/firefox");
   const zenDir = canonicalPath("/opt/zen");
@@ -284,7 +283,6 @@ test("browser mode precedence and profile isolation apply before focus", async (
   assert.throws(() => parseBrowserFlags(["--browser-mode", "unsupported"]), /browserMode must be/);
 
   await scratch.close();
-  await listen(legacy);
   await assert.rejects(resolver({ env: { GECKOBRIDGE_BROWSER_MODE: "scratch" } }).resolve(), /scratch.*not running/);
 });
 
@@ -306,7 +304,7 @@ test("private runtime directories are tightened when ours and refused when forei
 });
 
 test("the installer keeps writes and removals inside the browser folder", async () => {
-  const { assertInside } = await import("../dist/install.js");
+  const { assertInside } = await import("../dist/elevated-files.js");
   const base = fs.mkdtempSync(path.join(os.tmpdir(), "zen-install-"));
   try {
     const root = path.join(base, "browser");
@@ -336,7 +334,7 @@ test("the installer keeps writes and removals inside the browser folder", async 
 
 test("sudo writes need a path that only root can change", async () => {
   if (IS_WINDOWS) return;
-  const { assertRootChain } = await import("../dist/install.js");
+  const { assertRootChain } = await import("../dist/elevated-files.js");
   assertRootChain("/usr/geckobridge-test/geckobridge.cfg");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-chain-"));
   try {

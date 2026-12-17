@@ -147,9 +147,63 @@ function fieldCommand(config: Config, command: string, args: string[]) {
           ? input === "true"
           : input;
   Reflect.set(target, field, typed);
-  if (path === "mode" && typed === "custom") readPermissions();
+  saveField(config, path, `${path}: ${typed}`);
+}
+
+function saveField(config: Config, key: string, description: string) {
+  if (key === "mode" && config.mode === "custom") readPermissions();
   writeConfig(config);
-  console.log(`✓ ${path}: ${typed}`);
+  console.log(`✓ ${description}`);
+}
+
+function containerText(name: string | null) {
+  return L(
+    `container: ${name ?? "off (agent tabs use your logins unless asked otherwise)"}`,
+    `container: ${name ?? "kapalı (ajan sekmeleri, aksi istenmedikçe senin girişlerini kullanır)"}`,
+  );
+}
+
+function namedFieldCommand(
+  config: Config,
+  command: "mode" | "launch" | "browser-mode" | "workspace" | "container",
+  args: string[],
+) {
+  const [value] = args;
+  if (command === "launch" || command === "browser-mode") {
+    const key = command === "launch" ? "launch" : "browserMode";
+    if (!args.length) return console.log(`${key}: ${config[key]}`);
+    if (command === "launch") {
+      if (args.length !== 1 || (value !== "ask" && value !== "allow" && value !== "deny"))
+        throw new Error("Use: geckobridge config launch [ask|allow|deny]");
+      config.launch = value;
+    } else {
+      if (args.length > 1) throw new Error(`Use: config browser-mode [${BROWSER_MODES.join("|")}]`);
+      config.browserMode = parseBrowserMode(value);
+    }
+    return saveField(config, key, `${key}: ${config[key]}`);
+  }
+  if (command === "mode") {
+    if (value !== "auto" && value !== "ask" && value !== "custom")
+      throw new Error(L("mode must be ask, auto or custom.", "mod ask, auto ya da custom olmalı."));
+    config.mode = value;
+    const [en, tr] = MODE_TEXT[value];
+    return saveField(config, command, L(`mode: ${value} (${en})`, `mod: ${value} (${tr})`));
+  }
+  const name = args.join(" ").trim();
+  const reset = command === "workspace" ? "current" : "off";
+  if (!name)
+    throw new Error(
+      L(`Use: geckobridge config ${command} <name>|${reset}`, `Kullanım: geckobridge config ${command} <ad>|${reset}`),
+    );
+  config[command] = name === reset ? null : name;
+  const description =
+    command === "container"
+      ? containerText(config.container)
+      : L(
+          `workspace: ${config.workspace ?? "the space you're in"}`,
+          `çalışma alanı: ${config.workspace ?? "bulunduğun alan"}`,
+        );
+  saveField(config, command, description);
 }
 
 export function configCommand(args: string[]) {
@@ -190,12 +244,7 @@ export function configCommand(args: string[]) {
         `çalışma alanı: ${config.workspace ?? "(bulunduğun alan)"}`,
       ),
     );
-    console.log(
-      L(
-        `container: ${config.container ?? "off (agent tabs use your logins unless asked otherwise)"}`,
-        `container: ${config.container ?? "kapalı (ajan sekmeleri, aksi istenmedikçe senin girişlerini kullanır)"}`,
-      ),
-    );
+    console.log(containerText(config.container));
     console.log(
       L(
         `\nUsage:\n  ${PACKAGE} config path | --json | init [--reset] | edit\n  ${PACKAGE} config get <key> | set <key> <value>\n  ${PACKAGE} config site rule <domain> ask|auto|clear\n  ${PACKAGE} config mode ask|auto|custom\n  ${PACKAGE} config browser-mode [mode]\n  ${PACKAGE} config permissions [init [ask|auto]]\n  ${PACKAGE} config launch [ask|allow|deny]\n  ${PACKAGE} config site [list] | mode blocklist|allowlist\n  ${PACKAGE} config site block|unblock|allow|disallow <domain>…\n  ${PACKAGE} config workspace <name>|current\n  ${PACKAGE} config container <name>|off\n  ${PACKAGE} config browser <name|dir> [--profile <name|dir>] | clear`,
@@ -204,16 +253,8 @@ export function configCommand(args: string[]) {
     );
     return;
   }
-  if (cmd === "browser-mode") {
-    if (rest.length > 1) throw new Error(`Use: config browser-mode [${BROWSER_MODES.join("|")}]`);
-    if (!rest.length) console.log(`browserMode: ${config.browserMode}`);
-    else {
-      const browserMode = parseBrowserMode(rest[0]);
-      writeConfig({ ...config, browserMode });
-      console.log(`✓ browserMode: ${browserMode}`);
-    }
-    return;
-  }
+  if (cmd === "mode" || cmd === "launch" || cmd === "browser-mode" || cmd === "workspace" || cmd === "container")
+    return namedFieldCommand(config, cmd, rest);
   if (cmd === "browser") {
     const [browser, flag, profile] = rest.map((value) => value.trim());
     const remaining = { ...config, browser: null, profile: null };
@@ -229,58 +270,6 @@ export function configCommand(args: string[]) {
       writeConfig({ ...remaining, browser, ...(profile ? { profile } : {}) });
       console.log(`✓ browser: ${browser}${profile ? ` / ${profile}` : ""}`);
     } else throw new Error("Use: geckobridge config browser <name|dir> [--profile <name|dir>] | clear");
-    return;
-  }
-  if (cmd === "launch") {
-    const [pref] = rest;
-    if (rest.length === 0) {
-      console.log(`launch: ${config.launch}`);
-      return;
-    }
-    if (rest.length !== 1 || (pref !== "ask" && pref !== "allow" && pref !== "deny"))
-      throw new Error("Use: geckobridge config launch [ask|allow|deny]");
-    setLaunchPreference(pref);
-    console.log(`✓ launch: ${pref}`);
-    return;
-  }
-  if (cmd === "mode") {
-    const mode = rest[0];
-    if (mode !== "auto" && mode !== "ask" && mode !== "custom")
-      throw new Error(L("mode must be ask, auto or custom.", "mod ask, auto ya da custom olmalı."));
-    if (mode === "custom") readPermissions(); // why: Reject a broken permission template at setup time rather than at the user's next browser action.
-    writeConfig({ ...config, mode });
-    const [en, tr] = MODE_TEXT[mode];
-    console.log(L(`✓ mode: ${mode} (${en})`, `✓ mod: ${mode} (${tr})`));
-    return;
-  }
-  if (cmd === "workspace") {
-    const name = rest.join(" ").trim();
-    if (!name)
-      throw new Error(
-        L("Use: geckobridge config workspace <name>|current", "Kullanım: geckobridge config workspace <ad>|current"),
-      );
-    writeConfig({ ...config, workspace: name === "current" ? null : name });
-    console.log(
-      L(
-        `✓ workspace: ${name === "current" ? "the space you're in" : name}`,
-        `✓ çalışma alanı: ${name === "current" ? "bulunduğun alan" : name}`,
-      ),
-    );
-    return;
-  }
-  if (cmd === "container") {
-    const name = rest.join(" ").trim();
-    if (!name)
-      throw new Error(
-        L("Use: geckobridge config container <name>|off", "Kullanım: geckobridge config container <ad>|off"),
-      );
-    writeConfig({ ...config, container: name === "off" ? null : name });
-    console.log(
-      L(
-        `✓ container: ${name === "off" ? "off (agent tabs use your logins unless asked otherwise)" : name}`,
-        `✓ container: ${name === "off" ? "kapalı (ajan sekmeleri, aksi istenmedikçe senin girişlerini kullanır)" : name}`,
-      ),
-    );
     return;
   }
   if (cmd === "site") {

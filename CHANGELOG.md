@@ -13,6 +13,8 @@ change tool names, parameters or results.
   logging in commented `config.jsonc` with an editor schema, new CLI commands and tab menu controls.
   Existing `config.json` is read until the first write. Startup now defaults to asking in every mode.
   Move `browser.launch` from `permissions.jsonc` to `launch` in `config.jsonc`.
+- Report when no browser is running and suggest `geckobridge doctor` instead of trying the old
+  shared socket. Explicit `GECKOBRIDGE_SOCKET` overrides still work.
 - Prefix messages delivered to T3 Code with `[geckobridge]` instead of `[zen]`.
 
 ### Added

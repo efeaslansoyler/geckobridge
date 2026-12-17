@@ -4,6 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
+import { type Browser, browserAt, findBrowsers, unsupportedInstalls } from "./browsers.ts";
+import { assertRootChain, removeFiles, writeFiles } from "./elevated-files.ts";
 import { childGenerations, childRoot, legacyChildRoot, stageMacChild } from "./mac-child.ts";
 import { installConfig } from "./config-file.ts";
 import { type CommandRunner, type ExpectedLoaderFiles, inspectQuarantine, macBundleRoot } from "./mac-signing.ts";
@@ -20,9 +22,21 @@ const UNMARKED = "resource://geckobridge/main.js";
 const LEGACY_BEGIN = `// BEGIN ${LEGACY_NAME}`;
 const LEGACY_END = `// END ${LEGACY_NAME}`;
 const LEGACY_UNMARKED = "resource://zenmcp/main.js";
-const LEGACY_MAC_CHILD_FILES = MACOS_CHILD_FILES.map((rel) => rel.replace("GeckoBridgeChild", "ZenMcpChild"));
-
-export type Browser = { name: string; dir: string };
+const LEGACY_MAC_CHILD_FILES = [
+  "actors/ZenMcpChild.sys.mjs",
+  "actors/PageReader.sys.mjs",
+  "actors/ElementInfo.sys.mjs",
+  "actors/Overlays.sys.mjs",
+  "actors/Picker.sys.mjs",
+  "actors/Recorder.sys.mjs",
+  "actors/WebVitals.sys.mjs",
+  "actors/InputDriver.sys.mjs",
+  "Agent.sys.mjs",
+  "InputMotion.sys.mjs",
+  "Cancellation.sys.mjs",
+  "ReactInspect.sys.mjs",
+  "vendor/axe.min.js",
+];
 
 // why: Resolve loader paths at browser startup so they match the current OS and XDG environment.
 function loaderBlock() {
@@ -64,122 +78,6 @@ try {
 }
 ${END}
 `;
-}
-
-export function browserAt(dir: string): Browser | null {
-  try {
-    const ini = fs.readFileSync(path.join(dir, "application.ini"), "utf8");
-    const name = /^Name=(.+)$/m.exec(ini)?.[1]?.trim() ?? path.basename(dir);
-    return { name, dir };
-  } catch {
-    return null;
-  }
-}
-
-export function findBrowsers(): Browser[] {
-  const home = os.homedir();
-  const dirs: string[] = [];
-  if (process.platform === "win32") {
-    const roots = [
-      process.env.ProgramFiles,
-      process.env["ProgramFiles(x86)"],
-      process.env.LOCALAPPDATA,
-      process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "Programs"),
-    ].filter((v): v is string => !!v);
-    for (const root of roots) {
-      for (const app of [
-        "Zen Browser",
-        "Zen",
-        "Mozilla Firefox",
-        "Firefox Developer Edition",
-        "Firefox Nightly",
-        "LibreWolf",
-        "Floorp",
-        "Waterfox",
-      ]) {
-        dirs.push(path.join(root, app));
-      }
-    }
-    for (const bin of ["zen.exe", "zen-browser.exe", "firefox.exe", "librewolf.exe", "floorp.exe", "waterfox.exe"]) {
-      for (const p of (process.env.PATH ?? "").split(path.delimiter)) {
-        if (!p) continue;
-        try {
-          const real = fs.realpathSync(path.join(p, bin));
-          dirs.push(path.dirname(real));
-        } catch {}
-      }
-    }
-  } else if (process.platform === "darwin") {
-    for (const app of [
-      "Zen",
-      "Zen Browser",
-      "Firefox",
-      "Firefox Developer Edition",
-      "Firefox Nightly",
-      "LibreWolf",
-      "Floorp",
-      "Waterfox",
-    ]) {
-      for (const base of ["/Applications", path.join(home, "Applications")]) {
-        dirs.push(path.join(base, `${app}.app`, "Contents", "Resources"));
-      }
-    }
-  } else {
-    dirs.push(
-      "/opt/zen-browser-bin",
-      "/opt/zen-browser",
-      "/opt/zen",
-      "/usr/lib/zen-browser",
-      "/usr/lib64/zen-browser",
-      path.join(home, ".tarball-installations", "zen"),
-      "/usr/lib/firefox",
-      "/usr/lib64/firefox",
-      "/opt/firefox",
-      "/usr/lib/firefox-developer-edition",
-      "/usr/lib/librewolf",
-      "/opt/librewolf",
-      "/opt/floorp",
-      "/usr/lib/floorp",
-      "/opt/waterfox",
-      "/usr/lib/waterfox",
-    );
-    for (const bin of ["zen-browser", "zen", "firefox", "librewolf", "floorp", "waterfox"]) {
-      for (const p of (process.env.PATH ?? "").split(path.delimiter)) {
-        try {
-          const real = fs.realpathSync(path.join(p, bin));
-          dirs.push(path.dirname(real));
-        } catch {}
-      }
-    }
-  }
-  const seen = new Set<string>();
-  const found: Browser[] = [];
-  for (const dir of dirs) {
-    let real: string;
-    try {
-      real = fs.realpathSync(dir);
-    } catch {
-      continue;
-    }
-    if (seen.has(real)) continue;
-    seen.add(real);
-    const browser = browserAt(real);
-    if (browser) found.push(browser);
-  }
-  return found.sort((a, b) => Number(/zen/i.test(b.name)) - Number(/zen/i.test(a.name)));
-}
-
-export function unsupportedInstalls(): string[] {
-  if (IS_WINDOWS) return [];
-  const out: string[] = [];
-  for (const [id, label] of [
-    ["app.zen_browser.zen", "Zen (Flatpak)"],
-    ["org.mozilla.firefox", "Firefox (Flatpak)"],
-  ]) {
-    if (spawnSync("flatpak", ["info", id], { stdio: "ignore" }).status === 0) out.push(label);
-  }
-  if (fs.existsSync("/snap/firefox")) out.push("Firefox (Snap)");
-  return out;
 }
 
 type Plan = { writes: { file: string; content: string }[]; status: "new" | "append" | "update" | "legacy" };
@@ -434,181 +332,6 @@ function planUninstall(dir: string): string[] | { file: string; content: string 
   return [{ file: existing.cfg, content: text.slice(0, start).replace(/\n+$/, "\n") + text.slice(after) }];
 }
 
-// why: Files may be written or removed with sudo; a symlink in the path, now or swapped in later, leads out of the browser folder, so callers use the resolved path.
-export function assertInside(root: string, file: string) {
-  const base = fs.realpathSync(root);
-  let dir = path.dirname(file);
-  while (!fs.existsSync(dir)) dir = path.dirname(dir);
-  const real = fs.realpathSync(dir);
-  const resolved = path.join(real, path.relative(dir, file));
-  if (
-    (real !== base && !real.startsWith(base + path.sep)) ||
-    fs.lstatSync(resolved, { throwIfNoEntry: false })?.isSymbolicLink()
-  )
-    throw new Error(
-      L(
-        `${file} leads outside ${root}; add the loader by hand.`,
-        `${file} ${root} dışına çıkıyor; yükleyiciyi elle ekle.`,
-      ),
-    );
-  return resolved;
-}
-
-// why: sudo resolves the path again, so every directory on it must be one only root (or macOS admins, who can sudo anyway) can change; members of group 0 are not necessarily root.
-export function assertRootChain(file: string) {
-  let dir = path.dirname(file);
-  while (!fs.existsSync(dir)) dir = path.dirname(dir);
-  for (;;) {
-    const stat = fs.lstatSync(dir);
-    const groupOk = process.platform === "darwin" && stat.gid === 80;
-    if (stat.isSymbolicLink() || stat.uid !== 0 || (stat.mode & 0o002) !== 0 || ((stat.mode & 0o020) !== 0 && !groupOk))
-      throw new Error(
-        L(
-          `${dir} can be changed by a non-root user, so ${file} is not written with sudo; add the loader by hand.`,
-          `${dir} root olmayan bir kullanıcı tarafından değiştirilebilir, bu yüzden ${file} sudo ile yazılmıyor; yükleyiciyi elle ekle.`,
-        ),
-      );
-    if (dir === path.dirname(dir)) return;
-    dir = path.dirname(dir);
-  }
-}
-
-const psSingle = (s: string) => "'" + s.replaceAll("'", "''") + "'";
-
-function runElevatedWindows(lines: string[]): { ok: boolean; error?: string } {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}-`));
-  const errFile = path.join(tmp, "error.txt");
-  const script = [
-    "$ErrorActionPreference = 'Stop'",
-    "try {",
-    ...lines.map((line) => "  " + line),
-    "} catch {",
-    `  $_ | Out-String | Set-Content -LiteralPath ${psSingle(errFile)} -Encoding UTF8`,
-    "  exit 1",
-    "}",
-  ].join("\r\n");
-  try {
-    // why: UTF-16LE Base64 avoids every PowerShell/CreateProcess quoting edge case for paths with spaces or Unicode.
-    const inner = Buffer.from(script, "utf16le").toString("base64");
-    const outer = Buffer.from(
-      `$ProgressPreference = 'SilentlyContinue'; $p = Start-Process -FilePath 'powershell.exe' -Verb RunAs -Wait -PassThru -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','${inner}'); if ($null -eq $p) { exit 1 }; exit $p.ExitCode`,
-      "utf16le",
-    ).toString("base64");
-    const res = spawnSync("powershell.exe", ["-NoProfile", "-EncodedCommand", outer], {
-      stdio: "ignore",
-      windowsHide: true,
-    });
-    const error = fs.existsSync(errFile) ? fs.readFileSync(errFile, "utf8").trim() : undefined;
-    return { ok: res.status === 0 && !error, error };
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-}
-
-function writeFiles(root: string, planned: { file: string; content: string }[]) {
-  const writes = planned.map((w) => ({ ...w, file: assertInside(root, w.file) }));
-  const needSudo: { file: string; content: string }[] = [];
-  for (const w of writes) {
-    try {
-      fs.mkdirSync(path.dirname(w.file), { recursive: true });
-      fs.writeFileSync(w.file, w.content);
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== "EACCES" && (e as NodeJS.ErrnoException).code !== "EPERM") throw e;
-      needSudo.push(w);
-    }
-  }
-  if (!needSudo.length) return;
-
-  if (IS_WINDOWS) {
-    console.log(
-      L(
-        "The browser folder requires Administrator permission; Windows UAC will ask to approve.",
-        "Tarayıcı klasörü Yönetici izni gerektiriyor; Windows UAC onay isteyecek.",
-      ),
-    );
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}-`));
-    try {
-      const lines: string[] = [];
-      for (const [i, w] of needSudo.entries()) {
-        const src = path.join(tmp, String(i));
-        fs.writeFileSync(src, w.content);
-        lines.push(`New-Item -ItemType Directory -Force -Path ${psSingle(path.dirname(w.file))} | Out-Null`);
-        lines.push(`Copy-Item -LiteralPath ${psSingle(src)} -Destination ${psSingle(w.file)} -Force`);
-      }
-      const result = runElevatedWindows(lines);
-      const missing = needSudo.find((w) => !fs.existsSync(w.file));
-      if (!result.ok || missing)
-        throw new Error(
-          L(
-            `Could not write ${(missing ?? needSudo[0]).file}${result.error ? `: ${result.error}` : "."}`,
-            `${(missing ?? needSudo[0]).file} yazılamadı${result.error ? `: ${result.error}` : "."}`,
-          ),
-        );
-    } finally {
-      fs.rmSync(tmp, { recursive: true, force: true });
-    }
-    return;
-  }
-  for (const w of needSudo) assertRootChain(w.file);
-  console.log(
-    L(
-      "The browser folder belongs to root; sudo will ask for your password.",
-      "Tarayıcı klasörü root'un; sudo şifreni soracak.",
-    ),
-  );
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `${NAME}-`));
-  try {
-    for (const [i, w] of needSudo.entries()) {
-      const src = path.join(tmp, String(i));
-      fs.writeFileSync(src, w.content);
-      // why: GNU and BSD install disagree on -D, so create the folder separately.
-      const ok =
-        spawnSync("sudo", ["mkdir", "-p", path.dirname(w.file)], { stdio: "inherit" }).status === 0 &&
-        spawnSync("sudo", ["install", "-m", "644", src, w.file], { stdio: "inherit" }).status === 0;
-      if (!ok) throw new Error(L(`Could not write ${w.file}.`, `${w.file} yazılamadı.`));
-    }
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-}
-
-function removeFiles(root: string, planned: string[]) {
-  const files = planned.map((f) => assertInside(root, f));
-  const needElevated: string[] = [];
-  for (const f of files) {
-    try {
-      fs.rmSync(f);
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code === "ENOENT") continue;
-      if (IS_WINDOWS) {
-        needElevated.push(f);
-        continue;
-      }
-      assertRootChain(f);
-      if (spawnSync("sudo", ["rm", "-f", f], { stdio: "inherit" }).status !== 0)
-        throw new Error(L(`Could not remove ${f}.`, `${f} silinemedi.`), { cause: e });
-    }
-  }
-  if (!needElevated.length) return;
-  console.log(
-    L(
-      "The browser folder requires Administrator permission; Windows UAC will ask to approve.",
-      "Tarayıcı klasörü Yönetici izni gerektiriyor; Windows UAC onay isteyecek.",
-    ),
-  );
-  const result = runElevatedWindows(
-    needElevated.map((f) => `Remove-Item -LiteralPath ${psSingle(f)} -Force -ErrorAction SilentlyContinue`),
-  );
-  const remaining = needElevated.find((f) => fs.existsSync(f));
-  if (!result.ok || remaining)
-    throw new Error(
-      L(
-        `Could not remove ${remaining ?? needElevated[0]}${result.error ? `: ${result.error}` : "."}`,
-        `${remaining ?? needElevated[0]} silinemedi${result.error ? `: ${result.error}` : "."}`,
-      ),
-    );
-}
-
 // why: A symlinked data directory is a live development checkout and must not be replaced.
 const isDevLink = () => {
   try {
@@ -671,7 +394,6 @@ export async function syncBrowserFiles({
 export function updateNotice(info: {
   version?: string;
   onDisk?: string;
-  safeReload?: boolean;
   updatePending?: boolean;
   startError?: string;
 }) {
@@ -685,8 +407,6 @@ export function updateNotice(info: {
   const versions = `Browser bridge ${version}, installed files ${onDisk}.`;
   if (info.startError)
     return `${versions} Reload failed. The previous bridge is running. Ask the user to check ${PACKAGE} doctor before retrying.`;
-  if (!info.safeReload)
-    return `${versions} Ask the user to restart the browser once when their work is finished to activate this update.`;
   if (info.updatePending)
     return `${versions} Update pending until browser operations finish. Do not repeat actions without checking the tab.`;
   return `${versions} Reconnect the MCP client to request a safe reload.`;

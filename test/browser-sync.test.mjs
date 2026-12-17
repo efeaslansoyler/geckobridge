@@ -20,10 +20,10 @@ test("sync asks for idle activation without forcing legacy bridges to reload", a
   }
 });
 
-test("only legacy mismatches require a restart, failed activation reports recovery", () => {
-  const info = { version: "0.3.0", onDisk: "0.4.0" };
-  assert.match(updateNotice(info), /restart the browser once/);
-  assert.match(updateNotice({ ...info, safeReload: true, updatePending: true }), /Update pending/);
+test("version mismatches report how to request a reload, pending updates and failed activation", () => {
+  const info = { version: "0.5.0", onDisk: "0.6.0" };
+  assert.match(updateNotice(info), /Reconnect the MCP client/);
+  assert.match(updateNotice({ ...info, updatePending: true }), /Update pending/);
   assert.match(updateNotice({ ...info, startError: "failure" }), /previous bridge/);
   assert.equal(updateNotice({ version: VERSION, onDisk: VERSION }), undefined);
   assert.match(updateNotice({ version: "99.0.0", onDisk: "99.0.0" }), /intentional downgrade/);

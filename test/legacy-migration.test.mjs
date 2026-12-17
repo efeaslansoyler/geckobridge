@@ -10,7 +10,6 @@ import { configureCodexHooks, legacyCodexHooksInstalled } from "../dist/codex-ho
 import { configureClaudeHook, configureAntigravityHook, hooksCommand, hookCommand } from "../dist/hooks.js";
 import { hasLegacyLoader, legacyLoader, removeLegacyMacChildren } from "../dist/install.js";
 import { legacyFindings } from "../dist/legacy.js";
-import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
 import { configureOpenCodePlugin, legacyOpenCodePluginInstalled, openCodePluginInstalled } from "../dist/opencode.js";
 import { refreshSkills, removeLegacySkills, skillCommand, skillStatus, skillTargets } from "../dist/skill.js";
 
@@ -143,8 +142,22 @@ test("legacy macOS content actor files are removed and unrelated files are kept"
     root,
     "zen-mcp-" + "a".repeat(8) + "-" + "b".repeat(4) + "-" + "c".repeat(4) + "-" + "d".repeat(4) + "-" + "e".repeat(12),
   );
-  for (const rel of MACOS_CHILD_FILES)
-    write(path.join(generation, rel.replace("GeckoBridgeChild", "ZenMcpChild")), rel);
+  for (const rel of [
+    "actors/ZenMcpChild.sys.mjs",
+    "actors/PageReader.sys.mjs",
+    "actors/ElementInfo.sys.mjs",
+    "actors/Overlays.sys.mjs",
+    "actors/Picker.sys.mjs",
+    "actors/Recorder.sys.mjs",
+    "actors/WebVitals.sys.mjs",
+    "actors/InputDriver.sys.mjs",
+    "Agent.sys.mjs",
+    "InputMotion.sys.mjs",
+    "Cancellation.sys.mjs",
+    "ReactInspect.sys.mjs",
+    "vendor/axe.min.js",
+  ])
+    write(path.join(generation, rel), rel);
   write(path.join(generation, ".version"), "0.4.0\n");
   assert.equal(removeLegacyMacChildren(root), true);
   assert.equal(fs.existsSync(root), false);

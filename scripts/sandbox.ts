@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as sleep } from "node:timers/promises";
-import { browserAt } from "../src/install.ts";
+import { browserAt } from "../src/browsers.ts";
 import { browserExecutable } from "../src/launch.ts";
 import { prepareProfile } from "../src/profiles.ts";
 import { call } from "../src/zen.ts";

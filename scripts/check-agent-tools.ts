@@ -6,7 +6,8 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { agentProfile, alive, prepareProfile } from "../src/profiles.ts";
+import { agentProfile, prepareProfile } from "../src/profiles.ts";
+import { alive } from "../src/processes.ts";
 import { call } from "../src/zen.ts";
 import { approveWhile, pageEval } from "./support/fixture.ts";
 
