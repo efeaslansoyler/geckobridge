@@ -7,6 +7,8 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-17
+
 ### Changed
 
 - **Breaking:** `zen-browser-mcp` is now **GeckoBridge**. The npm package and the command are
@@ -424,8 +426,9 @@ the commit log.
 - Auto/ask modes, sensitive sites, the activity log, the CLI and package layout, README and
   MIT license.
 
-[Unreleased]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.4.0...HEAD
-[0.4.0]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/efeaslansoyler/zen-browser-mcp/releases/tag/v0.1.0
+[Unreleased]: https://github.com/efeaslansoyler/geckobridge/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/efeaslansoyler/geckobridge/releases/tag/v0.1.0

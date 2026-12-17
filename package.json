@@ -1,6 +1,6 @@
 {
   "name": "geckobridge",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "GeckoBridge lets AI agents use your own Firefox-based browser (Zen, Firefox, Firefox ESR, LibreWolf, Floorp, Waterfox) with real input, your own sessions, and a live status island.",
   "type": "module",
   "bin": {
