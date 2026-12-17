@@ -5,20 +5,16 @@ import fs from "node:fs";
 import http from "node:http";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { resultText } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (result: any) =>
-  result.content
-    .filter((c: any) => c.type === "text")
-    .map((c: any) => c.text)
-    .join("\n");
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 let tabId: number | undefined;
 let client: Client | undefined;
 async function tool(name: string, args: Record<string, unknown> = {}, error = false) {
   const result = await client!.callTool({ name, arguments: args }, undefined, { timeout: 60_000 });
-  assert.equal(Boolean(result.isError), error, text(result));
-  return text(result);
+  assert.equal(Boolean(result.isError), error, resultText(result));
+  return resultText(result);
 }
 const lines = (file: string) =>
   fs.existsSync(file)

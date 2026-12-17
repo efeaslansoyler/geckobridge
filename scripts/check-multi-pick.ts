@@ -6,15 +6,9 @@ import { randomUUID } from "node:crypto";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pageEval } from "./support/fixture.ts";
-import { call, subscribe, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { call, subscribe } from "../src/zen.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
-const text = (result: Content[]) =>
-  result
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const command = (tool: string, args: object = {}) => call(tool, args, 60_000, { id: "codex", name: "Codex" });
 const token = `multi-pick-${randomUUID()}`;
 const events: { target: string; event: any }[] = [];

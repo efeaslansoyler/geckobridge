@@ -5,8 +5,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { call, subscribe, type Content } from "../src/zen.ts";
+import { call, subscribe } from "../src/zen.ts";
 import { withSourceStackServer } from "./support/source-stack-server.ts";
+import { chrome, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
 const work = path.resolve(process.argv[2] ?? path.join(os.homedir(), ".cache", "geckobridge-stacks"));
@@ -259,8 +260,6 @@ export class App {}
   },
 };
 
-const text = (content: Content[]) => content.flatMap((c) => (c.type === "text" ? [c.text] : [])).join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const command = (tool: string, args: object = {}) => call(tool, args, 60_000, { id: "codex", name: "Codex" });
 async function until(check: () => Promise<boolean>, message: string, tries = 200) {
   for (let i = 0; i < tries; i++) {

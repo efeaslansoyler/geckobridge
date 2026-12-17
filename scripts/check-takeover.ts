@@ -4,15 +4,12 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { call, type Content } from "../src/zen.ts";
+import { call } from "../src/zen.ts";
 import { pageEval } from "./support/fixture.ts";
+import { islandControls } from "./support/island.ts";
+import { text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (content: Content[]) =>
-  content
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
 const as = (id: string, name: string) => (tool: string, args: object) =>
   call(tool, args, 120_000, { id, name }, `check-takeover:${id}`).then(text);
 const claude = as("claude", "Claude");
@@ -40,30 +37,9 @@ const open = async (agent: typeof claude, where = url) =>
 const tabId = await open(claude);
 const other = await open(codex, `${url}other`);
 
-const chrome = async (code: string) =>
-  JSON.parse(
-    text(
-      await call("chrome_eval", {
-        code: `(async () => {
-          const tab = h.findTab(${tabId}), win = (tab ?? h.findTab(${other})).ownerDocument.defaultView;
-          const island = win.document.getElementById("geckobridge-island");
-          const box = (el) => el.getBoundingClientRect();
-          const mouse = (type, x, y) =>
-            win.synthesizeMouseEvent(type, x, y, { button: 0, buttons: type === "mousedown" ? 1 : 0, clickCount: type === "mousemove" ? 0 : 1 });
-          const click = (x, y) => { mouse("mousemove", x, y); mouse("mousedown", x, y); mouse("mouseup", x, y); };
-          const middle = (el) => [box(el).left + box(el).width / 2, box(el).top + box(el).height / 2];
-          ${code}
-        })()`,
-      }),
-    ),
-  );
-const select = (id: number) =>
-  chrome(
-    `win.gBrowser.selectedTab = h.findTab(${id}); Services.focus.activeWindow !== win && win.focus(); return true;`,
-  );
+const { chrome, select, point, move, press, page } = islandControls(tabId, other, 500);
 const state = () =>
   chrome(`
-    const shown = (cls) => [...island.querySelectorAll(cls)].some((el) => el.checkVisibility({ visibilityProperty: true }) && box(el).height > 0);
     const take = island.querySelector(".take");
     return { hidden: island.hidden, state: island.getAttribute("state"), height: Math.round(box(island).height), text: island.querySelector(".workers .action").textContent,
       take: !island.hidden && shown(".take") ? take.textContent : null, on: take.hasAttribute("on"), note: shown(".back-field"), stop: shown(".stop") };`);
@@ -77,10 +53,6 @@ const until = async (what: string, check: (s: any) => boolean, ms = 8000) => {
   }
   assert.fail(`${what}: ${JSON.stringify(s)}`);
 };
-const point = (selector: string) => chrome(`return middle(island.querySelector(${JSON.stringify(selector)}));`);
-const move = ([x, y]: number[]) => chrome(`mouse("mousemove", ${x}, ${y}); return true;`);
-const press = ([x, y]: number[]) => chrome(`click(${x}, ${y}); return true;`);
-const page = () => chrome(`const r = box(win.gBrowser.tabpanels); return [r.left + 200, r.top + 500];`);
 const picture = async (name: string) => {
   if (!pictures) return;
   await sleep(500);

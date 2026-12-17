@@ -6,16 +6,10 @@ import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { approveWhile, fixtureTransportEnv, pageEval } from "./support/fixture.ts";
-import { call, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { answerPrompt, approveWhile, fixtureTransportEnv, pageEval } from "./support/fixture.ts";
+import type { Content } from "../src/zen.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
-const text = (r: Content[]) =>
-  r
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const client = new Client({ name: "codex-mcp-client", version: "extension-smoke" });
 const transport = new StdioClientTransport({
   command: process.execPath,
@@ -84,21 +78,11 @@ try {
   const ext = (action: string, args: object = {}) => tool("extensions", { action, tabId, extensionId, ...args });
   // why: Auto mode still asks for extension actions, so answer only this check's own prompts.
   const act = (action: string, args: object = {}) => approveWhile(ext(action, args), "wants to");
-  async function answerSwitch(allow: boolean) {
-    for (let i = 0; i < 100; i++) {
-      const answered = await chrome(
-        `(()=>{if(h.island.state!=="ask")return false;const node=h.findTab(${tabId}).ownerDocument.getElementById('geckobridge-island');if(!node.textContent.includes('Zen disposable UI fixture'))return false;node.querySelector(${JSON.stringify(allow ? ".ok" : ".cancel")}).click();return true;})()`,
-      );
-      if (answered) return;
-      await sleep(50);
-    }
-    throw new Error("Expected tab-switch permission did not appear");
-  }
   const denied = ext("open").then(
     () => null,
     (error) => error,
   );
-  await answerSwitch(false);
+  await answerPrompt(tabId!, "Zen disposable UI fixture", "deny");
   assert.match(String(await denied), /denied switching/);
   assert.equal(
     await chrome('Services.wm.getMostRecentWindow("navigator:browser").gBrowser.selectedBrowser.browserId'),
@@ -106,7 +90,7 @@ try {
   );
   console.log("✓ Auto mode still asks before switching; denial preserves the selected tab");
   const opening = ext("open");
-  await answerSwitch(true);
+  await answerPrompt(tabId!, "Zen disposable UI fixture", "allow");
   assert(JSON.parse(text(await opening)).opened);
   console.log("✓ Explicit island approval allows the switch and extension invocation");
   const tree = text(await ext("read"));

@@ -5,38 +5,32 @@ import { readConfig } from "../src/config-file.ts";
 import fs from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { call } from "../src/zen.ts";
+import { chromeText, resultText } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (result: any) =>
-  result.content
-    .filter((c: any) => c.type === "text")
-    .map((c: any) => c.text)
-    .join("\n");
-const chrome = async (code: string) => text({ content: await call("chrome_eval", { code }) });
 const SPACE = `geckobridge-check-${Date.now().toString(36)}`;
 const original = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : null;
 let client: Client | undefined;
 let tabId: number | undefined;
 async function tool(name: string, args: Record<string, unknown> = {}) {
   const result = await client!.callTool({ name, arguments: args }, undefined, { timeout: 60_000 });
-  assert(!result.isError, text(result));
-  return text(result);
+  assert(!result.isError, resultText(result));
+  return resultText(result);
 }
 const spaces = `Services.wm.getMostRecentWindow("navigator:browser").gZenWorkspaces`;
 
 try {
   assert(readConfig().mode !== "ask", "Requires your existing auto mode; no settings changed.");
   // why: A just-started window has no initialized workspaces, so its active space is not known yet.
-  await chrome(
+  await chromeText(
     `(async () => { const w = Services.wm.getMostRecentWindow("navigator:browser"); await w.delayedStartupPromise; await w.gZenWorkspaces?.promiseInitialized; return "ok"; })()`,
   );
   assert.equal(
-    await chrome(`!!${spaces}?.workspaceEnabled`),
+    await chromeText(`!!${spaces}?.workspaceEnabled`),
     "true",
     "Zen workspaces are not available in this browser.",
   );
-  const before = await chrome(`${spaces}.activeWorkspace`);
+  const before = await chromeText(`${spaces}.activeWorkspace`);
   fs.writeFileSync(configFile, JSON.stringify({ ...readConfig(), workspace: SPACE }, null, 2) + "\n");
 
   const env = Object.fromEntries(
@@ -53,7 +47,7 @@ try {
   );
   tabId = JSON.parse(await tool("tabs_create_mcp")).tabId;
   const placed = JSON.parse(
-    await chrome(
+    await chromeText(
       `(() => { const z = ${spaces}; const s = z.getWorkspaces().find(w => w.name === ${JSON.stringify(SPACE)}); const t = z.allStoredTabs.find(t => t.linkedBrowser?.browserId === ${tabId}); return JSON.stringify({ space: s?.uuid, tab: t?.getAttribute("zen-workspace-id"), active: z.activeWorkspace }); })()`,
     ),
   );
@@ -68,7 +62,7 @@ try {
   await tool("wait_for", { tabId, text: "Example Domains", timeout: 20 });
   const shot = await client.callTool({ name: "computer", arguments: { tabId, action: "screenshot", scale: 0.3 } });
   assert((shot.content as any[]).some((c) => c.type === "image"));
-  assert.equal(await chrome(`${spaces}.activeWorkspace`), before);
+  assert.equal(await chromeText(`${spaces}.activeWorkspace`), before);
   console.log("ok  navigate, find, click and screenshot work in the hidden space");
 
   const listed = JSON.parse(await tool("tabs_context_mcp"));
@@ -82,7 +76,7 @@ try {
   await client?.close().catch(() => {});
   if (original === null) fs.rmSync(configFile, { force: true });
   else fs.writeFileSync(configFile, original);
-  await chrome(
+  await chromeText(
     `(async () => { const z = ${spaces}; const s = z.getWorkspaces().find(w => w.name === ${JSON.stringify(SPACE)}); if (s) await z.removeWorkspace(s.uuid); return "ok"; })()`,
   ).catch(() => {});
   console.log("Setting restored, test space removed.");

@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pageEval } from "./support/fixture.ts";
-import { call, type Content } from "../src/zen.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { call } from "../src/zen.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 const agent = { id: "codex", name: "Codex" };
-const text = (result: Content[]) =>
-  result
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
-const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const command = (tool: string, args: object = {}) => call(tool, args, 60_000, agent);
 const stopped = (error: unknown) => /user stopped browser automation/i.test(String(error));
 const capture = <T>(promise: Promise<T>) =>

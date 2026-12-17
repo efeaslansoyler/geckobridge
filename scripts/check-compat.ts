@@ -4,14 +4,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { call, type AgentIdentity, type Content } from "../src/zen.ts";
 import { identifyAgent } from "../browser/Agent.sys.mjs";
 import { httpFixtures } from "./support/fixture.ts";
-import { reloadBridge } from "./support/bridge.ts";
+import { chrome, reloadBridge, text } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 
-const text = (content: Content[]) =>
-  content
-    .filter((c) => c.type === "text")
-    .map((c) => c.text)
-    .join("\n");
 const parse = (content: Content[]) => JSON.parse(text(content));
 const command = (agent: AgentIdentity, tool: string, args: object = {}) => call(tool, args, 60_000, agent);
 const serve = await httpFixtures();
@@ -61,15 +56,11 @@ for (const name of ["claude-code", "codex-mcp-client", "Example Agent"]) {
       "No screenshot",
     );
     // why: Page JavaScript cannot inspect privileged chrome, so use the existing development command.
-    const presentation = parse(
-      await call("chrome_eval", {
-        code: `(() => {
+    const presentation = await chrome(`(() => {
       const tab=h.findTab(${tabId});
       const island=tab.ownerDocument.getElementById('geckobridge-island');
       return {tabAgent:tab.getAttribute('data-geckobridge-agent'),islandAgent:island.getAttribute('data-geckobridge-agent'),label:island.getAttribute('aria-label'),accent:tab.style.getPropertyValue('--geckobridge-agent-accent')};
-    })()`,
-      }),
-    );
+    })()`);
     assert.equal(presentation.tabAgent, agent.id);
     assert.equal(presentation.islandAgent, agent.id);
     assert.equal(presentation.label, agent.name);
