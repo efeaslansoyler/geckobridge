@@ -28,12 +28,10 @@ function logCommand(label: string, file: string, args: string[]) {
 }
 
 console.log(`Checking original bundle: ${original}`);
-logCommand("original codesign --strict", "/usr/bin/codesign", ["--verify", "--strict", "--verbose=3", original]);
-logCommand("original codesign (non-strict)", "/usr/bin/codesign", ["--verify", "--verbose=3", original]);
+logCommand("original codesign", "/usr/bin/codesign", ["--verify", "--verbose=3", original]);
 const origSig = inspectSignature(original, { owned: [], custom: [] });
 console.log("original inspectSignature:", JSON.stringify(origSig));
 logCommand("original spctl", "/usr/sbin/spctl", ["--assess", "--type", "execute", "--verbose=4", original]);
-logCommand("original syspolicy_check", "/usr/bin/syspolicy_check", ["distribution", original]);
 assert.deepEqual(
   origSig,
   { status: "valid" },
@@ -41,16 +39,8 @@ assert.deepEqual(
 );
 
 console.log(`Checking sandbox copy: ${sandboxCopy}`);
-logCommand("sandbox codesign", "/usr/bin/codesign", ["--verify", "--strict", "--verbose=3", sandboxCopy]);
-logCommand("sandbox codesign --deep", "/usr/bin/codesign", [
-  "--verify",
-  "--deep",
-  "--strict",
-  "--verbose=3",
-  sandboxCopy,
-]);
+logCommand("sandbox codesign", "/usr/bin/codesign", ["--verify", "--verbose=3", sandboxCopy]);
 logCommand("sandbox spctl", "/usr/sbin/spctl", ["--assess", "--type", "execute", "--verbose=4", sandboxCopy]);
-logCommand("sandbox syspolicy_check", "/usr/bin/syspolicy_check", ["distribution", sandboxCopy]);
 
 const expected = loaderBundleFiles(sandboxResources);
 assert.equal(expected.owned.length, 2, JSON.stringify(expected));

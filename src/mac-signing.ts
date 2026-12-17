@@ -8,7 +8,7 @@ const QUARANTINE_APPROVED_BIT = 0x0040;
 const XATTR_BIN = "/usr/bin/xattr";
 const CODESIGN_BIN = "/usr/bin/codesign";
 const XATTR_TIMEOUT_MS = 1000;
-const CODESIGN_TIMEOUT_MS = 5000;
+const CODESIGN_TIMEOUT_MS = 10000;
 
 export type CommandResult = {
   status: number | null;
@@ -148,7 +148,8 @@ export function inspectSignature(
   expected: ExpectedLoaderFiles,
   run: CommandRunner = defaultCommandRunner,
 ): SignatureStatus {
-  const verify = run(CODESIGN_BIN, ["--verify", "--strict", "--verbose=3", bundle], CODESIGN_TIMEOUT_MS);
+  // why: Omit --strict because notarized Zen.app ships com.apple.FinderInfo xattrs that --strict rejects.
+  const verify = run(CODESIGN_BIN, ["--verify", "--verbose=3", bundle], CODESIGN_TIMEOUT_MS);
   if (verify.error || verify.status === null) return { status: "unavailable", detail: commandFailure(verify) };
   if (verify.status === 0) return { status: "valid" };
 
@@ -193,7 +194,7 @@ export function inspectSignature(
   const allKnown = files.length > 0 && files.every((rel) => ownedSet.has(rel) || customSet.has(rel));
   if (sawResourceSealHeader && !unrecognized && allKnown) {
     // why: Confirm the main executable signature still verifies when resource hashes are excluded.
-    const codeOnly = run(CODESIGN_BIN, ["--verify", "--strict", "--ignore-resources", bundle], CODESIGN_TIMEOUT_MS);
+    const codeOnly = run(CODESIGN_BIN, ["--verify", "--ignore-resources", bundle], CODESIGN_TIMEOUT_MS);
     if (codeOnly.error || codeOnly.status === null) return { status: "unavailable", detail: commandFailure(codeOnly) };
     if (codeOnly.status === 0) {
       const hasCustom = files.some((rel) => customSet.has(rel) && !ownedSet.has(rel));
