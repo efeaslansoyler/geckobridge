@@ -63,6 +63,24 @@ jobs:
           - browser: waterfox
             os_label: windows
             runner: windows-latest
+          - browser: zen
+            os_label: macos
+            runner: macos-latest
+          - browser: firefox
+            os_label: macos
+            runner: macos-latest
+          - browser: firefox-esr
+            os_label: macos
+            runner: macos-latest
+          - browser: librewolf
+            os_label: macos
+            runner: macos-latest
+          - browser: floorp
+            os_label: macos
+            runner: macos-latest
+          - browser: waterfox
+            os_label: macos
+            runner: macos-latest
 
     steps:
       - uses: actions/checkout@v7
@@ -188,13 +206,69 @@ jobs:
           "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host "Installed $($env:BROWSER) at $dir"
 
+      - name: Install browser (macOS)
+        if: matrix.os_label == 'macos'
+        id: install_macos
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          case "$BROWSER" in
+            zen)
+              app=Zen.app
+              url="https://github.com/zen-browser/desktop/releases/latest/download/zen.macos-universal.dmg"
+              ;;
+            firefox|firefox-esr)
+              app=Firefox.app
+              url="https://download.mozilla.org/?product=${BROWSER}-latest-ssl&os=osx&lang=en-US"
+              ;;
+            librewolf)
+              app=LibreWolf.app
+              url=$(curl --retry 3 -fsSL "https://codeberg.org/api/v1/repos/librewolf/bsys6/releases?limit=1" \
+                | jq -er '.[0].assets[] | select(.name | endswith("macos-arm64-package.dmg")) | .browser_download_url')
+              ;;
+            floorp)
+              app=Floorp.app
+              url="https://github.com/Floorp-Projects/Floorp/releases/latest/download/floorp-macOS-universal.dmg"
+              ;;
+            waterfox)
+              app=Waterfox.app
+              ver=$(gh api repos/BrowserWorks/waterfox/releases/latest --jq .tag_name)
+              url="https://cdn1.waterfox.net/waterfox/releases/${ver}/Darwin_x86_64-aarch64/Waterfox%20${ver}.dmg"
+              ;;
+            *)
+              echo "Unsupported browser: $BROWSER" >&2
+              exit 1
+              ;;
+          esac
+
+          stage="$RUNNER_TEMP/browser-install"
+          mnt="$RUNNER_TEMP/browser-mount"
+          mkdir -p "$stage"
+          curl --retry 3 -fsSL "$url" -o "$RUNNER_TEMP/browser.dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "$RUNNER_TEMP/browser.dmg"
+          trap 'hdiutil detach "$mnt" || true' EXIT
+          ditto "$mnt/$app" "$stage/$app"
+
+          contents="$stage/$app/Contents"
+          executable=$(plutil -extract CFBundleExecutable raw "$contents/Info.plist")
+          test -x "$contents/MacOS/$executable"
+          lipo "$contents/MacOS/$executable" -verify_arch arm64
+          test -f "$contents/Resources/application.ini"
+          test -f "$contents/Resources/platform.ini"
+          echo "dir=$contents/Resources" >> "$GITHUB_OUTPUT"
+          echo "Installed $app ($executable) at $stage"
+
       - name: Run compatibility checks
         id: run_checks
         shell: bash
         env:
           BROWSER: ${{ matrix.browser }}
           OS_LABEL: ${{ matrix.os_label }}
-          BROWSER_DIR: ${{ steps.install_linux.outputs.dir || steps.install_windows.outputs.dir }}
+          BROWSER_DIR: ${{ steps.install_linux.outputs.dir || steps.install_windows.outputs.dir || steps.install_macos.outputs.dir }}
         run: |
           node scripts/compat-ci.ts run \
             --browser "$BROWSER" \
@@ -266,6 +340,7 @@ jobs:
         with:
           name: compat-matrix-json
           path: results.json
+          if-no-files-found: error
           retention-days: 90
 
       - name: Publish results.json to compat-data branch
