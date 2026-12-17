@@ -120,7 +120,7 @@ was excluded.
 ## Automated weekly checks
 
 [`.github/workflows/compat.yml`](../.github/workflows/compat.yml) runs the headless live check
-suite (`scripts/compat-ci.ts`) every Monday at 04:00 UTC and on manual `workflow_dispatch` across
+suite (`scripts/compat-ci.ts`) every Monday at 06:00 UTC (09:00 UTC+3) and on manual `workflow_dispatch` across
 Zen, Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox on both Linux (`ubuntu-latest`) and
 Windows (`windows-latest`).
 
