@@ -299,6 +299,31 @@ test("CLI init, path, JSON, scalar edits, site rules, validation and reset", (t)
   assert.deepEqual(JSON.parse(cli("--json")), normalizeConfig());
 });
 
+test("named config commands preserve their output, reset words and validation", (t) => {
+  const { cli, command } = fixture(t);
+  assert.equal(cli("launch"), "launch: ask");
+  assert.equal(cli("launch", "deny"), "✓ launch: deny");
+  assert.equal(cli("browser-mode"), "browserMode: together");
+  assert.equal(cli("browser-mode", "scratch"), "✓ browserMode: scratch");
+  assert.equal(cli("mode", "ask"), "✓ mode: ask (Agent asks before every action)");
+  assert.equal(cli("workspace", "My", "space"), "✓ workspace: My space");
+  assert.equal(cli("container", "null"), "✓ container: null");
+  assert.equal(JSON.parse(cli("--json")).container, "null");
+  assert.equal(cli("workspace", "current"), "✓ workspace: the space you're in");
+  assert.equal(cli("container", "off"), "✓ container: off (agent tabs use your logins unless asked otherwise)");
+  const config = JSON.parse(cli("--json"));
+  assert.deepEqual(config, { ...normalizeConfig(), launch: "deny", browserMode: "scratch", mode: "ask" });
+  for (const args of [
+    ["launch", "allow", "extra"],
+    ["browser-mode", "invalid"],
+    ["mode", "custom"],
+    ["workspace"],
+    ["container", " "],
+  ])
+    assert.equal(command(...args).status, 1);
+  assert.deepEqual(JSON.parse(cli("--json")), config);
+});
+
 test("legacy JSONC, locale precedence, deprecated launch and typo warnings in config and doctor", (t) => {
   const { dir, file, legacy, run, cli, command } = fixture(t);
   fs.mkdirSync(dir);

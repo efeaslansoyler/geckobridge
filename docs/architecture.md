@@ -28,6 +28,9 @@ MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser
 | `instances.ts` | Live instance discovery, stale endpoint cleanup and sticky browser selection |
 | `launch.ts`, `profiles.ts` | Resolve an installation, check launch permission, prepare and manage profiles, start the browser and wait for its bridge |
 | `paths.ts`, `i18n.ts` | Package name and every user-visible path in one place; English or Turkish CLI text from the locale |
+| `browsers.ts` | Finds supported browser installations and identifies unsupported Flatpak and Snap installs |
+| `elevated-files.ts` | Checks loader paths and writes or removes files with sudo or Windows UAC when required |
+| `processes.ts` | Checks whether a process is alive for instance discovery, profile cleanup and OpenCode sockets |
 | `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/geckobridge/config.jsonc` |
 | `config-file.ts` | Reads and writes `config.jsonc` while keeping its comments, falls back to a legacy `config.json`, and refreshes the editor schema next to it |
 | `legacy.ts` | `doctor` findings for what `zen-browser-mcp` left behind (loader, hooks, skill, client entries), each with the command that resolves it |
@@ -137,8 +140,7 @@ corresponding environment variables, then config. The mode defaults to
 filters before using focus and startup time to rank eligible instances.
 
 - `together` discovers user profiles and applies the optional profile selector.
-  Older metadata defaults to this mode. The legacy `$XDG_RUNTIME_DIR/geckobridge.sock`
-  is available in this mode with automatic browser and profile selection.
+  Older metadata defaults to this mode.
 - `agent` and `autonomous-agent` match the persistent `agent` profile under
   `$XDG_STATE_HOME/geckobridge/profiles/<installation-slug>/`. The slug includes a
   hash of the canonical installation directory. Both modes reuse a live instance
