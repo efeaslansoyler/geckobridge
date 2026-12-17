@@ -10,6 +10,13 @@ An element without a control role that the page signals as reacting to a click, 
 entry built from a plain block. Controls (buttons, links, fields) are never called clickables.
 _Avoid_: Interactive element, hotspot
 
+## The browser surface
+
+**Island**:
+The status strip the bridge draws in the browser window. It shows the agents at work, asks for
+approval and questions, and carries Stop and Resume.
+_Avoid_: Toolbar, popup, overlay
+
 ## Sending to an agent
 
 **Pick**:
@@ -29,3 +36,8 @@ The user takes control of one agent tab for a while and gives it back. The agent
 in the tab but can neither act nor look there meanwhile.
 _Avoid_: Hold (an agent keeps other agents out), take back (the agents lose the tab), hand-over (the
 agent asks the user to do a step)
+
+**Hold**:
+One agent session keeps the other sessions out of a tab for 1 to 10 minutes, with a reason, so it
+can finish a sequence. It ends on release, on expiry, or when the user takes the tab back.
+_Avoid_: Takeover (the user does that, not an agent)

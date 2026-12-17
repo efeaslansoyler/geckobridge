@@ -74,7 +74,7 @@ zen-browser-mcp doctor
 ```
 
 `doctor` shows the installed loaders, the running browsers and which one new sessions use,
-the permission mode, and what is missing. [Contributing](../CONTRIBUTING.md#debugging) lists
+the permission mode, and what is missing. [Testing](testing.md#debugging) lists
 where to look when something still doesn't work.
 
 ## Update

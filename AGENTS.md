@@ -1,7 +1,7 @@
 # Notes for agents working on this repo
 
-Read [docs/README.md](docs/README.md) for the map and [CONTRIBUTING.md](CONTRIBUTING.md) for the
-edit/test loop.
+Read [docs/README.md](docs/README.md) for the map, [CONTRIBUTING.md](CONTRIBUTING.md) for the
+edit loop and [docs/testing.md](docs/testing.md) for the live checks.
 
 - **The bridge runs inside the user's real browser.** Test on a copy or in your own tabs;
   never act on the user's tabs without `request_tab` approval.
@@ -32,16 +32,12 @@ edit/test loop.
   unless the user asks; then follow [docs/releasing.md](docs/releasing.md), which also says
   what counts as visible and how the version is chosen.
 
-## Agent skills
+## Terminology, decisions and issues
 
-### Issue tracker
-
-Issues live in GitHub Issues (`efeaslansoyler/zen-browser-mcp`), managed with `gh`. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+- Use the terms of [GLOSSARY.md](GLOSSARY.md) in issues, tests and docs, and don't drift to the
+  synonyms it lists under _Avoid_. Read the ADRs in [docs/adr/](docs/adr/) that touch the area you
+  change.
+- If your change contradicts an ADR, say so explicitly instead of overriding it, for example
+  "Contradicts ADR-0003, but worth reopening because…".
+- Issues live in GitHub Issues and are managed with `gh`; labels and commands are in
+  [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).

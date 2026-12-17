@@ -25,7 +25,7 @@ body:
     id: doctor
     attributes:
       label: Output of `doctor`
-      description: Run `node dist/cli.js doctor` in your checkout and paste the output. It lists versions, browsers, profiles and the permission mode.
+      description: Run `zen-browser-mcp doctor` and paste the output. It lists versions, browsers, profiles and the permission mode.
       render: text
     validations:
       required: true

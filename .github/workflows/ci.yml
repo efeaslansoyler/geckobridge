@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     # Unit tests only: they run the real bridge and actor code against in-memory fixtures.
-    # The live checks in scripts/ need a real browser and are run by hand (see CONTRIBUTING.md).
+    # The live checks in scripts/ need a real browser and are run by hand (see docs/testing.md).
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
