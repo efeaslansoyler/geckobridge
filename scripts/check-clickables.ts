@@ -126,6 +126,8 @@ try {
       ),
     );
   const hits = async () => JSON.parse(await pageEval(tabId, "JSON.stringify(hits)"));
+  // why: Clicking the last table cell scrolls the coordinate targets off shorter screens.
+  await pageEval(tabId, "scrollTo(0, 0)");
   const [big, small] = [await shotOf(), await shotOf(0.5)];
   await pageEval(tabId, "hits.length=0");
   const fromBig = { tabId, action: "left_click", coordinate: await at("listener", big.ratio) };

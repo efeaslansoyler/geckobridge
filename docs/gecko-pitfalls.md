@@ -105,6 +105,8 @@ See the [compatibility matrix](browser-compatibility.md) for exact test versions
   window `zen-unsynced-window` (`gZenWorkspaces.currentWindowIsSyncing === false`), which makes
   `gZenWorkspaces.saveWorkspace()` return without persisting new spaces. Launch sandboxed Zen
   without a positional URL and wait for `gBrowserInit.delayedStartupFinished`.
+- Headless window sizes vary across browsers. After a click by ref scrolls the page, bring
+  coordinate targets back into the viewport before taking a screenshot (`check-clickables.ts`).
 - On Windows Zen, an ancestor `overflow: auto` container's overlay horizontal or vertical scrollbar
   can intercept `elementFromPoint` at the midpoint of a short control inside it (reporting the
   ancestor container as the hit target). `#locate` probes upper/left visible points when the
