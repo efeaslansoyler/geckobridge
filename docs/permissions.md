@@ -1,10 +1,10 @@
 # Permissions and security
 
-The bridge runs privileged code inside the browser through autoconfig. It uses
-a local Unix socket with mode `0600`, without a network listener. Programs
-running as the same OS user can connect. This design assumes you trust local
-processes that can access the browser profile. The project has tests and has
-not undergone a security audit.
+The bridge runs privileged code inside the browser through autoconfig. On Linux and macOS it
+listens on a local Unix socket with mode `0600`. On Windows it listens on `127.0.0.1` only, and
+every connection must present a random per-bind token stored in your user profile. Programs running
+as the same OS user can connect. This design assumes you trust local processes that can access
+the browser profile. The project has tests and has not undergone a security audit.
 
 Agents can work with signed-in accounts in their tabs or tabs you grant to
 them. Page text, network responses, clipboard contents and extension UI can

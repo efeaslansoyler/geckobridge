@@ -162,4 +162,4 @@ The live fixtures include [agent tools](../scripts/check-agent-tools.ts), [scree
 [inspection](../scripts/check-inspection.ts),
 [input and emulation](../scripts/check-input.ts), and
 [Web Vitals](../scripts/check-web-vitals.ts). Follow the
-[contributor guide](../CONTRIBUTING.md#live-checks) for isolation and setup.
+[testing guide](testing.md#live-checks) for isolation and setup.

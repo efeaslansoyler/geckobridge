@@ -27,6 +27,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
+  "author": {
+    "name": "Efe Aslan Söyler",
+    "url": "https://efeaslansoyler.com"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/efeaslansoyler/zen-browser-mcp.git"

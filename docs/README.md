@@ -16,7 +16,8 @@ Start with the [README](../README.md) ([Türkçe](../README.tr.md)) and the
 | [Gecko pitfalls](gecko-pitfalls.md) | Browser behavior to check before debugging |
 | [Feature comparison](feature-comparison.md) | Shared-browser tools, Gecko alternatives and general automation |
 | [Browser token benchmark](browser-benchmark.md) | Reproducible Codex runs, per-attempt data and [reliability scenarios](browser-benchmark.md#reliability-scenarios) |
+| [Testing and debugging](testing.md) | Unit tests, every live check, the isolated sandbox and where to look when something breaks |
 | [Versions and releases](releasing.md) | Changelog rules, choosing the next version and the release steps |
 
-See [Contributing](../CONTRIBUTING.md) for development setup, tests and live
-fixtures.
+See [Contributing](../CONTRIBUTING.md) for development setup, the edit loop and the pull
+request workflow.

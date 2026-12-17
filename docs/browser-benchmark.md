@@ -119,7 +119,7 @@ three-task token comparison above is unchanged.
 
 Both scenarios flag repeated clicks. Run the deterministic grader controls without a
 browser, login or model using `python3 scripts/eval-browser.py --self-test`. The headless
-suite in [Contributing](../CONTRIBUTING.md#live-checks) checks tool behavior separately.
+suite in [Testing](testing.md#live-checks) checks tool behavior separately.
 Neither produces agent success rates.
 
 For actual agent attempts, build the checkout and use an extracted Zen executable,

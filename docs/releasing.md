@@ -91,7 +91,7 @@ manual updates and switching back.
    - `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` pass.
    - In `node scripts/sandbox.ts up`: `check-compat.ts`, `check-permissions.ts`,
      `check-tab-access.ts` and `check-cancellation.ts`, plus the checks for areas the release
-     changes (see [Contributing](../CONTRIBUTING.md#live-checks)).
+     changes (see [Testing](testing.md#live-checks)).
    - A clean source install works: `git archive HEAD` into an empty directory, then
      `npm ci`, `npm run build` and `node dist/cli.js --version`.
    - `npm pack --dry-run` lists only the expected files, and installing that tarball in an

@@ -63,26 +63,8 @@ jobs:
           - browser: waterfox
             os_label: windows
             runner: windows-latest
-          - browser: zen
-            os_label: macos
-            runner: macos-latest
-          - browser: firefox
-            os_label: macos
-            runner: macos-latest
-          - browser: firefox-esr
-            os_label: macos
-            runner: macos-latest
-          - browser: librewolf
-            os_label: macos
-            runner: macos-latest
-          - browser: floorp
-            os_label: macos
-            runner: macos-latest
-          - browser: waterfox
-            os_label: macos
-            runner: macos-latest
 
-    steps:
+    steps: &compat-steps
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -301,9 +283,40 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
+  # why: GitHub's ARM64 runner pool queues concurrent macos-latest jobs; a first run cancelled 4 of 6 after 15 minutes without a start.
+  matrix-macos:
+    name: ${{ matrix.browser }} (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - browser: zen
+            os_label: macos
+            runner: macos-latest
+          - browser: firefox
+            os_label: macos
+            runner: macos-latest
+          - browser: firefox-esr
+            os_label: macos
+            runner: macos-latest
+          - browser: librewolf
+            os_label: macos
+            runner: macos-latest
+          - browser: floorp
+            os_label: macos
+            runner: macos-latest
+          - browser: waterfox
+            os_label: macos
+            runner: macos-latest
+
+    steps: *compat-steps
+
   publish:
     name: Summarize & publish matrix
-    needs: matrix
+    needs: [matrix, matrix-macos]
     if: always()
     runs-on: ubuntu-latest
     permissions:
