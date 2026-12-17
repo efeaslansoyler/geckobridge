@@ -19,52 +19,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # why: Run all six browsers sequentially on one runner per OS to avoid repeated macOS ARM64 queue timeouts and duplicate setup.
   matrix:
-    name: ${{ matrix.browser }} (${{ matrix.os_label }})
+    name: ${{ matrix.os_label }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - browser: zen
-            os_label: linux
+          - os_label: linux
             runner: ubuntu-latest
-          - browser: firefox
-            os_label: linux
-            runner: ubuntu-latest
-          - browser: firefox-esr
-            os_label: linux
-            runner: ubuntu-latest
-          - browser: librewolf
-            os_label: linux
-            runner: ubuntu-latest
-          - browser: floorp
-            os_label: linux
-            runner: ubuntu-latest
-          - browser: waterfox
-            os_label: linux
-            runner: ubuntu-latest
-          - browser: zen
-            os_label: windows
+          - os_label: windows
             runner: windows-latest
-          - browser: firefox
-            os_label: windows
-            runner: windows-latest
-          - browser: firefox-esr
-            os_label: windows
-            runner: windows-latest
-          - browser: librewolf
-            os_label: windows
-            runner: windows-latest
-          - browser: floorp
-            os_label: windows
-            runner: windows-latest
-          - browser: waterfox
-            os_label: windows
-            runner: windows-latest
+          - os_label: macos
+            runner: macos-latest
 
-    steps: &compat-steps
+    steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
@@ -72,251 +43,269 @@ jobs:
           cache: npm
       - run: npm ci
 
-      - name: Install browser (Linux)
+      - name: Install system libraries (Linux)
         if: matrix.os_label == 'linux'
-        id: install_linux
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BROWSER: ${{ matrix.browser }}
         run: |
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libdbus-glib-1-2 libgtk-3-0t64 libxt6t64 libasound2t64 || \
             sudo apt-get install -y --no-install-recommends libdbus-glib-1-2 libgtk-3-0 libxt6 libasound2
 
-          stage="$RUNNER_TEMP/browser-install"
-          rm -rf "$stage"
-          mkdir -p "$stage"
-
-          case "$BROWSER" in
-            zen)
-              curl -fsSL "https://github.com/zen-browser/desktop/releases/latest/download/zen.linux-x86_64.tar.xz" \
-                | tar -xJ -C "$stage"
-              ;;
-            firefox)
-              curl -fsSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" -o "$RUNNER_TEMP/firefox.tar"
-              tar -xf "$RUNNER_TEMP/firefox.tar" -C "$stage"
-              ;;
-            firefox-esr)
-              curl -fsSL "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US" -o "$RUNNER_TEMP/firefox-esr.tar"
-              tar -xf "$RUNNER_TEMP/firefox-esr.tar" -C "$stage"
-              ;;
-            floorp)
-              curl -fsSL "https://github.com/Floorp-Projects/Floorp/releases/latest/download/floorp-linux-x86_64.tar.xz" \
-                | tar -xJ -C "$stage"
-              ;;
-            waterfox)
-              ver=$(gh api repos/BrowserWorks/waterfox/releases/latest --jq .tag_name)
-              curl -fsSL "https://cdn.waterfox.com/waterfox/releases/${ver}/Linux_x86_64/waterfox-${ver}.tar.bz2" \
-                | tar -xj -C "$stage"
-              ;;
-            librewolf)
-              deb_url=$(curl -fsSL "https://codeberg.org/api/v1/repos/librewolf/bsys6/releases?limit=1" \
-                | jq -r '.[0].assets[] | select(.name | test("linux-x86_64-deb\\.deb$")) | .browser_download_url' | head -n1)
-              test -n "$deb_url"
-              curl -fsSL "$deb_url" -o "$RUNNER_TEMP/librewolf.deb"
-              dpkg-deb -x "$RUNNER_TEMP/librewolf.deb" "$stage"
-              ;;
-            *)
-              echo "Unsupported browser: $BROWSER" >&2
-              exit 1
-              ;;
-          esac
-
-          ini=$(find "$stage" -maxdepth 5 -name application.ini -print -quit)
-          test -n "$ini"
-          dir=$(dirname "$ini")
-          echo "dir=$dir" >> "$GITHUB_OUTPUT"
-          echo "Installed $BROWSER at $dir"
-
-      - name: Install browser (Windows)
-        if: matrix.os_label == 'windows'
-        id: install_windows
-        shell: pwsh
-        env:
-          BROWSER: ${{ matrix.browser }}
-        run: |
-          $ErrorActionPreference = "Stop"
-          if ($env:BROWSER -eq "firefox" -or $env:BROWSER -eq "firefox-esr") {
-            $product = if ($env:BROWSER -eq "firefox-esr") { "firefox-esr-latest-ssl" } else { "firefox-latest-ssl" }
-            $stage = Join-Path $env:RUNNER_TEMP "browser-install"
-            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
-            New-Item -ItemType Directory -Path $stage | Out-Null
-            $installer = Join-Path $env:RUNNER_TEMP "$($env:BROWSER)-setup.exe"
-            curl.exe -fsSL "https://download.mozilla.org/?product=$product&os=win64&lang=en-US" -o $installer
-            if ($LASTEXITCODE -ne 0) { throw "Failed to download $product" }
-            7z x $installer "-o$stage" -y | Out-Null
-            if ($LASTEXITCODE -ne 0) { throw "Failed to extract $installer" }
-            $ini = Get-ChildItem -Path $stage -Recurse -Filter "application.ini" | Select-Object -First 1
-            if (-not $ini) { throw "Could not find application.ini inside extracted $product" }
-            $dir = $ini.DirectoryName
-            "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-            Write-Host "Extracted $($env:BROWSER) at $dir"
-            exit 0
-          }
-
-          $map = @{
-            "zen"         = @{ id = "Zen-Team.Zen-Browser"; dirs = @("Zen Browser", "Zen") }
-            "librewolf"   = @{ id = "LibreWolf.LibreWolf";  dirs = @("LibreWolf") }
-            "floorp"      = @{ id = "Ablaze.Floorp";        dirs = @("Ablaze Floorp", "Floorp") }
-            "waterfox"    = @{ id = "Waterfox.Waterfox";    dirs = @("Waterfox") }
-          }
-          $entry = $map[$env:BROWSER]
-          if (-not $entry) { throw "Unsupported browser: $($env:BROWSER)" }
-
-          winget install --id $entry.id -e --force --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-          if ($LASTEXITCODE -ne 0) {
-            throw "winget install failed for $($entry.id) with exit code $LASTEXITCODE"
-          }
-
-          $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA, (Join-Path $env:LOCALAPPDATA "Programs")) | Where-Object { $_ -and (Test-Path $_) }
-          $dir = $null
-          foreach ($root in $roots) {
-            foreach ($name in $entry.dirs) {
-              $candidate = Join-Path $root $name
-              if (Test-Path (Join-Path $candidate "application.ini")) {
-                $dir = $candidate
-                break
-              }
-            }
-            if ($dir) { break }
-          }
-          if (-not $dir) {
-            throw "Could not locate application.ini for $($env:BROWSER) after winget install."
-          }
-          "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-          Write-Host "Installed $($env:BROWSER) at $dir"
-
-      - name: Install browser (macOS)
-        if: matrix.os_label == 'macos'
-        id: install_macos
+      - name: Run browser checks (Linux)
+        if: matrix.os_label == 'linux'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          BROWSER: ${{ matrix.browser }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          browsers=(zen firefox firefox-esr librewolf floorp waterfox)
+          for browser in "${browsers[@]}"; do
+            echo "::group::${browser} (linux)"
+            rm -f "$RUNNER_TEMP/browser-dir"
+            if bash -euo pipefail -s "$browser" <<'INSTALL_EOF'
+              BROWSER="$1"
+              stage="$RUNNER_TEMP/browser-install"
+              rm -rf "$stage" "$RUNNER_TEMP/firefox.tar" "$RUNNER_TEMP/firefox-esr.tar" "$RUNNER_TEMP/librewolf.deb"
+              mkdir -p "$stage"
+
+              case "$BROWSER" in
+                zen)
+                  curl --retry 3 -fsSL "https://github.com/zen-browser/desktop/releases/latest/download/zen.linux-x86_64.tar.xz" \
+                    | tar -xJ -C "$stage"
+                  ;;
+                firefox)
+                  curl --retry 3 -fsSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" -o "$RUNNER_TEMP/firefox.tar"
+                  tar -xf "$RUNNER_TEMP/firefox.tar" -C "$stage"
+                  ;;
+                firefox-esr)
+                  curl --retry 3 -fsSL "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US" -o "$RUNNER_TEMP/firefox-esr.tar"
+                  tar -xf "$RUNNER_TEMP/firefox-esr.tar" -C "$stage"
+                  ;;
+                floorp)
+                  curl --retry 3 -fsSL "https://github.com/Floorp-Projects/Floorp/releases/latest/download/floorp-linux-x86_64.tar.xz" \
+                    | tar -xJ -C "$stage"
+                  ;;
+                waterfox)
+                  ver=$(gh api repos/BrowserWorks/waterfox/releases/latest --jq .tag_name)
+                  curl --retry 3 -fsSL "https://cdn.waterfox.com/waterfox/releases/${ver}/Linux_x86_64/waterfox-${ver}.tar.bz2" \
+                    | tar -xj -C "$stage"
+                  ;;
+                librewolf)
+                  deb_url=$(curl --retry 3 -fsSL "https://codeberg.org/api/v1/repos/librewolf/bsys6/releases?limit=1" \
+                    | jq -r '.[0].assets[] | select(.name | test("linux-x86_64-deb\\.deb$")) | .browser_download_url' | head -n1)
+                  test -n "$deb_url"
+                  curl --retry 3 -fsSL "$deb_url" -o "$RUNNER_TEMP/librewolf.deb"
+                  dpkg-deb -x "$RUNNER_TEMP/librewolf.deb" "$stage"
+                  ;;
+                *)
+                  echo "Unsupported browser: $BROWSER" >&2
+                  exit 1
+                  ;;
+              esac
+
+              ini=$(find "$stage" -maxdepth 5 -name application.ini -print -quit)
+              test -n "$ini"
+              dir=$(dirname "$ini")
+              printf '%s' "$dir" > "$RUNNER_TEMP/browser-dir"
+              echo "Installed $BROWSER at $dir"
+          INSTALL_EOF
+            then
+              dir=$(cat "$RUNNER_TEMP/browser-dir")
+              node scripts/compat-ci.ts run \
+                --browser "$browser" \
+                --os linux \
+                --dir "$dir" \
+                --out "compat-result/linux-${browser}.json" \
+                --allow-fail || true
+            fi
+
+            if [ ! -f "compat-result/linux-${browser}.json" ]; then
+              node scripts/compat-ci.ts record-error \
+                --browser "$browser" \
+                --os linux \
+                --out "compat-result/linux-${browser}.json" \
+                --error "Browser install or runner setup failed before checks could run."
+            fi
+
+            rm -rf "$RUNNER_TEMP/browser-install" "$RUNNER_TEMP/firefox.tar" "$RUNNER_TEMP/firefox-esr.tar" "$RUNNER_TEMP/librewolf.deb" "$RUNNER_TEMP/browser-dir"
+            echo "::endgroup::"
+          done
+
+      - name: Run browser checks (Windows)
+        if: matrix.os_label == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $wingetMap = @{
+            "zen"       = @{ id = "Zen-Team.Zen-Browser"; dirs = @("Zen Browser", "Zen") }
+            "librewolf" = @{ id = "LibreWolf.LibreWolf";  dirs = @("LibreWolf") }
+            "floorp"    = @{ id = "Ablaze.Floorp";        dirs = @("Ablaze Floorp", "Floorp") }
+            "waterfox"  = @{ id = "Waterfox.Waterfox";    dirs = @("Waterfox") }
+          }
+
+          foreach ($browser in @("zen", "firefox", "firefox-esr", "librewolf", "floorp", "waterfox")) {
+            Write-Host "::group::$browser (windows)"
+            $outFile = "compat-result/windows-$browser.json"
+            $stage = Join-Path $env:RUNNER_TEMP "browser-install"
+            $installer = Join-Path $env:RUNNER_TEMP "$browser-setup.exe"
+            try {
+              $dir = $null
+              if ($browser -eq "firefox" -or $browser -eq "firefox-esr") {
+                $product = if ($browser -eq "firefox-esr") { "firefox-esr-latest-ssl" } else { "firefox-latest-ssl" }
+                if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+                New-Item -ItemType Directory -Path $stage | Out-Null
+                curl.exe --retry 3 -fsSL "https://download.mozilla.org/?product=$product&os=win64&lang=en-US" -o $installer
+                if ($LASTEXITCODE -ne 0) { throw "Failed to download $product" }
+                7z x $installer "-o$stage" -y | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw "Failed to extract $installer" }
+                $ini = Get-ChildItem -Path $stage -Recurse -Filter "application.ini" | Select-Object -First 1
+                if (-not $ini) { throw "Could not find application.ini inside extracted $product" }
+                $dir = $ini.DirectoryName
+                Write-Host "Extracted $browser at $dir"
+              } else {
+                $entry = $wingetMap[$browser]
+                if (-not $entry) { throw "Unsupported browser: $browser" }
+                winget install --id $entry.id -e --force --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+                if ($LASTEXITCODE -ne 0) {
+                  throw "winget install failed for $($entry.id) with exit code $LASTEXITCODE"
+                }
+                $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA, (Join-Path $env:LOCALAPPDATA "Programs")) | Where-Object { $_ -and (Test-Path $_) }
+                foreach ($root in $roots) {
+                  foreach ($name in $entry.dirs) {
+                    $candidate = Join-Path $root $name
+                    if (Test-Path (Join-Path $candidate "application.ini")) {
+                      $dir = $candidate
+                      break
+                    }
+                  }
+                  if ($dir) { break }
+                }
+                if (-not $dir) {
+                  throw "Could not locate application.ini for $browser after winget install."
+                }
+                Write-Host "Installed $browser at $dir"
+              }
+
+              node scripts/compat-ci.ts run `
+                --browser $browser `
+                --os windows `
+                --dir $dir `
+                --out $outFile `
+                --allow-fail
+            } catch {
+              Write-Host "::warning::Setup or run failed for $browser (windows): $_"
+            } finally {
+              if (Test-Path $stage) { Remove-Item -Recurse -Force $stage -ErrorAction SilentlyContinue }
+              if (Test-Path $installer) { Remove-Item -Force $installer -ErrorAction SilentlyContinue }
+            }
+
+            if (-not (Test-Path $outFile)) {
+              node scripts/compat-ci.ts record-error `
+                --browser $browser `
+                --os windows `
+                --out $outFile `
+                --error "Browser install or runner setup failed before checks could run."
+            }
+            Write-Host "::endgroup::"
+          }
+
+      - name: Run browser checks (macOS)
+        if: matrix.os_label == 'macos'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
           test "$(uname -m)" = arm64
-          case "$BROWSER" in
-            zen)
-              app=Zen.app
-              url="https://github.com/zen-browser/desktop/releases/latest/download/zen.macos-universal.dmg"
-              ;;
-            firefox|firefox-esr)
-              app=Firefox.app
-              url="https://download.mozilla.org/?product=${BROWSER}-latest-ssl&os=osx&lang=en-US"
-              ;;
-            librewolf)
-              app=LibreWolf.app
-              url=$(curl --retry 3 -fsSL "https://codeberg.org/api/v1/repos/librewolf/bsys6/releases?limit=1" \
-                | jq -er '.[0].assets[] | select(.name | endswith("macos-arm64-package.dmg")) | .browser_download_url')
-              ;;
-            floorp)
-              app=Floorp.app
-              url="https://github.com/Floorp-Projects/Floorp/releases/latest/download/floorp-macOS-universal.dmg"
-              ;;
-            waterfox)
-              app=Waterfox.app
-              ver=$(gh api repos/BrowserWorks/waterfox/releases/latest --jq .tag_name)
-              url="https://cdn1.waterfox.net/waterfox/releases/${ver}/Darwin_x86_64-aarch64/Waterfox%20${ver}.dmg"
-              ;;
-            *)
-              echo "Unsupported browser: $BROWSER" >&2
-              exit 1
-              ;;
-          esac
+          browsers=(zen firefox firefox-esr librewolf floorp waterfox)
+          for browser in "${browsers[@]}"; do
+            echo "::group::${browser} (macos)"
+            rm -f "$RUNNER_TEMP/browser-dir"
+            if bash -euo pipefail -s "$browser" <<'INSTALL_EOF'
+              BROWSER="$1"
+              case "$BROWSER" in
+                zen)
+                  app=Zen.app
+                  url="https://github.com/zen-browser/desktop/releases/latest/download/zen.macos-universal.dmg"
+                  ;;
+                firefox|firefox-esr)
+                  app=Firefox.app
+                  url="https://download.mozilla.org/?product=${BROWSER}-latest-ssl&os=osx&lang=en-US"
+                  ;;
+                librewolf)
+                  app=LibreWolf.app
+                  url=$(curl --retry 3 -fsSL "https://codeberg.org/api/v1/repos/librewolf/bsys6/releases?limit=1" \
+                    | jq -er '.[0].assets[] | select(.name | endswith("macos-arm64-package.dmg")) | .browser_download_url')
+                  ;;
+                floorp)
+                  app=Floorp.app
+                  url="https://github.com/Floorp-Projects/Floorp/releases/latest/download/floorp-macOS-universal.dmg"
+                  ;;
+                waterfox)
+                  app=Waterfox.app
+                  ver=$(gh api repos/BrowserWorks/waterfox/releases/latest --jq .tag_name)
+                  url="https://cdn1.waterfox.net/waterfox/releases/${ver}/Darwin_x86_64-aarch64/Waterfox%20${ver}.dmg"
+                  ;;
+                *)
+                  echo "Unsupported browser: $BROWSER" >&2
+                  exit 1
+                  ;;
+              esac
 
-          stage="$RUNNER_TEMP/browser-install"
-          mnt="$RUNNER_TEMP/browser-mount"
-          mkdir -p "$stage"
-          curl --retry 3 -fsSL "$url" -o "$RUNNER_TEMP/browser.dmg"
-          hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "$RUNNER_TEMP/browser.dmg"
-          trap 'hdiutil detach "$mnt" || true' EXIT
-          ditto "$mnt/$app" "$stage/$app"
+              stage="$RUNNER_TEMP/browser-install"
+              mnt="$RUNNER_TEMP/browser-mount"
+              dmg="$RUNNER_TEMP/browser.dmg"
+              rm -rf "$stage" "$dmg"
+              mkdir -p "$stage"
+              curl --retry 3 -fsSL "$url" -o "$dmg"
+              hdiutil attach -readonly -nobrowse -mountpoint "$mnt" "$dmg"
+              trap 'hdiutil detach "$mnt" >/dev/null 2>&1 || hdiutil detach -force "$mnt" >/dev/null 2>&1 || true; rm -f "$dmg"' EXIT
+              ditto "$mnt/$app" "$stage/$app"
 
-          contents="$stage/$app/Contents"
-          executable=$(plutil -extract CFBundleExecutable raw "$contents/Info.plist")
-          test -x "$contents/MacOS/$executable"
-          lipo "$contents/MacOS/$executable" -verify_arch arm64
-          test -f "$contents/Resources/application.ini"
-          test -f "$contents/Resources/platform.ini"
-          echo "dir=$contents/Resources" >> "$GITHUB_OUTPUT"
-          echo "Installed $app ($executable) at $stage"
+              contents="$stage/$app/Contents"
+              executable=$(plutil -extract CFBundleExecutable raw "$contents/Info.plist")
+              test -x "$contents/MacOS/$executable"
+              lipo "$contents/MacOS/$executable" -verify_arch arm64
+              test -f "$contents/Resources/application.ini"
+              test -f "$contents/Resources/platform.ini"
+              printf '%s' "$contents/Resources" > "$RUNNER_TEMP/browser-dir"
+              echo "Installed $app ($executable) at $stage"
+          INSTALL_EOF
+            then
+              dir=$(cat "$RUNNER_TEMP/browser-dir")
+              node scripts/compat-ci.ts run \
+                --browser "$browser" \
+                --os macos \
+                --dir "$dir" \
+                --out "compat-result/macos-${browser}.json" \
+                --allow-fail || true
+            fi
 
-      - name: Run compatibility checks
-        id: run_checks
-        shell: bash
-        env:
-          BROWSER: ${{ matrix.browser }}
-          OS_LABEL: ${{ matrix.os_label }}
-          BROWSER_DIR: ${{ steps.install_linux.outputs.dir || steps.install_windows.outputs.dir || steps.install_macos.outputs.dir }}
-        run: |
-          node scripts/compat-ci.ts run \
-            --browser "$BROWSER" \
-            --os "$OS_LABEL" \
-            --dir "$BROWSER_DIR" \
-            --out "compat-result/${OS_LABEL}-${BROWSER}.json" \
-            --allow-fail
+            if [ ! -f "compat-result/macos-${browser}.json" ]; then
+              node scripts/compat-ci.ts record-error \
+                --browser "$browser" \
+                --os macos \
+                --out "compat-result/macos-${browser}.json" \
+                --error "Browser install or runner setup failed before checks could run."
+            fi
 
-      - name: Record setup failure
-        if: failure() && steps.run_checks.outcome != 'success'
-        shell: bash
-        env:
-          BROWSER: ${{ matrix.browser }}
-          OS_LABEL: ${{ matrix.os_label }}
-        run: |
-          if [ ! -f "compat-result/${OS_LABEL}-${BROWSER}.json" ]; then
-            node scripts/compat-ci.ts record-error \
-              --browser "$BROWSER" \
-              --os "$OS_LABEL" \
-              --out "compat-result/${OS_LABEL}-${BROWSER}.json" \
-              --error "Browser install or runner setup failed before checks could run."
-          fi
+            rm -rf "$RUNNER_TEMP/browser-install" "$RUNNER_TEMP/browser.dmg" "$RUNNER_TEMP/browser-dir"
+            echo "::endgroup::"
+          done
 
       - name: Upload result artifact
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: compat-${{ matrix.os_label }}-${{ matrix.browser }}
-          path: compat-result/${{ matrix.os_label }}-${{ matrix.browser }}.json
+          name: compat-${{ matrix.os_label }}
+          path: compat-result/*.json
           if-no-files-found: warn
           retention-days: 30
 
-  # why: GitHub's ARM64 runner pool queues concurrent macos-latest jobs; a first run cancelled 4 of 6 after 15 minutes without a start.
-  matrix-macos:
-    name: ${{ matrix.browser }} (${{ matrix.os_label }})
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      max-parallel: 2
-      matrix:
-        include:
-          - browser: zen
-            os_label: macos
-            runner: macos-latest
-          - browser: firefox
-            os_label: macos
-            runner: macos-latest
-          - browser: firefox-esr
-            os_label: macos
-            runner: macos-latest
-          - browser: librewolf
-            os_label: macos
-            runner: macos-latest
-          - browser: floorp
-            os_label: macos
-            runner: macos-latest
-          - browser: waterfox
-            os_label: macos
-            runner: macos-latest
-
-    steps: *compat-steps
-
   publish:
     name: Summarize & publish matrix
-    needs: [matrix, matrix-macos]
+    needs: [matrix]
     if: always()
     runs-on: ubuntu-latest
     permissions:

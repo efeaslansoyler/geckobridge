@@ -121,9 +121,11 @@ test("bundled axe distribution and license exactly match the locked npm dependen
     ["axe.min.js", "axe.min.js"],
     ["axe-LICENSE", "LICENSE"],
   ]) {
-    assert.deepEqual(
-      fs.readFileSync(new URL(`../browser/vendor/${bundle}`, import.meta.url)),
-      fs.readFileSync(new URL(`../node_modules/axe-core/${upstream}`, import.meta.url)),
+    const bundled = fs.readFileSync(new URL(`../browser/vendor/${bundle}`, import.meta.url));
+    const upstreamBytes = fs.readFileSync(new URL(`../node_modules/axe-core/${upstream}`, import.meta.url));
+    assert.ok(
+      bundled.equals(upstreamBytes),
+      `browser/vendor/${bundle} is out of sync with node_modules/axe-core/${upstream}`,
     );
   }
 });

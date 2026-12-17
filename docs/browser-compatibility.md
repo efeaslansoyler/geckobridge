@@ -5,8 +5,9 @@ For setup, see the [installation guide](installation.md).
 ## Automated weekly checks
 
 [Browser Compatibility](../.github/workflows/compat.yml) runs every Monday at 06:00 UTC
-(09:00 in Türkiye) and on manual dispatch. Each job runs a browser in an isolated [headless sandbox](../scripts/sandbox.ts)
-on Linux (`ubuntu-latest`), Windows (`windows-latest`) or macOS ARM64 (`macos-latest`).
+(09:00 in Türkiye) and on manual dispatch. One job per OS runs all six browsers sequentially in
+isolated [headless sandboxes](../scripts/sandbox.ts) on Linux (`ubuntu-latest`), Windows
+(`windows-latest`) and macOS ARM64 (`macos-latest`).
 The [suite](../scripts/compat-ci.ts) runs 15 checks per browser plus a workspace check for Zen.
 Waterfox uses the native file-handling dialog in the download check.
 
@@ -23,7 +24,7 @@ reported by `application.ini`, which can differ from package versions.
 | Floorp | 12.21.6@162.0.1 | 12.21.0@159.0 | 12.21.6@162.0.1 | 15/15 |
 | Waterfox | 153.9.0 | 153.9.0 | 153.9.0 | 15/15 |
 
-The macOS jobs run natively on Apple Silicon. Intel Macs and visible macOS UI interactions
+The macOS job runs natively on Apple Silicon. Intel Macs and visible macOS UI interactions
 such as opening an extension panel or using the system clipboard remain unverified by this suite.
 
 Each complete run writes a summary and uploads `results.json` as the `compat-matrix-json` artifact.
