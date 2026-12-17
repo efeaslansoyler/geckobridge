@@ -68,6 +68,8 @@ shared context lets tests replace helpers with fakes (see `test/support/bridge.m
 | `Config.sys.mjs`, `Activity.sys.mjs` | `config.jsonc` and site access checks; island action text and the activity log |
 | `TabTools`, `ReadTools`, `InputTools`, `BrowserTools.sys.mjs` | Tool groups |
 | `Island.sys.mjs` | The island: the agents at work on one row (one shown, ◀ their icons ▶, hold lock), question cards (`ask` returns a card id, `askEnded(id)`; a new card never replaces the one on screen; a card opens for a few seconds of being looked at, then shrinks to a line until hover or keyboard focus opens it), Stop/Resume, dialogs, the recording and its review, pick note box |
+| `IslandView.sys.mjs` | The island's DOM in one window: `build` creates it and turns events into the hooks `Island` passes in, `render` applies the model `Island` computes. Holds no agent state and never imports `Island` |
+| `IslandStyle.sys.mjs` | The island's element id and stylesheet, with its colors as custom properties at the top; no logic |
 | `AgentPip.sys.mjs` | In-browser floating pop-out view for watching an agent tab across tabs and workspaces: draggable, resizable HiDPI canvas stream, auto-hides on its own tab, closes on take-over or release, multi-tab switcher and auto-follow |
 | `Agent.sys.mjs` | Agent identity, theme and icon (`assets/`: Claude, Codex, Antigravity, OpenCode, several agents; others a drawn `>_`); shared by Node and Gecko |
 | `TabAccess.sys.mjs` | Which sessions may use which tabs (a tab can have several members), their `tab_work` notes and holds, and membership tickets for queued requests |

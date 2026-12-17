@@ -1,14 +1,12 @@
-const { agentTheme, applyTheme, agentIcon } = ChromeUtils.importESModule(
+const { agentTheme } = ChromeUtils.importESModule(
   new URL("./Agent.sys.mjs", import.meta.url).href + new URL(import.meta.url).search,
 );
-const { renderReview } = ChromeUtils.importESModule(
-  new URL("./RecordingReview.sys.mjs", import.meta.url).href + new URL(import.meta.url).search,
+const { build, localize, render, renderCompose, lockCompose } = ChromeUtils.importESModule(
+  new URL("./IslandView.sys.mjs", import.meta.url).href + new URL(import.meta.url).search,
 );
 const { ISLAND_ID, ISLAND_CSS, PREVIEW_WIDTH } = ChromeUtils.importESModule(
   new URL("./IslandStyle.sys.mjs", import.meta.url).href + new URL(import.meta.url).search,
 );
-
-const XHTML = "http://www.w3.org/1999/xhtml";
 
 const HIDE_AFTER = 4000;
 const PREVIEW_EVERY = 400;
@@ -23,8 +21,18 @@ const HOLD_REFRESH = 30_000;
 const OPEN_FOR = 4000;
 const HOVER_IN = 150;
 const HOVER_OUT = 400;
-
 const SENT_FOR = 2500;
+
+const splitText = (text) => (text.includes(" — ") ? text.split(" — ") : ["", text]);
+
+function iconOf(browser) {
+  try {
+    const win = browser?.ownerDocument?.defaultView;
+    return win?.gBrowser.getIcon(win.gBrowser.getTabForBrowser(browser)) ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export class Island {
   #agent = agentTheme({ id: "claude" });
@@ -72,344 +80,12 @@ export class Island {
   }
 
   attach(win) {
-    const L = this.#L;
     if (this.#windows.has(win) || !win.gBrowser) return;
-    const doc = win.document;
     win.windowUtils.loadSheet(this.#sheet, win.windowUtils.AUTHOR_SHEET);
+    const parts = build(win, this.#hooks(win));
+    parts.el.id = ISLAND_ID;
+    win.document.documentElement.append(parts.el);
 
-    const node = (tag, cls, text) => {
-      const n = doc.createElementNS(XHTML, tag);
-      if (cls) n.className = cls;
-      if (text) n.textContent = text;
-      return n;
-    };
-    const el = node("div");
-    el.id = ISLAND_ID;
-    el.hidden = true;
-    const row = node("div", "row main");
-    const recdot = node("span", "recdot");
-    const spark = node("span", "spark");
-    spark.title = "Claude";
-    const info = node("span", "info");
-    const favicon = node("img", "favicon");
-    const host = node("span", "host");
-    const text = node("span", "action");
-    const hint = node("span", "hint");
-    info.append(favicon, host, text, hint);
-    const stop = node("button", "stop");
-    // why: Keep recording controls reachable without expanding the island.
-    const reviewFold = node("button", "review-fold", "▲");
-    const recCancel = node("button", "rec-button");
-    const recFinish = node("button", "rec-button primary");
-    const cardPager = node("span", "pager");
-    const cardPrev = node("button", "arr", "◀");
-    const cardCount = node("span", "count");
-    const cardNext = node("button", "arr", "▶");
-    cardPager.append(cardPrev, cardCount, cardNext);
-    const pickToggle = node("button", "pick-toggle");
-    const pickCancel = node("button", "pick-cancel", "×");
-
-    row.append(recdot, spark, info, cardPager, recCancel, recFinish, reviewFold, pickToggle, pickCancel, stop);
-    const detail = node("div", "detail");
-    const message = node("div", "message");
-    const buttons = node("div", "buttons");
-    const cancel = node("button", "cancel", L("Cancel", "Vazgeç"));
-    const goto = node("button", "goto");
-    const ok = node("button", "ok primary", L("OK", "Tamam"));
-    buttons.append(cancel, goto, ok);
-    const answerNote = node("textarea", "answer-note");
-
-    answerNote.rows = 1;
-
-    answerNote.maxLength = 2000;
-    const choices = node("div", "choices");
-    const footer = node("div", "card-footer");
-    const cardMode = node("button", "mode");
-    cardMode.addEventListener("click", () => this.#actions.toggleMode());
-    footer.append(cardMode, buttons);
-    detail.append(message, choices, answerNote, footer);
-    const fold = node("div", "fold");
-    const clip = node("div", "clip");
-    clip.append(detail);
-    fold.append(clip);
-    const workers = node("div", "row workers");
-    const wIcon = node("span", "w-icon");
-    const wInfo = node("span", "info");
-    const wFavicon = node("img", "favicon");
-    const wHost = node("span", "host");
-    const wText = node("span", "action");
-    wInfo.append(wFavicon, wHost, wText);
-    const lock = node("span", "lock");
-    const pager = node("span", "pager");
-    const prev = node("button", "arr", "◀");
-    const icons = node("span", "pager");
-    const next = node("button", "arr", "▶");
-    pager.append(prev, icons, next);
-    const mode = node("button", "mode");
-    mode.addEventListener("click", () => this.#actions.toggleMode());
-    const take = node("button", "take");
-    const wStop = node("button", "stop");
-    workers.append(wIcon, wInfo, lock, pager, mode, take, wStop);
-    const backNote = node("div", "back-note");
-    const backField = node("textarea", "back-field");
-
-    backField.rows = 1;
-    backField.maxLength = 2000;
-
-    backNote.append(backField);
-    const holdline = node("div", "holdline");
-    const holdText = node("span");
-    const removeHold = node("button", "");
-    holdline.append(holdText, removeHold);
-    const preview = node("div", "preview");
-
-    const canvas = node("canvas");
-    const popout = node("button", "popout");
-
-    preview.append(canvas, popout);
-    const timeline = node("div", "timeline");
-    const tlHead = node("div", "tl-head");
-    const tlToggle = node("button", "tl-toggle", L("▸ Recent steps", "▸ Son adımlar"));
-
-    const tlHistory = node("button", "tl-history");
-
-    tlHistory.hidden = !this.#actions.openHistory;
-    tlHead.append(tlToggle, tlHistory);
-    const tlList = node("div", "tl-list");
-    timeline.append(tlHead, tlList);
-    const bridge = node("div", "bridge-status");
-    const status = node("span", "bridge-version");
-    const reload = node("button", "bridge-reload");
-    bridge.append(status, reload);
-    bridge.hidden = true;
-    const showBridge = () => {
-      const info = this.#actions.bridgeStatus?.();
-      if (!info) return;
-      bridge.hidden = false;
-      const { version, onDisk, failed, pending } = info;
-      const unknown = onDisk === "?" || version === "?";
-      const label = failed
-        ? L("Reload failed", "Yenileme başarısız")
-        : unknown
-          ? L("Version unknown", "Sürüm bilinmiyor")
-          : version === "dev" && onDisk === "dev"
-            ? L("Development", "Geliştirme")
-            : version === onDisk
-              ? L("In sync", "Eşleşiyor")
-              : pending
-                ? L("Update pending", "Güncelleme bekliyor")
-                : L("Update ready", "Güncelleme hazır");
-      status.textContent = `Bridge ${version} · ${label}`;
-      status.title = L(`On disk: ${onDisk}`, `Diskte: ${onDisk}`);
-      reload.hidden = unknown || pending || version === onDisk || onDisk === "dev";
-    };
-    reload.addEventListener("click", (event) => {
-      event.stopPropagation();
-      this.#actions.reloadBridge();
-      showBridge();
-    });
-    const compose = node("div", "compose");
-    const note = node("textarea");
-
-    const composeFooter = node("div", "compose-footer");
-    const target = node("select", "target");
-
-    target.addEventListener("change", () => {
-      if (this.#pick?.mode !== "compose" || this.#pick.sending) return;
-      this.#pick.targetId = target.value;
-      const selected = this.#pick.targets.find((t) => t.id === target.value);
-      this.#pick.agent = selected?.agent ?? agentTheme(null);
-      this.#actions.selectTarget?.(selected);
-      this.#render();
-    });
-    const discard = node("button", "");
-    const send = node("button", "primary", L("Send", "Gönder"));
-    composeFooter.append(target, discard, send);
-    const elementNotes = node("div", "element-notes");
-    const pickBar = node("div", "pick-bar");
-    pickBar.hidden = true;
-    compose.append(note, elementNotes, pickBar, composeFooter);
-    const reviewHost = node("div", "review-host");
-    el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview, timeline, bridge);
-    doc.documentElement.append(el);
-
-    const submit = () => {
-      if (this.#pick?.mode !== "compose") return;
-      const value = note.value.trim();
-      const fields = this.#windows.get(win)?.elementFields ?? [];
-      const notes = fields.map((field) => field.value.trim());
-      if ((value || notes.some(Boolean)) && !this.#pick.sending) {
-        this.#pick.sending = true;
-        target.disabled = true;
-        send.disabled = true;
-        send.textContent = L("Sending…", "Gönderiliyor…");
-        note.disabled = true;
-        for (const field of fields) field.disabled = true;
-        this.#actions.send(value, this.#pick.targetId, notes);
-      } else note.focus();
-    };
-    send.addEventListener("click", submit);
-    discard.addEventListener("click", () => this.#actions.cancelPick());
-    const onNoteKey = (event) => {
-      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-        event.preventDefault();
-        submit();
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        this.#actions.cancelPick();
-      }
-    };
-    note.addEventListener("keydown", onNoteKey);
-
-    const togglePickDrawer = () => {
-      if (this.#pick?.mode !== "compose" || !this.#pick.collapsible) return;
-      this.#pick.expanded = !this.#pick.expanded;
-      this.#render();
-      if (this.#pick.expanded) note.focus();
-    };
-    pickToggle.addEventListener("click", togglePickDrawer);
-    pickCancel.addEventListener("click", () => this.#actions.cancelPick());
-
-    const goTo = (browser) => {
-      if (!this.#pick && browser) this.#actions.goTo(browser);
-    };
-    const mainBrowser = () => {
-      const card = this.#card();
-      return (card && this.#stateNow() === "ask" ? card.browser : this.#browser)?.deref();
-    };
-    info.addEventListener("click", () => {
-      if (this.#pick?.mode === "compose" && this.#pick.collapsible) togglePickDrawer();
-      else goTo(mainBrowser());
-    });
-    goto.addEventListener("click", () => goTo(mainBrowser()));
-    wInfo.addEventListener("click", () => goTo(this.#worker()?.browser.deref()));
-    preview.addEventListener("click", () => goTo(this.#previewBrowser()));
-    popout.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const targetBrowser = this.#previewBrowser();
-      if (targetBrowser) {
-        this.#stopPreview(win);
-        this.#actions.popOut?.(targetBrowser);
-      }
-    });
-    tlToggle.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const parts = this.#windows.get(win);
-      if (!parts) return;
-      parts.tlOpen = !parts.tlOpen;
-      this.#render();
-    });
-    tlHistory.addEventListener("click", (event) => {
-      event.stopPropagation();
-      this.#stopPreview(win);
-      this.#actions.openHistory?.(win);
-    });
-    const setOpen = (reason, on) => {
-      const parts = this.#windows.get(win);
-      if (!parts || parts[reason] === on) return;
-      parts[reason] = on;
-      const waiting = this.#waiting();
-      // why: The card has been looked at, so it closes as soon as the user leaves it.
-      if (on && waiting) waiting.left = 0;
-      this.#render();
-    };
-    let hoverTimer = null;
-    const hoverSoon = (on) => {
-      this.#clearTimeout(hoverTimer);
-      hoverTimer = this.#setTimeout(() => setOpen("hovered", on), on ? HOVER_IN : HOVER_OUT);
-    };
-    el.addEventListener("focusin", (event) =>
-      setOpen("focused", event.target.localName === "textarea" || event.target.matches(":focus-visible")),
-    );
-    el.addEventListener("focusout", (event) => {
-      if (!el.contains(event.relatedTarget)) setOpen("focused", false);
-    });
-    reviewFold.addEventListener("click", () => {
-      const parts = this.#windows.get(win);
-      parts.folded = !parts.folded;
-      this.#render();
-    });
-    el.addEventListener("mouseenter", () => {
-      showBridge();
-      this.#hovering = true;
-      hoverSoon(true);
-      this.#clearTimeout(this.#unpinTimer);
-      this.#startPreview(win);
-    });
-    el.addEventListener("mouseleave", () => {
-      this.#hovering = false;
-      hoverSoon(false);
-      this.#stopPreview(win);
-      this.#clearTimeout(this.#unpinTimer);
-      this.#unpinTimer = this.#setTimeout(() => {
-        this.#pinned = false;
-        this.#render();
-      }, UNPIN_AFTER);
-    });
-    prev.addEventListener("click", () => this.#stepWorker(-1));
-    next.addEventListener("click", () => this.#stepWorker(1));
-    removeHold.addEventListener("click", () => {
-      const browser = this.#worker()?.browser.deref();
-      if (browser) this.#actions.releaseHold?.(browser);
-      this.#render();
-    });
-    const giveBack = (browser) => {
-      const note = this.#drafts.get(browser) ?? "";
-      this.#drafts.delete(browser);
-      backField.value = "";
-      backField.blur();
-      // why: The row stays to show that the agent has the tab again, however long the user had it.
-      const here = this.#here(win);
-      if (here) this.#lastOn.set(browser, { session: here.session, agent: here.agent, at: Date.now() });
-      this.#actions.giveBack(browser, note);
-    };
-    take.addEventListener("click", () => {
-      const browser = win.gBrowser.selectedBrowser;
-      if (this.#actions.takeover?.(browser)?.taken) giveBack(browser);
-      else this.#actions.takeOver(browser);
-      this.#render();
-    });
-    backField.addEventListener("input", () => {
-      this.#drafts.set(win.gBrowser.selectedBrowser, backField.value);
-    });
-    backField.addEventListener("keydown", (event) => {
-      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-      event.preventDefault();
-      giveBack(win.gBrowser.selectedBrowser);
-      this.#render();
-    });
-    cardPrev.addEventListener("click", () => this.#stepCard(-1));
-    cardNext.addEventListener("click", () => this.#stepCard(1));
-    // why: Note editing must retain the arrow keys.
-    el.addEventListener("keydown", (event) => {
-      if (!["ArrowLeft", "ArrowRight"].includes(event.key) || this.#stateNow() !== "ask") return;
-      if (["TEXTAREA", "INPUT", "SELECT"].includes(event.target?.tagName?.toUpperCase())) return;
-      event.preventDefault();
-      this.#stepCard(event.key === "ArrowLeft" ? -1 : 1);
-    });
-    // why: Bind an answer to the card being displayed, including tab-less questions.
-    const answer =
-      (result, ...choice) =>
-      () => {
-        const card = this.#card();
-        if (!card || this.#stateNow() !== "ask") return;
-        if (card.browser && !card.browser.deref()) return;
-        this.#actions.answer(card.key, result, answerNote.value.trim(), ...choice);
-      };
-    const recordingAnswer = (result) => () => {
-      const browser = this.#browser?.deref();
-      if (browser) this.#actions.answer(browser, result, "");
-    };
-    cancel.addEventListener("click", answer("cancelled"));
-    ok.addEventListener("click", answer("done"));
-    recCancel.addEventListener("click", recordingAnswer("cancelled"));
-    recFinish.addEventListener("click", recordingAnswer("done"));
-    const onStop = () => {
-      if (this.#state === "stopped") this.#actions.resume();
-      else this.#actions.stop();
-    };
-    stop.addEventListener("click", onStop);
-    wStop.addEventListener("click", onStop);
     // why: Listen in browser chrome so Stop works while the page has focus.
     const onKey = (event) => {
       if (!event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) return;
@@ -433,107 +109,165 @@ export class Island {
     win.gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
     win.addEventListener("activate", onTabSelect);
     win.addEventListener("deactivate", onTabSelect);
-
-    const localize = () => {
-      reviewFold.title = L("Fold or unfold", "Katla ya da aç");
-      recCancel.textContent = L("Cancel", "Vazgeç");
-      recFinish.textContent = L("Finish", "Bitir");
-      goto.textContent = L("Go to tab", "Sekmeye git");
-      answerNote.placeholder = L("Note for the agent (optional)", "Ajana not (isteğe bağlı)");
-      answerNote.setAttribute("aria-label", answerNote.placeholder);
-      backField.placeholder = L("Note for the agent (optional)", "Ajana not (isteğe bağlı)");
-      backField.setAttribute("aria-label", backField.placeholder);
-      removeHold.textContent = L("Remove hold", "Tutmayı kaldır");
-      preview.title = L("Go to tab", "Sekmeye git");
-      popout.textContent = L("⧉ Pop out", "⧉ Ayır");
-      popout.title = L("Watch this tab in a floating pop-out view", "Bu sekmeyi yüzen pop-out pencerede izle");
-      tlToggle.title = L("Show or hide recent steps", "Son adımları göster veya gizle");
-      tlHistory.textContent = L("History ↗", "Geçmiş ↗");
-      tlHistory.title = L("Open full agent history", "Tüm ajan geçmişini aç");
-      reload.textContent = L("Reload bridge", "Köprüyü yenile");
-      note.placeholder = L("What should the agent do?", "Ne yapılsın?");
-      target.setAttribute("aria-label", L("Destination session", "Hedef oturum"));
-      discard.textContent = L("Cancel", "Vazgeç");
-    };
-    localize();
-    this.#windows.set(win, {
-      localize,
-      el,
-      row,
-      footer,
-      buttons,
-      buttonsOnLine: false,
-      cardMode,
-      reviewFold,
-      pickToggle,
-      pickCancel,
-      hovered: false,
-      focused: false,
-      folded: false,
-      spark,
-      favicon,
-      host,
-      text,
-      hint,
-      mode,
-      stop,
-      message,
-      cancel,
-      goto,
-      ok,
-      note,
-      elementNotes,
-      pickBar,
-      elementFields: [],
-      elementIds: [],
-      openItemNotes: new Set(),
-      onNoteKey,
-      target,
-      send,
-      canvas,
-      timeline,
-      tlToggle,
-      tlHistory,
-      tlList,
-      tlOpen: false,
-      cardPager,
-      cardPrev,
-      cardCount,
-      cardNext,
-      workers,
-      wIcon,
-      wFavicon,
-      wHost,
-      wText,
-      wStop,
-      take,
-      backField,
-      backFor: null,
-      lock,
-      pager,
-      prev,
-      icons,
-      next,
-      holdline,
-      holdText,
-      previewing: false,
-      onKey,
-      onResize,
-      onTabSelect,
-      answerNote,
-      choices,
-      choicesFor: undefined,
-      noteFor: undefined,
-      answer,
-      reviewHost,
-      reviewView: null,
-      reviewVersion: -1,
-    });
+    this.#windows.set(win, Object.assign(parts, { onKey, onResize, onTabSelect }));
     this.#render();
   }
 
+  // why: What the user does in one window's island; the view calls these and knows nothing about agents.
+  #hooks(win) {
+    const goTo = (browser) => {
+      if (!this.#pick && browser) this.#actions.goTo(browser);
+    };
+    const goToMain = () => {
+      const card = this.#card();
+      goTo((card && this.#stateNow() === "ask" ? card.browser : this.#browser)?.deref());
+    };
+    const togglePickDrawer = () => {
+      if (this.#pick?.mode !== "compose" || !this.#pick.collapsible) return;
+      this.#pick.expanded = !this.#pick.expanded;
+      this.#render();
+      if (this.#pick.expanded) this.#windows.get(win)?.note.focus();
+    };
+    const setOpen = (reason, on) => {
+      const parts = this.#windows.get(win);
+      if (!parts || parts[reason] === on) return;
+      parts[reason] = on;
+      const waiting = this.#waiting();
+      // why: The card has been looked at, so it closes as soon as the user leaves it.
+      if (on && waiting) waiting.left = 0;
+      this.#render();
+    };
+    let hoverTimer = null;
+    const giveBack = () => {
+      const browser = win.gBrowser.selectedBrowser;
+      const note = this.#drafts.get(browser) ?? "";
+      this.#drafts.delete(browser);
+      const { backField } = this.#windows.get(win);
+      backField.value = "";
+      backField.blur();
+      // why: The row stays to show that the agent has the tab again, however long the user had it.
+      const here = this.#here(win);
+      if (here) this.#lastOn.set(browser, { session: here.session, agent: here.agent, at: Date.now() });
+      this.#actions.giveBack(browser, note);
+      this.#render();
+    };
+    return {
+      L: this.#L,
+      setTimeout: this.#setTimeout,
+      clearTimeout: this.#clearTimeout,
+      toggleMode: () => this.#actions.toggleMode(),
+      toggleStop: () => {
+        if (this.#state === "stopped") this.#actions.resume();
+        else this.#actions.stop();
+      },
+      bridgeStatus: () => this.#actions.bridgeStatus?.(),
+      reloadBridge: () => this.#actions.reloadBridge(),
+      openMain: () => {
+        if (this.#pick?.mode === "compose" && this.#pick.collapsible) togglePickDrawer();
+        else goToMain();
+      },
+      goToMain,
+      goToWorker: () => goTo(this.#worker()?.browser.deref()),
+      goToPreview: () => goTo(this.#previewBrowser()),
+      popOut: () => {
+        const browser = this.#previewBrowser();
+        if (!browser) return;
+        this.#stopPreview(win);
+        this.#actions.popOut?.(browser);
+      },
+      openHistory: () => {
+        this.#stopPreview(win);
+        this.#actions.openHistory?.(win);
+      },
+      toggleTimeline: () => {
+        const parts = this.#windows.get(win);
+        if (!parts) return;
+        parts.tlOpen = !parts.tlOpen;
+        this.#render();
+      },
+      toggleFold: () => {
+        const parts = this.#windows.get(win);
+        parts.folded = !parts.folded;
+        this.#render();
+      },
+      focus: (on) => setOpen("focused", on),
+      hover: (on) => {
+        this.#hovering = on;
+        this.#clearTimeout(hoverTimer);
+        hoverTimer = this.#setTimeout(() => setOpen("hovered", on), on ? HOVER_IN : HOVER_OUT);
+        this.#clearTimeout(this.#unpinTimer);
+        if (on) return this.#startPreview(win);
+        this.#stopPreview(win);
+        this.#unpinTimer = this.#setTimeout(() => {
+          this.#pinned = false;
+          this.#render();
+        }, UNPIN_AFTER);
+      },
+      stepWorker: (step) => this.#stepWorker(step),
+      selectWorker: (session) => this.#selectWorker(session),
+      releaseHold: () => {
+        const browser = this.#worker()?.browser.deref();
+        if (browser) this.#actions.releaseHold?.(browser);
+        this.#render();
+      },
+      toggleTake: () => {
+        const browser = win.gBrowser.selectedBrowser;
+        if (this.#actions.takeover?.(browser)?.taken) return giveBack();
+        this.#actions.takeOver(browser);
+        this.#render();
+      },
+      giveBack,
+      draftBackNote: (note) => this.#drafts.set(win.gBrowser.selectedBrowser, note),
+      stepCard: (step) => this.#stepCard(step),
+      // why: Note editing must retain the arrow keys.
+      cardKey: (event) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key) || this.#stateNow() !== "ask") return;
+        if (["TEXTAREA", "INPUT", "SELECT"].includes(event.target?.tagName?.toUpperCase())) return;
+        event.preventDefault();
+        this.#stepCard(event.key === "ArrowLeft" ? -1 : 1);
+      },
+      // why: Bind an answer to the card being displayed, including tab-less questions.
+      answer: (result, note, ...choice) => {
+        const card = this.#card();
+        if (!card || this.#stateNow() !== "ask") return;
+        if (card.browser && !card.browser.deref()) return;
+        this.#actions.answer(card.key, result, note, ...choice);
+      },
+      answerRecording: (result, ...choice) => {
+        const browser = this.#browser?.deref();
+        if (browser) this.#actions.answer(browser, result, "", ...choice);
+      },
+      reviewChanged: () => {
+        if (!this.#review) return;
+        this.#review.version++;
+        this.#render();
+      },
+      togglePickDrawer,
+      cancelPick: () => this.#actions.cancelPick(),
+      removePick: (index) => this.#actions.removePick(index),
+      stepPick: (index, dir) => this.#actions.stepPick(index, dir),
+      selectTarget: (id) => {
+        if (this.#pick?.mode !== "compose" || this.#pick.sending) return;
+        this.#pick.targetId = id;
+        const selected = this.#pick.targets.find((t) => t.id === id);
+        this.#pick.agent = selected?.agent ?? agentTheme(null);
+        this.#actions.selectTarget?.(selected);
+        this.#render();
+      },
+      submit: (note, elementNotes) => {
+        if (this.#pick?.mode !== "compose") return;
+        const parts = this.#windows.get(win);
+        if ((note || elementNotes.some(Boolean)) && !this.#pick.sending) {
+          this.#pick.sending = true;
+          lockCompose(parts);
+          this.#actions.send(note, this.#pick.targetId, elementNotes);
+        } else parts.note.focus();
+      },
+    };
+  }
+
   localize() {
-    for (const parts of this.#windows.values()) parts.localize();
+    for (const parts of this.#windows.values()) localize(parts);
   }
 
   detach(win) {
@@ -774,21 +508,6 @@ export class Island {
     this.#render();
   }
 
-  #fillChoices(win, card) {
-    const parts = this.#windows.get(win);
-    if (parts.choicesFor === card?.id) return;
-    parts.choicesFor = card?.id;
-    parts.choices.replaceChildren(
-      ...(card?.options ?? []).map((option) => {
-        const button = win.document.createElementNS(XHTML, "button");
-        button.className = "choice";
-        button.textContent = option;
-        button.addEventListener("click", parts.answer("done", option));
-        return button;
-      }),
-    );
-  }
-
   recording(browser, text, message) {
     if (this.#state === "stopped") return;
     this.#state = "recording";
@@ -814,43 +533,6 @@ export class Island {
     this.#review = { model, version: 0 };
     this.#browser = new WeakRef(browser);
     this.#render();
-  }
-
-  #reviewChanged() {
-    if (!this.#review) return;
-    this.#review.version++;
-    this.#render();
-  }
-
-  // why: Rebuilding the review panel on unrelated renders would lose the user's focus and typing.
-  #renderReview(win, parts, visible) {
-    const review = this.#state === "review" && visible ? this.#review : null;
-    if (!review) {
-      parts.reviewView?.dispose();
-      parts.reviewView = null;
-      parts.reviewVersion = -1;
-      parts.reviewHost.replaceChildren();
-      return;
-    }
-    if (parts.reviewVersion === review.version) return;
-    const first = parts.reviewView === null;
-    const mode = parts.reviewMode;
-    parts.reviewView?.dispose();
-    const answer = (result, choice) => {
-      const browser = this.#browser?.deref();
-      if (browser) this.#actions.answer(browser, result, "", choice);
-    };
-    parts.reviewView = renderReview(win.document, review.model, {
-      changed: () => this.#reviewChanged(),
-      save: () => answer("done", review.model.result()),
-      cancel: () => answer("cancelled"),
-      setTimeout: this.#setTimeout,
-      clearTimeout: this.#clearTimeout,
-    });
-    parts.reviewVersion = review.version;
-    parts.reviewMode = review.model.mode;
-    parts.reviewHost.replaceChildren(parts.reviewView.node);
-    if (first || mode !== review.model.mode) parts.reviewView.focus?.();
   }
 
   #recordingEnded() {
@@ -927,7 +609,6 @@ export class Island {
   }
 
   compose(browser, label, targets = [], targetId = "", count = 1, options = {}) {
-    const L = this.#L;
     const { items = null, activeIndex = -1, preserveDraft = false, autoFocus = true } = options;
     this.#clearTimeout(this.#pickTimer);
     const keep = preserveDraft && this.#pick?.mode === "compose" && this.#pick.browser?.deref() === browser;
@@ -945,165 +626,9 @@ export class Island {
       collapsible,
       expanded,
     };
-    for (const parts of this.#windows.values()) {
-      parts.note.disabled = false;
-      parts.target.disabled = false;
-      parts.send.disabled = false;
-      parts.send.textContent = L("Send", "Gönder");
-    }
-    const styleBadge = (badge, item) => {
-      if (item?.color) {
-        badge.style.background = item.color;
-        badge.style.color = item.fg ?? "#fff";
-      }
-    };
-    for (const [win, parts] of this.#windows) {
-      const savedById = new Map();
-      if (keep) {
-        parts.elementFields.forEach((field, idx) => {
-          const key = parts.elementIds?.[idx] ?? idx;
-          savedById.set(key, field.value);
-        });
-      } else {
-        parts.note.value = "";
-        parts.openItemNotes.clear();
-      }
-      parts.note.placeholder =
-        count > 1
-          ? L("Note for all elements (optional)", "Tüm öğeler için not (isteğe bağlı)")
-          : L("What should the agent do?", "Ne yapılsın?");
-      parts.elementFields = [];
-      parts.elementIds = [];
-      const rows = [];
-      if (Array.isArray(items)) {
-        for (let idx = 0; items.length > 1 && idx < items.length; idx++) {
-          const item = items[idx];
-          const number = idx + 1;
-          const card = win.document.createElementNS(XHTML, "div");
-          card.className = "pick-item";
-          if (idx === activeIndex) card.setAttribute("data-active", "true");
-          const top = win.document.createElementNS(XHTML, "div");
-          top.className = "pick-row";
-          const badge = win.document.createElementNS(XHTML, "span");
-          badge.className = "number";
-          badge.textContent = String(number);
-          styleBadge(badge, item);
-          const itemLabel = win.document.createElementNS(XHTML, "span");
-          itemLabel.className = "pick-label";
-          itemLabel.textContent = item.label;
-          itemLabel.title = item.breadcrumb || item.label;
-          const field = win.document.createElementNS(XHTML, "textarea");
-          field.className = "pick-item-note";
-          field.placeholder = L(`Note for ${item.label} (optional)`, `${item.label} için not (isteğe bağlı)`);
-          const saved = keep ? (savedById.get(item.id) ?? "") : "";
-          field.value = saved;
-          const open = !!saved.trim() || parts.openItemNotes.has(item.id);
-          field.hidden = !open;
-          field.addEventListener("keydown", parts.onNoteKey);
-          const noteBtn = win.document.createElementNS(XHTML, "button");
-          noteBtn.className = "note-btn";
-          noteBtn.textContent = "✎";
-          noteBtn.title = L("Add note for this item", "Bu öğeye not ekle");
-          noteBtn.toggleAttribute("has-note", !!saved.trim());
-          field.addEventListener("input", () => {
-            noteBtn.toggleAttribute("has-note", !!field.value.trim());
-          });
-          noteBtn.addEventListener("click", () => {
-            field.hidden = !field.hidden;
-            if (!field.hidden) {
-              parts.openItemNotes.add(item.id);
-              field.focus();
-            } else {
-              parts.openItemNotes.delete(item.id);
-            }
-          });
-          top.append(badge, itemLabel, noteBtn);
-          if (this.#actions.removePick) {
-            const rm = win.document.createElementNS(XHTML, "button");
-            rm.className = "rm-pick";
-            rm.textContent = "×";
-            rm.title = L("Remove item", "Öğeyi çıkar");
-            rm.addEventListener("click", () => this.#actions.removePick(idx));
-            top.append(rm);
-          }
-          card.append(top, field);
-          rows.push(card);
-          parts.elementFields.push(field);
-          parts.elementIds.push(item.id);
-        }
-      } else {
-        for (let number = 1; count > 1 && number <= count; number++) {
-          const idx = number - 1;
-          const row = win.document.createElementNS(XHTML, "div");
-          row.className = "element-note";
-          const badge = win.document.createElementNS(XHTML, "span");
-          badge.className = "number";
-          badge.textContent = String(number);
-          const field = win.document.createElementNS(XHTML, "textarea");
-          field.placeholder = L(`Note for element ${number} (optional)`, `${number}. öğe için not (isteğe bağlı)`);
-          if (keep) field.value = savedById.get(idx) ?? "";
-          field.addEventListener("keydown", parts.onNoteKey);
-          row.append(badge, field);
-          rows.push(row);
-          parts.elementFields.push(field);
-          parts.elementIds.push(idx);
-        }
-      }
-      parts.elementNotes.replaceChildren(...rows);
-
-      if (parts.pickBar) {
-        let barIdx = -1;
-        if (Array.isArray(items) && items.length) {
-          if (items.length === 1) barIdx = 0;
-          else if (activeIndex >= 0 && activeIndex < items.length && items[activeIndex].kind === "element") {
-            barIdx = activeIndex;
-          } else {
-            for (let i = items.length - 1; i >= 0; i--) {
-              if (items[i].kind === "element") {
-                barIdx = i;
-                break;
-              }
-            }
-          }
-        }
-        const barItem = barIdx >= 0 ? items[barIdx] : null;
-        parts.pickBar.hidden = !barItem;
-        if (barItem) {
-          const barNodes = [];
-          const badge = win.document.createElementNS(XHTML, "span");
-          badge.className = "number";
-          badge.textContent = String(barIdx + 1);
-          styleBadge(badge, barItem);
-          barNodes.push(badge);
-          const crumb = win.document.createElementNS(XHTML, "span");
-          crumb.className = "pick-crumb";
-          crumb.textContent = barItem.breadcrumb || barItem.label;
-          barNodes.push(crumb);
-          if (barItem.kind === "element" && this.#actions.stepPick) {
-            for (const [dir, glyph, title] of [
-              ["up", "↑", L("Parent element", "Üst öğe")],
-              ["down", "↓", L("Child element", "Alt öğe")],
-              ["left", "←", L("Previous sibling", "Önceki kardeş")],
-              ["right", "→", L("Next sibling", "Sonraki kardeş")],
-            ]) {
-              const btn = win.document.createElementNS(XHTML, "button");
-              btn.textContent = glyph;
-              btn.title = title;
-              btn.addEventListener("click", () => this.#actions.stepPick(barIdx, dir));
-              barNodes.push(btn);
-            }
-          }
-          if (items.length === 1 && this.#actions.removePick) {
-            const rm = win.document.createElementNS(XHTML, "button");
-            rm.textContent = "×";
-            rm.title = L("Remove item", "Öğeyi çıkar");
-            rm.addEventListener("click", () => this.#actions.removePick(0));
-            barNodes.push(rm);
-          }
-          parts.pickBar.replaceChildren(...barNodes);
-        }
-      }
-    }
+    const { removePick, stepPick } = this.#actions;
+    for (const parts of this.#windows.values())
+      renderCompose(parts, { items, activeIndex, count, keep, canRemove: !!removePick, canStep: !!stepPick });
     this.#render();
     if (autoFocus && expanded) {
       const owner = browser.ownerDocument?.defaultView;
@@ -1243,8 +768,7 @@ export class Island {
     const waiting = this.#waiting();
     this.#countLook(waiting, browser);
     const theme = agentTheme(pick ? pick.agent : card ? card.agent : state === "working" ? worker.agent : this.#agent);
-    const split = (text) => (text.includes(" — ") ? text.split(" — ") : ["", text]);
-    let [siteName, action] = split(card ? card.text : this.#text);
+    let [siteName, action] = splitText(card ? card.text : this.#text);
     let hintText = "";
     if (pick) {
       siteName = "";
@@ -1261,14 +785,6 @@ export class Island {
         action = pick.label;
       } else action = pick.text;
     }
-    const iconOf = (b) => {
-      try {
-        const win = b?.ownerDocument?.defaultView;
-        return win?.gBrowser.getIcon(win.gBrowser.getTabForBrowser(b)) ?? null;
-      } catch {
-        return null;
-      }
-    };
     const icon = iconOf(browser);
     const cardIndex = card ? this.#cards.indexOf(card) : -1;
     const all = [...rows.values()];
@@ -1284,11 +800,6 @@ export class Island {
     if (workerHolds) this.#later(HOLD_REFRESH);
 
     for (const [win, parts] of this.#windows) {
-      const { el, spark, favicon, host, text, hint, stop, message, cancel, goto, ok, target } = parts;
-      spark.title = theme.name;
-      spark.style.background = `url("${agentIcon(theme)}") center / contain no-repeat`;
-      spark.style.animation = theme.id === "claude" && !stopped ? "" : "none";
-      el.setAttribute("aria-label", theme.name);
       const anywhere = (state === "ask" && !card?.browser) || stopped;
       const own = this.#here(win);
       const taken = own?.taken ? own : null;
@@ -1297,258 +808,85 @@ export class Island {
       // why: The way to give a tab back must not depend on what the island shows about another one.
       const winState = main ? state : taken ? "working" : state;
       const winWorker = taken && (winState !== "working" || !this.#pinned) ? taken : rowWorker;
-      el.setAttribute("state", winState);
-      el.toggleAttribute("taken", !!taken);
-      el.toggleAttribute("fresh", state === "recording" && this.#fresh);
-      applyTheme(el, main || !taken ? theme : taken.agent);
-      this.#renderReview(win, parts, main);
-      if (!visible) parts.hovered = parts.focused = false;
-      if (state !== "review") parts.folded = false;
-      el.toggleAttribute("folded", parts.folded);
-      parts.reviewFold.textContent = parts.folded ? "▼" : "▲";
-      const open = !!waiting && (parts.hovered || parts.focused || waiting.left > 0);
-      const closed = !!waiting && !open;
-      el.toggleAttribute("open", open);
-      const pickCollapsible = pick?.mode === "compose" && !!pick.collapsible;
-      const pickCollapsed = pickCollapsible && !pick.expanded;
-      el.toggleAttribute("pick-collapsible", pickCollapsible);
-      el.toggleAttribute("pick-collapsed", pickCollapsed);
-      if (pickCollapsible) {
-        parts.pickToggle.textContent = pickCollapsed ? L("Note / Send ▾", "Not / Gönder ▾") : "▴";
-        parts.pickToggle.classList.toggle("primary", pickCollapsed);
-        parts.pickToggle.title = pickCollapsed
-          ? L("Open note and send panel (Enter)", "Not ve gönder panelini aç (Enter)")
-          : L("Fold panel to keep picking", "Seçime devam etmek için paneli katla");
-      }
-
-      const asked = card ? card.message : this.#message;
-      const draft = card && parts.answerNote.value.trim() ? "✎ " : "";
-      host.textContent = stopped || closed ? "" : siteName;
-      if (stopped) text.textContent = L(`${theme.name} is stopped`, `${theme.name} durduruldu`);
-      else if (closed) text.textContent = draft + (asked.startsWith(theme.name) ? asked : `${theme.name}: ${asked}`);
-      else text.textContent = `${theme.name} · ${action}`;
-      hint.textContent = hintText;
-      if (pick?.mode === "compose") {
-        const options = [...pick.targets, { id: "", name: L("Clipboard", "Pano") }].map((destination) => {
-          const option = win.document.createElementNS(XHTML, "option");
-          option.value = destination.id;
-          option.textContent = destination.name;
-          return option;
-        });
-        target.replaceChildren(...options);
-        target.value = pick.targetId;
-      }
-      if (icon && !stopped) favicon.src = icon;
-      else favicon.removeAttribute("src");
-      stop.textContent = stopped ? L("Resume", "Devam et") : "";
-      parts.pickCancel.title = this.#shortcutTitle("pick");
-      stop.title = stopped ? "" : this.#shortcutTitle("stop");
-
-      parts.cardPager.hidden = !card || this.#cards.length < 2;
-      if (card) {
-        parts.cardPrev.disabled = cardIndex === 0;
-        parts.cardNext.disabled = cardIndex === this.#cards.length - 1;
-        parts.cardNext.toggleAttribute("unseen", this.#unseen);
-        parts.cardCount.toggleAttribute("unseen", this.#unseen);
-        const others = this.#cards
-          .filter((c) => c !== card)
-          .slice(0, 3)
-          .map((c) => {
-            const mini = win.document.createElementNS(XHTML, "span");
-            mini.className = "mini";
-            mini.title = c.agent.name;
-            mini.style.backgroundImage = `url("${agentIcon(c.agent)}")`;
-            return mini;
-          });
-        parts.cardCount.replaceChildren(`${cardIndex + 1}/${this.#cards.length}`, ...others);
-        if (parts.noteFor !== card.id) {
-          parts.answerNote.value = "";
-          parts.noteFor = card.id;
-        }
-      }
-      this.#fillChoices(win, card);
-      message.textContent = card ? card.message : this.#message;
-      parts.answerNote.hidden = !card;
-      parts.choices.hidden = !card?.options.length;
-      const onLine = state === "dialog" || !!card?.line;
-      if (onLine !== parts.buttonsOnLine) {
-        parts.buttonsOnLine = onLine;
-        if (onLine) parts.row.append(parts.buttons, stop);
-        else parts.footer.append(parts.buttons);
-      }
-      goto.hidden = !browser || win.gBrowser.selectedBrowser === browser;
-      ok.hidden = !(card && card.done && !card.options.length);
-      ok.textContent = card?.labels.ok ?? L("OK", "Tamam");
-      cancel.textContent = card?.labels.cancel ?? L("Cancel", "Vazgeç");
-      goto.classList.toggle("primary", ok.hidden);
-
-      this.#renderMode(parts.mode);
-      this.#renderMode(parts.cardMode);
       const winRows = winWorker === taken ? [taken, ...workers.filter((w) => w.session !== taken.session)] : workers;
-      this.#renderWorkers(win, parts, winWorker, winWorker === rowWorker ? workerHolds : null, winRows, now);
-      this.#renderTake(win, parts, winWorker, winState);
-      this.#renderTimeline(win, parts, winWorker, winState);
+      const stepsOn = winState === "working" ? winWorker?.browser?.deref() : null;
+      render(parts, {
+        state: winState,
+        visible,
+        stopped,
+        taken: !!taken,
+        fresh: state === "recording" && this.#fresh,
+        theme,
+        colors: main || !taken ? theme : taken.agent,
+        review: this.#state === "review" && main ? this.#review : null,
+        foldable: state === "review",
+        waiting,
+        site: siteName,
+        action,
+        hint: hintText,
+        icon,
+        pick: pick?.mode === "compose" ? pick : null,
+        message: card ? card.message : this.#message,
+        card: card && {
+          ...card,
+          index: cardIndex,
+          count: this.#cards.length,
+          unseen: this.#unseen,
+          others: this.#cards
+            .filter((c) => c !== card)
+            .slice(0, 3)
+            .map((c) => c.agent),
+        },
+        buttonsOnLine: state === "dialog" || !!card?.line,
+        canGo: !!browser && win.gBrowser.selectedBrowser !== browser,
+        mode: this.#mode,
+        stopTitle: this.#shortcutTitle("stop"),
+        pickTitle: this.#shortcutTitle("pick"),
+        worker: this.#workerModel(winWorker, winWorker === rowWorker ? workerHolds : null, winRows, now),
+        take: this.#takeModel(win, winWorker),
+        steps: stepsOn ? (this.#steps.get(stepsOn) ?? []) : [],
+        history: !!this.#actions.openHistory,
+      });
       if (visible) this.#place(win);
-      el.hidden = !visible;
+      parts.el.hidden = !visible;
     }
     this.#actions.onRender?.();
   }
 
-  #renderWorkers(win, parts, worker, hold, workers, now) {
-    const L = this.#L;
-    const { workers: row, wIcon, wFavicon, wHost, wText, wStop, lock, pager, icons, holdline, holdText } = parts;
-    row.toggleAttribute("others", !!worker);
-    if (!worker) return;
-    const [site, action] = worker.text.includes(" — ") ? worker.text.split(" — ") : ["", worker.text];
-    wIcon.style.backgroundImage = `url("${agentIcon(worker.agent)}")`;
-    wIcon.title = worker.agent.name;
-    wHost.textContent = site;
-    wText.textContent = `${worker.agent.name} · ${action}`;
-    let favicon = null;
-    try {
-      const b = worker.browser.deref();
-      const w = b?.ownerDocument?.defaultView;
-      favicon = w?.gBrowser.getIcon(w.gBrowser.getTabForBrowser(b)) ?? null;
-    } catch {}
-    if (favicon) wFavicon.src = favicon;
-    else wFavicon.removeAttribute("src");
-    lock.hidden = !hold;
-    if (hold) {
-      lock.textContent = `🔒 ${hold.endsIn}`;
-      lock.style.color = worker.agent.accent;
-    }
-    holdline.toggleAttribute("hold", !!hold);
-    if (hold) {
-      const origin = hold.noWorkaround?.replace(/^https?:\/\//, "");
-      const site = origin ? L(` · also blocks ${origin} in other tabs`, ` · ${origin} başka sekmelerde de kapalı`) : "";
-      holdText.textContent = `“${hold.reason}”${site}`;
-    }
-    pager.hidden = workers.length < 2;
-    if (workers.length >= 2) {
-      const shown = workers.slice(0, MAX_ICONS);
-      if (!shown.includes(worker)) shown[MAX_ICONS - 1] = worker;
-      const buttons = shown.map((w) => {
-        const button = win.document.createElementNS(XHTML, "button");
-        button.className = "av";
-        button.title = w.agent.name;
-        button.style.backgroundImage = `url("${agentIcon(w.agent)}")`;
-        button.style.setProperty("--c", w.agent.accent);
-        button.toggleAttribute("on", w === worker);
-        button.toggleAttribute("recent", w !== worker && now - w.at < RECENT);
-        const b = w.browser.deref();
-        const theirs = b ? this.#actions.holdOf?.(b) : null;
-        button.toggleAttribute("locked", theirs?.session === w.session);
-        button.addEventListener("click", () => this.#selectWorker(w.session));
-        return button;
-      });
-      const rest = workers.length - shown.length;
-      if (rest > 0) {
-        const more = win.document.createElementNS(XHTML, "span");
-        more.className = "more";
-        more.textContent = `+${rest}`;
-        buttons.push(more);
-      }
-      icons.replaceChildren(...buttons);
-    }
-    wStop.title = this.#shortcutTitle("stop");
+  #workerModel(worker, hold, workers, now) {
+    if (!worker) return null;
+    const [site, action] = splitText(worker.text);
+    const shown = workers.slice(0, MAX_ICONS);
+    if (!shown.includes(worker)) shown[MAX_ICONS - 1] = worker;
+    const iconModel = (w) => {
+      const browser = w.browser.deref();
+      return {
+        session: w.session,
+        agent: w.agent,
+        on: w === worker,
+        recent: w !== worker && now - w.at < RECENT,
+        locked: !!browser && this.#actions.holdOf?.(browser)?.session === w.session,
+      };
+    };
+    return {
+      agent: worker.agent,
+      site,
+      action,
+      icon: iconOf(worker.browser.deref()),
+      hold,
+      icons: workers.length < 2 ? null : shown.map(iconModel),
+      more: workers.length - shown.length,
+    };
   }
 
-  #renderTake(win, parts, worker, state) {
-    const L = this.#L;
+  #takeModel(win, worker) {
     const browser = win.gBrowser.selectedBrowser;
     const here = !!browser && worker?.browser.deref() === browser;
-    const takeover = here ? this.#actions.takeover?.(browser) : null;
-    const { take, backField, el } = parts;
-    take.hidden = !takeover || (!takeover.taken && state !== "working");
-    el.toggleAttribute("giving", !!takeover?.taken && state === "working" && (parts.hovered || parts.focused));
-    if (!takeover) return;
-    take.toggleAttribute("on", takeover.taken);
-    take.textContent = takeover.taken ? L("Give back", "Geri ver") : L("Take over", "Devral");
-    take.title = takeover.taken
-      ? L("The agent continues in this tab", "Ajan bu sekmede devam eder")
-      : L("The agent waits; the tab stays with it", "Ajan bekler; sekme onda kalır");
-    if (parts.backFor !== browser) {
-      parts.backFor = browser;
-      backField.value = this.#drafts.get(browser) ?? "";
-    }
-    if (takeover.taken && this.#drafts.get(browser)?.trim()) parts.wText.textContent = `✎ ${parts.wText.textContent}`;
-  }
-
-  #renderTimeline(win, parts, worker, state) {
-    const L = this.#L;
-    const { el, timeline, tlToggle, tlHistory, tlList } = parts;
-    const browser = state === "working" ? worker?.browser?.deref() : null;
-    const steps = browser ? (this.#steps.get(browser) ?? []) : [];
-    const hasSteps = steps.length > 0;
-    const open = hasSteps && parts.tlOpen;
-    timeline.toggleAttribute("has-steps", hasSteps);
-    timeline.toggleAttribute("open", open);
-    el.toggleAttribute("timeline-open", open);
-    tlHistory.hidden = !this.#actions.openHistory;
-    if (!hasSteps) {
-      tlList.replaceChildren();
-      return;
-    }
-    const arrow = open ? "▾" : "▸";
-    tlToggle.textContent = L(`${arrow} Recent steps (${steps.length})`, `${arrow} Son adımlar (${steps.length})`);
-    if (!open) {
-      tlList.replaceChildren();
-      return;
-    }
-    const formatDuration = (step) => {
-      if (step.status === "running") return "…";
-      if (step.durationMs == null) return "";
-      if (step.durationMs < 1000) return `${Math.round(step.durationMs)}ms`;
-      if (step.durationMs < 10_000) return `${(step.durationMs / 1000).toFixed(1)}s`;
-      return `${Math.round(step.durationMs / 1000)}s`;
+    return {
+      browser,
+      takeover: here ? this.#actions.takeover?.(browser) : null,
+      draft: this.#drafts.get(browser) ?? "",
     };
-    const glyphFor = { running: "●", ok: "✓", error: "✕", cancelled: "⊘" };
-    const rows = [...steps].reverse().map((step) => {
-      const row = win.document.createElementNS(XHTML, "div");
-      row.className = "tl-row";
-      row.setAttribute("status", step.status);
-      const dot = win.document.createElementNS(XHTML, "span");
-      dot.className = "tl-dot";
-      dot.setAttribute("status", step.status);
-      dot.textContent = glyphFor[step.status] ?? "•";
-      const label = win.document.createElementNS(XHTML, "span");
-      label.className = "tl-label";
-      label.textContent = step.label || step.tool;
-      const detail = win.document.createElementNS(XHTML, "span");
-      detail.className = "tl-detail";
-      const detailText = step.status === "error" && step.error ? step.error : step.detail;
-      detail.textContent = detailText;
-      detail.toggleAttribute("error", step.status === "error" && !!step.error);
-      if (detailText) detail.title = detailText;
-      const dur = win.document.createElementNS(XHTML, "span");
-      dur.className = "tl-dur";
-      dur.textContent = formatDuration(step);
-      row.append(dot, label, detail, dur);
-      return row;
-    });
-    tlList.replaceChildren(...rows);
-  }
-
-  #renderMode(mode) {
-    const L = this.#L;
-    mode.setAttribute("mode", this.#mode);
-    mode.textContent = { ask: L("ask", "onaylı"), auto: L("auto", "otomatik"), custom: L("custom", "özel") }[
-      this.#mode
-    ];
-    mode.title = {
-      ask: L(
-        "Agents ask before every action. Click to switch mode",
-        "Ajanlar her işlemde izin istiyor. Mod değiştirmek için tıkla",
-      ),
-      auto: L(
-        "Agents ask only before risky actions. Click to switch mode",
-        "Ajanlar yalnızca riskli işlemlerde izin istiyor. Mod değiştirmek için tıkla",
-      ),
-      custom: L(
-        "Agents follow your permissions.jsonc. Click to switch mode",
-        "Ajanlar senin permissions.jsonc kurallarına uyuyor. Mod değiştirmek için tıkla",
-      ),
-    }[this.#mode];
   }
 
   #startPreview(win) {

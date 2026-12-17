@@ -11,6 +11,6 @@ export function importESModule(url) {
 // why: Modules read their siblings while they are evaluated, so each one is listed after the ones it loads.
 const original = globalThis.ChromeUtils;
 globalThis.ChromeUtils = { importESModule };
-for (const name of ["Agent", "RecordingReview", "IslandStyle"])
+for (const name of ["Agent", "RecordingReview", "IslandStyle", "IslandView"])
   modules.set(`${name}.sys.mjs`, await import(new URL(`${name}.sys.mjs`, browser)));
 globalThis.ChromeUtils = original;
