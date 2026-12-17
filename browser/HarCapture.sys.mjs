@@ -1,5 +1,3 @@
-import { networkFilter } from "./NetworkFilters.sys.mjs";
-
 const DURATION = 10 * 60_000;
 const RETENTION = 15 * 60_000;
 const MAX_ENTRIES = 2000;
@@ -336,7 +334,7 @@ export class HarCapture {
 
   async export(capture, filters, call) {
     this.freeze(capture, "requested");
-    const match = networkFilter(filters);
+    const match = this.env.networkFilter(filters);
     const entries = [];
     let inFlight = 0,
       unsupported = 0;

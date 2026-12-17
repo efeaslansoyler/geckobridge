@@ -149,3 +149,6 @@ export function privateDir(dir: string) {
   if (!IS_WINDOWS && (stat.mode & 0o077) !== 0) chmodSync(dir, 0o700);
   return dir;
 }
+
+export const shellQuote = (s: string) =>
+  IS_WINDOWS ? `"${s.replaceAll('"', '\\"')}"` : "'" + s.replaceAll("'", "'\\''") + "'";

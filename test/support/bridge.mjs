@@ -9,6 +9,7 @@ import { siteAllowed, normalizeConfig, siteOverride, renderConfig } from "../../
 import { ScreenshotHistory } from "../../browser/ScreenshotHistory.sys.mjs";
 import { clipboardShortcut, systemClipboard } from "../../browser/Clipboard.sys.mjs";
 import { config } from "../../browser/Config.sys.mjs";
+import { networkFilter } from "../../browser/NetworkFilters.sys.mjs";
 import { sessionManager } from "../../browser/Sessions.sys.mjs";
 import { tabWork } from "../../browser/TabWork.sys.mjs";
 import { takeover } from "../../browser/Takeover.sys.mjs";
@@ -38,6 +39,7 @@ export function bridgeContext(fakes = {}) {
     Stopped,
     MARK,
     keyName,
+    networkFilter,
     siteAllowedIn: siteAllowed,
     normalizeConfig,
     siteOverride,

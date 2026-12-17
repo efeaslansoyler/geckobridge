@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { L } from "./i18n.ts";
-import { IS_WINDOWS, PACKAGE_DIR } from "./paths.ts";
+import { PACKAGE_DIR, shellQuote } from "./paths.ts";
 import { call } from "./zen.ts";
 import { configureCodexHooks, legacyCodexHooksInstalled } from "./codex-hooks.ts";
 import { clientPid } from "./claude.ts";
@@ -39,8 +39,6 @@ export async function promptHook(
   return text ? JSON.stringify(contextOutput(client, text)) : "";
 }
 
-const shellQuote = (s: string) =>
-  IS_WINDOWS ? `"${s.replaceAll('"', '\\"')}"` : "'" + s.replaceAll("'", "'\\''") + "'";
 export function hookCommand(client: HookClient) {
   return `${shellQuote(process.execPath)} ${shellQuote(path.join(PACKAGE_DIR, "dist/cli.js"))} hook ${client}`;
 }

@@ -12,12 +12,6 @@ const MARGIN = 14;
 const ACTIVE_MS = 250;
 const IDLE_MS = 650;
 
-const POP_ICON =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="2"/><rect x="8.2" y="7.5" width="4.4" height="3.6" rx="0.9" fill="currentColor"/></svg>`,
-  );
-
 const CSS = `
   #${ID} {
     position: fixed;
@@ -280,8 +274,6 @@ const CSS = `
   }
 `;
 
-export const PIP_BUTTON_ICON = POP_ICON;
-
 export class AgentPip {
   #actions;
   #setTimeout;
@@ -308,10 +300,6 @@ export class AgentPip {
 
   get isOpen() {
     return this.#open;
-  }
-
-  get follow() {
-    return this.#follow;
   }
 
   watching(browser) {
