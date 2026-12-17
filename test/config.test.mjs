@@ -279,6 +279,9 @@ test("CLI init, path, JSON, scalar edits, site rules, validation and reset", (t)
   cli("site", "rule", "app.example.com", "auto");
   assert.deepEqual(JSON.parse(cli("get", "sites.overrides")), { "example.com": "ask", "app.example.com": "auto" });
   cli("site", "rule", "app.example.com", "clear");
+  const sites = cli("site");
+  assert.match(sites, /^sites: /m);
+  assert.doesNotMatch(sites, /^browser:/m);
   assert.deepEqual(JSON.parse(cli("get", "sites.overrides")), { "example.com": "ask" });
   const before = fs.readFileSync(file, "utf8");
   for (const args of [

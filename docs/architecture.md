@@ -29,6 +29,9 @@ MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser
 | `launch.ts`, `profiles.ts` | Resolve an installation, check launch permission, prepare and manage profiles, start the browser and wait for its bridge |
 | `paths.ts`, `i18n.ts` | Package name and every user-visible path in one place; English or Turkish CLI text from the locale |
 | `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/geckobridge/config.jsonc` |
+| `config-file.ts` | Reads and writes `config.jsonc` while keeping its comments, falls back to a legacy `config.json`, and refreshes the editor schema next to it |
+| `legacy.ts` | `doctor` findings for what `zen-browser-mcp` left behind (loader, hooks, skill, client entries), each with the command that resolves it |
+| `mac-child.ts`, `mac-signing.ts` | macOS only: staging immutable child-actor snapshots outside the `.app` bundle; read-only Gatekeeper quarantine and `codesign` checks that `install` and `doctor` use |
 | `codex-watch.ts` | Watches the Codex service and connects open Codex conversations (see [codex.md](codex.md)) |
 | `codex-hooks.ts`, `codex-relay.ts`, `delivery.ts` | Codex lifecycle hooks (fallback), per-thread receiver, `codex queue` and `t3 thread send` delivery |
 | `hooks.ts` | `hooks install`: prompt hooks for Claude Code and Antigravity CLI, plus the Codex hooks and the OpenCode plugin |
@@ -50,6 +53,8 @@ shared context lets tests replace helpers with fakes (see `test/support/bridge.m
 
 | File | Role |
 |---|---|
+| `BridgeUpdate.sys.mjs` | Activates newer bridge files after a few idle seconds: waits while calls, watches, recordings, HAR captures or network overrides are active |
+| `MacChild.sys.mjs` | macOS child-actor file list and generation directories, shared by the bridge and `mac-child.ts` |
 | `Instances.sys.mjs`, `ProfileLifecycle.sys.mjs` | Private socket naming, discovery metadata, window activation and managed browser shutdown |
 | `main.js` | Wiring: loads the modules into one shared `ctx`, builds the browser components, socket server, start/stop/reload, dev commands |
 | `ToolRunner.sys.mjs`, `Locks.sys.mjs` | Request handling: per-tab locks, the exclusive lock, the call scope (session, agent, tabs, cancellation; tools get it as their second argument, helpers find it with `ctx.callOf(browser)`), per-call tab membership, site and permission checks, island status, activity log entry; `browser_batch` |

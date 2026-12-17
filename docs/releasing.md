@@ -71,7 +71,7 @@ already updated in the same commit as the change, and a tag-triggered workflow p
 
 On a main push, `publish.yml` runs the same Linux and Windows CI matrix as a pull request
 through `ci.yml`. After all jobs pass, `scripts/nightly.ts` compares the whole push with its
-previous tip. Changes to src, browser, skills, compiler settings, runtime dependencies or
+previous tip. Changes to src, browser, skills, the config schema, compiler settings, runtime dependencies or
 build inputs qualify. Docs, site, tests, CI and a stable version bump alone do not.
 
 To seed the channel, manually run **Publish** on main after approval. Manual runs on other

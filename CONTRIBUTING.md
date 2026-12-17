@@ -40,7 +40,7 @@ before installation. The installer leaves a development symlink in place.
 `npm test`, `npm run typecheck`, `npm run lint` and `npm run format:check` must pass; CI runs
 them on Node 22 and 24, on Linux and Windows. `npm run format` runs Prettier. `npm run lint`
 also runs `scripts/check-comments.ts`, which keeps each file from gaining comments other than
-`// why: …` lines (`scripts/comments-baseline.json`). To keep `git blame` useful across the bulk
+`// why: …` lines. To keep `git blame` useful across the bulk
 formatting commit, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
 Unit tests run the real bridge and actor code against in-memory fixtures and need no browser.

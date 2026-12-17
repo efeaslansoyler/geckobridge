@@ -132,10 +132,8 @@ newer bridge files and asks the selected browser to activate them after five sec
 tool calls. Active work such as a watch, recording, HAR capture or network override delays
 activation until it ends. Use `geckobridge doctor` to compare versions.
 
-**Upgrading from 0.3.0 or earlier:** restart the browser once after reconnecting, when your
-work is finished. These bridges cannot wait for a safe reload. Later bridge updates normally
-need no browser restart. If a reload fails, the bridge tries to resume the previous version
-in memory. Check the installation before restarting. The new files remain on disk.
+If a reload fails, the bridge tries to resume the previous version in memory. The new files
+remain on disk; check the installation with `geckobridge doctor` before restarting the browser.
 
 An older server will not automatically replace newer files. To intentionally downgrade,
 install the desired package, run `geckobridge install` again for your browser, then
@@ -169,7 +167,7 @@ geckobridge uninstall
 npm uninstall -g geckobridge
 ```
 
-`uninstall` removes the loader and the bridge files. Restart the browser and remove the `zen`
+`uninstall` removes the loader and the bridge files. Restart the browser and remove the `geckobridge`
 server from your MCP client. Settings in `~/.config/geckobridge` (`%APPDATA%\geckobridge` on Windows)
 and the activity log and recipes in `~/.local/state/geckobridge` (`%LOCALAPPDATA%\geckobridge\state` on
 Windows) stay until you delete them.

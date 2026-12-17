@@ -112,7 +112,7 @@ test("a T3 Code thread gets the event through `t3 thread send`, the message on s
   );
 
   const message = t3Message({ event: "channel", content: "Make the button blue", meta: { url: "https://x.test/" } });
-  assert.match(message, /^\[zen\] The user sent you this from the browser/);
+  assert.match(message, /^\[geckobridge\] The user sent you this from the browser/);
   assert.match(message, /Make the button blue\n\nBrowser metadata: \{"url":"https:\/\/x\.test\/"\}$/);
 
   if (process.platform === "win32") return;

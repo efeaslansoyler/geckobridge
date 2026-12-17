@@ -324,7 +324,6 @@ export function configCommand(args: string[]) {
         "Use: geckobridge config site [list] | mode blocklist|allowlist | block|unblock|allow|disallow <domain>…",
       );
     printSites(config.sites);
-    console.log(`browser: ${config.browser ?? "(automatic)"}${config.profile ? ` / ${config.profile}` : ""}`);
     return;
   }
   throw new Error(L(`Unknown config command: ${cmd}`, `Bilinmeyen config komutu: ${cmd}`));

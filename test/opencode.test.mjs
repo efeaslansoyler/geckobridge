@@ -44,9 +44,12 @@ test("the OpenCode plugin prompts the last session with what the MCP process pus
     await hooks["chat.message"]({ sessionID: "ses_1", agent: "build", model }, output);
     assert.equal(output.parts[0].text, "hi\n\nThe user sent you this…");
     assert.deepEqual(asked[0], ["inbox_take", { client: "opencode", pids: [pid] }]);
-    assert.equal(await pushToOpenCode("[zen] picked ü", pid), true);
+    assert.equal(await pushToOpenCode("[geckobridge] picked ü", pid), true);
     assert.deepEqual(prompts, [
-      { path: { id: "ses_1" }, body: { parts: [{ type: "text", text: "[zen] picked ü" }], agent: "build", model } },
+      {
+        path: { id: "ses_1" },
+        body: { parts: [{ type: "text", text: "[geckobridge] picked ü" }], agent: "build", model },
+      },
     ]);
   } finally {
     for (const server of servers) server.close();

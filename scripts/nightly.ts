@@ -22,6 +22,8 @@ function inputs(ref: string) {
   ];
 }
 
-const code = changed.some((file) => /^(src|browser|skills)\//.test(file) || file === "tsconfig.json");
+const code = changed.some(
+  (file) => /^(src|browser|skills)\//.test(file) || file === "tsconfig.json" || file === "config.schema.json",
+);
 const metadata = changed.some((file) => file === "package.json" || file === "package-lock.json");
 console.log(code || (metadata && !isDeepStrictEqual(inputs(before), inputs("HEAD"))) ? "publish" : "skip");

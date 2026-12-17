@@ -80,6 +80,18 @@ directory other than your own; import `./support/require-sandbox.ts` in a new on
 | `check-workspace.ts` | Zen: agent tabs in a configured hidden space, input and screenshots there |
 | `check-pick-delivery.ts` | **Sends a real message to a real Codex conversation**; needs `CODEX_THREAD_ID`. Don't run casually. |
 
+## Other scripts
+
+These are not live checks of the bridge:
+
+| Script | Purpose |
+|---|---|
+| `check-comments.ts` | Part of `npm run lint`: fails on a comment in `src/`, `browser/`, `scripts/` or `test/` that isn't a `// why: …` line |
+| `compat-ci.ts run\|record-error\|merge` | Runs the shared live checks against one browser installation and writes a JSON result (`run`), records an installation failure (`record-error`) or merges the results of all browsers and systems (`merge`). The compatibility workflow calls it; see [Browser compatibility](browser-compatibility.md) |
+| `nightly.ts <previous-sha>` | Prints `publish` or `skip` for the nightly workflow by comparing `src/`, `browser/`, `skills/`, `tsconfig.json`, `config.schema.json` and package inputs between the previous push tip and `HEAD` ([Nightly](releasing.md#nightly)) |
+| `eval-browser.py` | Python evaluator for Zen workflows and Codex token use on loopback fixtures; `--self-test` runs its grader controls without a browser or model ([Browser benchmark](browser-benchmark.md#reliability-scenarios)) |
+| `benchmark-browser.py` | Compares this package with other browser MCPs on loopback fixtures using isolated Codex and Zen instances ([Browser benchmark](browser-benchmark.md)) |
+
 The source stack check uses Linux `ss` and `ps` to verify that each loopback listener
 belongs to the fixture's process group. Cleanup signals only that group. If a listener
 remains, the check reports its stack and port.
