@@ -7,7 +7,7 @@ const { renderReview, REVIEW_CSS } = ChromeUtils.importESModule(
 
 const XHTML = "http://www.w3.org/1999/xhtml";
 const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
-const ID = "zen-mcp-island";
+const ID = "geckobridge-island";
 const HIDE_AFTER = 4000;
 const PREVIEW_WIDTH = 340;
 const PREVIEW_EVERY = 400;
@@ -62,7 +62,7 @@ const CSS = `
 
     /* waiting for the user: a pulse in the agent color */
     &:is([state="ask"], [state="dialog"]) {
-      animation: zen-mcp-glow 1.8s ease-in-out infinite;
+      animation: geckobridge-glow 1.8s ease-in-out infinite;
     }
 
     & .row {
@@ -145,7 +145,7 @@ const CSS = `
       background: #ff6b6b;
       box-shadow: 0 0 0 2px rgba(14, 14, 14, 0.94);
     }
-    & .count[unseen] { animation: zen-mcp-blink 0.6s ease-in-out 3; }
+    & .count[unseen] { animation: geckobridge-blink 0.6s ease-in-out 3; }
     /* tab_work hold of the agent shown: a lock and the time left; on hover why, and Remove hold */
     & .lock {
       flex: none;
@@ -172,7 +172,7 @@ const CSS = `
       width: 14px;
       height: 14px;
       background: url("${SPARK}") center / contain no-repeat;
-      animation: zen-mcp-spin 2.4s linear infinite;
+      animation: geckobridge-spin 2.4s linear infinite;
     }
     &[state="stopped"] .spark {
       animation: none;
@@ -606,7 +606,7 @@ const CSS = `
       font-weight: 700;
       &[status="running"] {
         color: var(--zen-agent-accent, #d97757);
-        animation: zen-mcp-rec 1.1s ease-in-out infinite;
+        animation: geckobridge-rec 1.1s ease-in-out infinite;
       }
       &[status="ok"] { color: #34d399; }
       &[status="error"] { color: #f87171; }
@@ -694,18 +694,18 @@ const CSS = `
 ${REVIEW_CSS}
   }
 
-  @keyframes zen-mcp-rec {
+  @keyframes geckobridge-rec {
     50% { opacity: 0.45; }
   }
 
-  @keyframes zen-mcp-blink {
+  @keyframes geckobridge-blink {
     50% { opacity: 0.25; }
   }
 
-  @keyframes zen-mcp-spin {
+  @keyframes geckobridge-spin {
     to { rotate: 1turn; }
   }
-  @keyframes zen-mcp-glow {
+  @keyframes geckobridge-glow {
     50% { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.6), 0 0 18px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.45); }
   }
 `;

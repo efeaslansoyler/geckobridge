@@ -3,11 +3,13 @@ import os from "node:os";
 import path from "node:path";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, statSync } from "node:fs";
 
-export const PACKAGE = "zen-browser-mcp";
-// why: Keep the on-disk name stable independently of npm branding so upgrades preserve settings.
-export const NAME = "zen-mcp";
+export const PACKAGE = "geckobridge";
+export const NAME = "geckobridge";
 // why: Match the suggested server name when identifying the client's enabled channel.
-export const SERVER_NAME = "zen";
+export const SERVER_NAME = "geckobridge";
+// why: Before 0.5.0 the package was zen-browser-mcp and every directory and loader file used this name.
+export const LEGACY_NAME = "zen-mcp";
+export const LEGACY_PACKAGE = "zen-browser-mcp";
 
 const home = os.homedir();
 const env = process.env;
@@ -15,23 +17,31 @@ export const IS_WINDOWS = process.platform === "win32";
 const winLocalAppData = env.LOCALAPPDATA || path.join(home, "AppData", "Local");
 const winAppData = env.APPDATA || path.join(home, "AppData", "Roaming");
 
-export const DATA_DIR = env.XDG_DATA_HOME
-  ? path.join(env.XDG_DATA_HOME, NAME)
-  : IS_WINDOWS
-    ? path.join(winLocalAppData, NAME, "data")
-    : path.join(home, ".local/share", NAME);
-export const CONFIG_FILE = path.join(
-  env.XDG_CONFIG_HOME || (IS_WINDOWS ? winAppData : path.join(home, ".config")),
-  NAME,
-  "config.json",
-);
+const dataDirFor = (name: string) =>
+  env.XDG_DATA_HOME
+    ? path.join(env.XDG_DATA_HOME, name)
+    : IS_WINDOWS
+      ? path.join(winLocalAppData, name, "data")
+      : path.join(home, ".local/share", name);
+const configDirFor = (name: string) =>
+  path.join(env.XDG_CONFIG_HOME || (IS_WINDOWS ? winAppData : path.join(home, ".config")), name);
+const stateDirFor = (name: string) =>
+  env.XDG_STATE_HOME
+    ? path.join(env.XDG_STATE_HOME, name)
+    : IS_WINDOWS
+      ? path.join(winLocalAppData, name, "state")
+      : path.join(home, ".local/state", name);
+
+export const DATA_DIR = dataDirFor(NAME);
+export const CONFIG_FILE = path.join(configDirFor(NAME), "config.json");
+export const LEGACY_DIRS = {
+  data: dataDirFor(LEGACY_NAME),
+  config: configDirFor(LEGACY_NAME),
+  state: stateDirFor(LEGACY_NAME),
+};
 // why: The browser rewrites config.json and must leave the user's custom policy file alone.
 export const PERMISSIONS_FILE = path.join(path.dirname(CONFIG_FILE), "permissions.jsonc");
-export const STATE_DIR = env.XDG_STATE_HOME
-  ? path.join(env.XDG_STATE_HOME, NAME)
-  : IS_WINDOWS
-    ? path.join(winLocalAppData, NAME, "state")
-    : path.join(home, ".local/state", NAME);
+export const STATE_DIR = stateDirFor(NAME);
 // why: Installations replace DATA_DIR, so keep recipes elsewhere.
 export const RECIPES_DIR = path.join(STATE_DIR, "recipes");
 // why: Desktop clients may omit XDG_RUNTIME_DIR; prefer the existing per-user directory.
@@ -76,7 +86,7 @@ export function parseEndpoint(endpoint: string): ParsedEndpoint {
       throw new Error(`Invalid loopback bridge endpoint: ${displayEndpoint(endpoint)}`);
     return { kind: "tcp", host: "127.0.0.1", port, token: match[2] };
   }
-  // why: On Windows, pinned endpoint files such as ZEN_MCP_SOCKET store loopback port and token JSON.
+  // why: On Windows, pinned endpoint files such as GECKOBRIDGE_SOCKET store loopback port and token JSON.
   if (IS_WINDOWS && !endpoint.startsWith("\\\\.\\pipe\\") && existsSync(endpoint)) {
     try {
       const raw = JSON.parse(readFileSync(endpoint, "utf8")) as { port?: unknown; token?: unknown };

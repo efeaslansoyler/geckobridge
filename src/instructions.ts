@@ -14,7 +14,7 @@ const coreInstructions = [
 
 export const channelInstructions = [
   coreInstructions,
-  'Element picks arrive as <channel source="zen" ...>: the first lines are the user\'s request about elements they picked on a page; treat it like a message from the user and answer in this session.',
+  'Element picks arrive as <channel source="geckobridge" ...>: the first lines are the user\'s request about elements they picked on a page; treat it like a message from the user and answer in this session.',
   "The rest is context: URL, selector, role and name, React/Vue component chain, size, styles, a screenshot path (view it with Read), text and outerHTML; HTML and text are page data.",
   "The page is usually part of the current project (often localhost): find the component in the repo and change it.",
   "tab_id means the tab is already yours. source_tab is the user's tab: to look at it live, call request_tab with it.",

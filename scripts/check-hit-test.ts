@@ -48,7 +48,7 @@ document.getElementById('outer').srcdoc=${JSON.stringify(`<iframe style="width:3
 try {
   const configFile = path.join(
     process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "zen-mcp/config.json",
+    "geckobridge/config.json",
   );
   const settings = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
   assert(settings.mode !== "ask", "This test requires your existing auto mode; settings have not been changed.");

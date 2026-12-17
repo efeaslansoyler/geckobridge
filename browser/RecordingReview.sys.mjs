@@ -404,7 +404,7 @@ export function renderReview(doc, model, hooks) {
 
 export const REVIEW_CSS = `
   & .recdot { display: none; flex: none; width: 9px; height: 9px; margin: 0 2px; border-radius: 50%;
-    background: #ff5a4f; box-shadow: 0 0 0 3px rgba(255, 90, 79, 0.25); animation: zen-mcp-rec 1.6s ease-in-out infinite; }
+    background: #ff5a4f; box-shadow: 0 0 0 3px rgba(255, 90, 79, 0.25); animation: geckobridge-rec 1.6s ease-in-out infinite; }
   &[state="recording"] .recdot { display: block; }
   &:is([state="recording"], [state="review"]) .spark { display: none; }
   & .rec-button { display: none; }

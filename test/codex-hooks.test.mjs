@@ -45,7 +45,7 @@ test("hook install/uninstall is idempotent and preserves existing user hooks", (
     }
     configureCodexHooks("uninstall", dir);
     assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")), original);
-    assert(fs.readdirSync(dir).some((n) => n.includes("zen-backup")));
+    assert(fs.readdirSync(dir).some((n) => n.includes("geckobridge-backup")));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -72,10 +72,10 @@ function readControl(threadId) {
 
 test("a connected watcher leaves hooks available for unconfirmed threads; relay refresh and cleanup still work", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-relay-"));
-  const previous = process.env.ZEN_MCP_SOCKET;
+  const previous = process.env.GECKOBRIDGE_SOCKET;
   const isWin = process.platform === "win32";
   const { windowsPipeName } = await import("../dist/paths.js");
-  process.env.ZEN_MCP_SOCKET = path.join(dir, "browser.sock");
+  process.env.GECKOBRIDGE_SOCKET = path.join(dir, "browser.sock");
   const threadId = randomUUID();
   const confirmedId = randomUUID();
   const input = { session_id: threadId, cwd: dir, hook_event_name: "SessionStart" };
@@ -123,9 +123,9 @@ test("a connected watcher leaves hooks available for unconfirmed threads; relay 
   });
   if (isWin) {
     await new Promise((resolve) => browser.listen(0, "127.0.0.1", resolve));
-    fs.writeFileSync(process.env.ZEN_MCP_SOCKET, JSON.stringify({ port: browser.address().port }));
+    fs.writeFileSync(process.env.GECKOBRIDGE_SOCKET, JSON.stringify({ port: browser.address().port }));
   } else {
-    await new Promise((resolve) => browser.listen(process.env.ZEN_MCP_SOCKET, resolve));
+    await new Promise((resolve) => browser.listen(process.env.GECKOBRIDGE_SOCKET, resolve));
   }
   await new Promise((resolve) => watcher.listen(watchSocket, resolve));
   try {
@@ -158,8 +158,8 @@ test("a connected watcher leaves hooks available for unconfirmed threads; relay 
     await new Promise((resolve) => watcher.close(resolve));
     for (const socket of clients) socket.destroy();
     await new Promise((resolve) => browser.close(resolve));
-    if (previous === undefined) delete process.env.ZEN_MCP_SOCKET;
-    else process.env.ZEN_MCP_SOCKET = previous;
+    if (previous === undefined) delete process.env.GECKOBRIDGE_SOCKET;
+    else process.env.GECKOBRIDGE_SOCKET = previous;
     await waitUntil(() => alive().length === 0).catch(() => {});
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
   }

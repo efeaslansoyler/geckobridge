@@ -54,7 +54,7 @@ gecko.ChromeUtils = new Proxy(
     get(_target, key) {
       if (key !== "importESModule") return stub();
       return (url) => {
-        const name = url.match(/^resource:\/\/zenmcp\/(.+?\.sys\.mjs)/)?.[1];
+        const name = url.match(/^resource:\/\/geckobridge\/(.+?\.sys\.mjs)/)?.[1];
         if (!name) return stub();
         assert.ok(modules.has(name), `unknown module ${name}`);
         return modules.get(name);
@@ -81,17 +81,23 @@ for (const legacySessionStore of [false, true]) {
         },
       },
     });
-    const context = vm.createContext({ ...gecko, ChromeUtils, zenMcpDir: "/zen-mcp", zenMcpName: "zen-mcp", console });
+    const context = vm.createContext({
+      ...gecko,
+      ChromeUtils,
+      geckoBridgeDir: "/geckobridge",
+      geckoBridgeName: "geckobridge",
+      console,
+    });
     vm.runInContext(fs.readFileSync(new URL("main.js", dir), "utf8"), context, { filename: "main.js" });
     // why: Ignore fixture-induced config reads because the smoke test verifies startup wiring.
-    assert.equal(context.zenMcpStartError, undefined);
+    assert.equal(context.geckoBridgeStartError, undefined);
     // why: Drive final-ui-startup because the no-window fixture cannot trigger it naturally.
     const startup = observers.get("final-ui-startup");
     assert.ok(startup, "start was not scheduled");
     startup();
-    assert.equal(context.zenMcpStartError, undefined);
-    assert.equal(context.zenMcpRunning, context.zenMcpVersion);
-    context.zenMcpStop();
+    assert.equal(context.geckoBridgeStartError, undefined);
+    assert.equal(context.geckoBridgeRunning, context.geckoBridgeVersion);
+    context.geckoBridgeStop();
     assert.equal(importedLegacy, legacySessionStore);
   });
 }
@@ -100,16 +106,16 @@ test("a reload with no browser window starts at once instead of waiting for star
   observers.clear();
   const context = vm.createContext({
     ...gecko,
-    zenMcpDir: "/zen-mcp",
-    zenMcpName: "zen-mcp",
+    geckoBridgeDir: "/geckobridge",
+    geckoBridgeName: "geckobridge",
     console,
-    zenMcpRunning: 1,
-    zenMcpStop() {},
+    geckoBridgeRunning: 1,
+    geckoBridgeStop() {},
   });
   vm.runInContext(fs.readFileSync(new URL("main.js", dir), "utf8"), context, { filename: "main.js" });
   assert.equal(observers.has("final-ui-startup"), false);
-  assert.equal(context.zenMcpRunning, context.zenMcpVersion);
-  context.zenMcpStop();
+  assert.equal(context.geckoBridgeRunning, context.geckoBridgeVersion);
+  context.geckoBridgeStop();
 });
 
 test("a failed macOS reload binds the previous snapshot before registering its actor again", () => {
@@ -131,7 +137,7 @@ test("a failed macOS reload binds the previous snapshot before registering its a
     scriptloader: {
       value: {
         loadSubScript() {
-          resource.setSubstitution("zenmcp-child", { spec: "file:///failed/" });
+          resource.setSubstitution("geckobridge-child", { spec: "file:///failed/" });
           throw new Error("failed after binding the new snapshot");
         },
       },
@@ -155,7 +161,7 @@ test("a failed macOS reload binds the previous snapshot before registering its a
     },
     registerWindowActor: {
       value(_name, spec) {
-        bindings.push([substitutions.get("zenmcp-child").spec, spec.child.esModuleURI]);
+        bindings.push([substitutions.get("geckobridge-child").spec, spec.child.esModuleURI]);
       },
     },
   });
@@ -163,14 +169,17 @@ test("a failed macOS reload binds the previous snapshot before registering its a
     ...gecko,
     Services,
     ChromeUtils,
-    zenMcpDir: "/bridge",
-    zenMcpRunning: 0,
+    geckoBridgeDir: "/bridge",
+    geckoBridgeRunning: 0,
     console,
   });
   vm.runInContext(fs.readFileSync(new URL("main.js", dir), "utf8"), context, { filename: "main.js" });
-  assert.equal(context.zenMcpStartError, undefined);
+  assert.equal(context.geckoBridgeStartError, undefined);
   commands.reload();
-  assert.match(context.zenMcpStartError, /failed after binding/);
-  assert.deepEqual(bindings, Array(2).fill(["file:///old/", "resource://zenmcp-child/actors/ZenMcpChild.sys.mjs?v=1"]));
-  context.zenMcpStop();
+  assert.match(context.geckoBridgeStartError, /failed after binding/);
+  assert.deepEqual(
+    bindings,
+    Array(2).fill(["file:///old/", "resource://geckobridge-child/actors/GeckoBridgeChild.sys.mjs?v=1"]),
+  );
+  context.geckoBridgeStop();
 });

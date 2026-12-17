@@ -13,7 +13,7 @@ import { alive, prepareProfile } from "../src/profiles.ts";
 import { type Content } from "../src/zen.ts";
 
 const runtime = process.env.XDG_RUNTIME_DIR;
-assert(runtime && !process.env.ZEN_MCP_SOCKET, "Use: node scripts/check-browser-modes.ts <isolated Zen binary>");
+assert(runtime && !process.env.GECKOBRIDGE_SOCKET, "Use: node scripts/check-browser-modes.ts <isolated Zen binary>");
 for (const key of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"])
   assert(process.env[key]?.startsWith(runtime + "/"), `${key} must be inside the disposable XDG_RUNTIME_DIR.`);
 assert.equal(fs.statSync(runtime).mode & 0o777, 0o700);
@@ -55,7 +55,7 @@ if (process.argv[2] === "--serve") {
       if (value) return value;
       await sleep(100);
     } while (Date.now() < deadline);
-    throw new Error(`Timed out waiting for ${label}. See ${runtime}/zen-mcp.log.`);
+    throw new Error(`Timed out waiting for ${label}. See ${runtime}/geckobridge.log.`);
   }
 
   async function connect(mode?: string) {

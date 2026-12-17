@@ -313,7 +313,7 @@ test("distinct colors are assigned per pick slot and the 9th pick shows a persis
   // why: Clicking a 9th item surfaces the limit warning inside .hint so hover mousemove cannot wipe it.
   h.click(extra[8]);
   h.hover(extra[0]);
-  const shadow = h.document.documentElement.children.find((n) => n.localName === "zen-mcp-pick").shadow;
+  const shadow = h.document.documentElement.children.find((n) => n.localName === "geckobridge-pick").shadow;
   const hint = shadow.children.find((n) => n.className === "hint");
   const warn = hint.children.find((n) => n.className === "warn");
   assert.equal(warn.hidden, false);

@@ -9,7 +9,7 @@ import { discoverInstances, parseBrowserFlags, browserResolver } from "../src/in
 import { createBrowserLauncher } from "../src/launch.ts";
 
 const runtime = process.env.XDG_RUNTIME_DIR;
-assert(runtime && !process.env.ZEN_MCP_SOCKET, "Use: node scripts/check-launch.ts <isolated Zen binary>");
+assert(runtime && !process.env.GECKOBRIDGE_SOCKET, "Use: node scripts/check-launch.ts <isolated Zen binary>");
 for (const key of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME"])
   assert(process.env[key]?.startsWith(runtime + "/"), `${key} must be inside the disposable XDG_RUNTIME_DIR.`);
 assert.equal(fs.statSync(runtime).mode & 0o777, 0o700);
@@ -52,7 +52,7 @@ if (process.argv[2] === "--serve") {
       new StdioClientTransport({
         command: process.execPath,
         args: ["scripts/check-launch.ts", "--serve", pidFile, "--browser", path.dirname(binary), "--profile", profile],
-        env: { ...env, ZEN_MCP_CHANNEL: "0" },
+        env: { ...env, GECKOBRIDGE_CHANNEL: "0" },
       }),
     );
     assert((await client.listTools()).tools.length);

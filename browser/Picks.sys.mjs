@@ -1,4 +1,4 @@
-const PAGE_MENU_ID = "zen-mcp-context-pick";
+const PAGE_MENU_ID = "geckobridge-context-pick";
 const MAX_SHOTS = 20;
 const SOURCE_HTML = 300; // why: Avoid sending the same code as both HTML and a source snippet.
 
@@ -16,7 +16,7 @@ export class Picks {
     if (!wg) return null;
     let actor;
     try {
-      actor = wg.getActor("ZenMcp");
+      actor = wg.getActor("GeckoBridge");
     } catch {
       return null;
     }

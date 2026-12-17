@@ -295,7 +295,7 @@ test("the user's own tabs always ask, even in automatic mode", async () => {
   h.context.askIsland = async () => "done";
   parsed(await h.request("B", "request_tab", { tabId: id, reason: "Look at YouTube" }));
   assert.deepEqual(h.context.access.members(id), ["B"]);
-  assert.equal(h.tabs.get(id).getAttribute("zen-mcp"), "user");
+  assert.equal(h.tabs.get(id).getAttribute("geckobridge"), "user");
 });
 
 test("approval can't grant a tab whose access changed during the prompt", async () => {
@@ -400,7 +400,7 @@ test("persisted marks without a live member cannot grant restored-tab access", (
   h.context.sessions.delete("A");
   h.context.restoreMark(h.tabs.get(tabId));
   assert.equal(h.context.access.shared(tabId), false);
-  assert.equal(h.tabs.get(tabId).hasAttribute("zen-mcp"), false);
+  assert.equal(h.tabs.get(tabId).hasAttribute("geckobridge"), false);
 });
 
 test("tool lifecycle subscriptions never become element-delivery targets", () => {
@@ -573,10 +573,10 @@ test("session menu pins explicit fixture tabs even when native context points el
   h.tabs.get(tabId).ownerDocument.defaultView = win;
   h.context.attachMenu(win);
   menu.listeners.get("popupshowing")({ target: menu });
-  const permissions = menu.find((node) => node.id === "zen-mcp-context-give-permissions");
+  const permissions = menu.find((node) => node.id === "geckobridge-context-give-permissions");
   const choices = permissions.children[0].children;
   assert.equal(
-    choices.filter((node) => node.getAttribute("name") === "zen-mcp-site-list" && node.attrs.has("checked")).length,
+    choices.filter((node) => node.getAttribute("name") === "geckobridge-site-list" && node.attrs.has("checked")).length,
     1,
   );
   assert.equal(
@@ -588,7 +588,8 @@ test("session menu pins explicit fixture tabs even when native context points el
     "Block fixture.test",
   );
   assert.equal(
-    choices.filter((node) => node.getAttribute("name") === "zen-mcp-general-mode" && node.attrs.has("checked")).length,
+    choices.filter((node) => node.getAttribute("name") === "geckobridge-general-mode" && node.attrs.has("checked"))
+      .length,
     1,
   );
   assert.equal(choices.find((node) => node.getAttribute("data-zen-mode") === "auto").getAttribute("checked"), "true");
@@ -599,7 +600,7 @@ test("session menu pins explicit fixture tabs even when native context points el
   const b = menu.find((node) => node.getAttribute("data-zen-session") === "B");
   assert(a && b);
   assert.notEqual(a.getAttribute("label"), b.getAttribute("label"));
-  const release = menu.find((node) => node.id === "zen-mcp-context-give-release");
+  const release = menu.find((node) => node.id === "geckobridge-context-give-release");
   assert.equal(release.hidden, true);
   h.context.lastUse.set("A", Date.now());
   h.context.access.hold(tabId, "A", { reason: "Paying" });
@@ -610,7 +611,7 @@ test("session menu pins explicit fixture tabs even when native context points el
   assert.equal(h.context.holdOf(tabId), null);
   b.listeners.get("command")();
   assert.deepEqual(h.context.access.members(tabId), ["A", "B"], "Giving adds the session; A keeps working");
-  menu.find((node) => node.id === "zen-mcp-context-give").listeners.get("command")();
+  menu.find((node) => node.id === "geckobridge-context-give").listeners.get("command")();
   assert.equal(h.context.access.shared(tabId), false);
   assert.deepEqual(h.context.access.members(other), ["B"], "The unrelated selected tab must remain untouched");
 });

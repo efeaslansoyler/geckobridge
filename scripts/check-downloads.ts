@@ -37,7 +37,7 @@ async function connect(name: string) {
       command: process.execPath,
       args: ["src/server.ts"],
       cwd: process.cwd(),
-      env: { ...env, ZEN_MCP_CHANNEL: "0" },
+      env: { ...env, GECKOBRIDGE_CHANNEL: "0" },
     }),
   );
   return client;
@@ -45,7 +45,7 @@ async function connect(name: string) {
 
 const body = randomBytes(3_000_000);
 const expected = createHash("sha256").update(body).digest("hex");
-const name = `zen-mcp-check-${Date.now()}.bin`;
+const name = `geckobridge-check-${Date.now()}.bin`;
 const server = http.createServer((req, res) => {
   if (req.url === "/slow") {
     // why: Keep transferring data until cancellation so the test observes a pending download.
@@ -109,7 +109,7 @@ const waiting = {
 try {
   const configFile = path.join(
     process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "zen-mcp/config.json",
+    "geckobridge/config.json",
   );
   const config = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
   assert(config.mode !== "ask", "Requires your existing auto mode; no settings changed.");
@@ -151,7 +151,7 @@ try {
   assert.equal(done.size, body.length);
   assert.equal(done.sha256, expected);
   assert.equal(fs.statSync(done.path).size, body.length);
-  const dir = path.join(process.env.XDG_RUNTIME_DIR || "/tmp", "zen-mcp-downloads");
+  const dir = path.join(process.env.XDG_RUNTIME_DIR || "/tmp", "geckobridge-downloads");
   const doneFile = fs
     .readdirSync(dir)
     .filter((f) => f.startsWith(`${done.id}-`))

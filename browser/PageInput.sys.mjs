@@ -68,7 +68,7 @@ export function pageInput(ctx) {
     ctx.clearTimeout(entry.timer);
     held.delete(id);
     try {
-      entry.document?.getActor("ZenMcp").sendAsyncMessage("release_inputs", {});
+      entry.document?.getActor("GeckoBridge").sendAsyncMessage("release_inputs", {});
     } catch {}
   }
 
@@ -222,7 +222,7 @@ export function pageInput(ctx) {
       bitmap = await wg.drawSnapshot(rect, nativeScale, "white");
     } finally {
       try {
-        wg.getActor("ZenMcp").sendAsyncMessage("overlays", { hidden: false });
+        wg.getActor("GeckoBridge").sendAsyncMessage("overlays", { hidden: false });
       } catch {}
     }
     try {

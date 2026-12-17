@@ -14,8 +14,11 @@ const text = (result: any) =>
     .map((c: any) => c.text)
     .join("\n");
 const chrome = async (code: string) => text({ content: await call("chrome_eval", { code }) });
-const SPACE = `zen-mcp-check-${Date.now().toString(36)}`;
-const configFile = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "zen-mcp/config.json");
+const SPACE = `geckobridge-check-${Date.now().toString(36)}`;
+const configFile = path.join(
+  process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
+  "geckobridge/config.json",
+);
 const original = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : null;
 let client: Client | undefined;
 let tabId: number | undefined;
@@ -55,7 +58,7 @@ try {
       command: process.execPath,
       args: ["src/server.ts"],
       cwd: process.cwd(),
-      env: { ...env, ZEN_MCP_CHANNEL: "0" },
+      env: { ...env, GECKOBRIDGE_CHANNEL: "0" },
     }),
   );
   tabId = JSON.parse(await tool("tabs_create_mcp")).tabId;

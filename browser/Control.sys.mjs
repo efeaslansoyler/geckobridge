@@ -10,7 +10,7 @@ export class Stopped extends Error {
 export const BRIDGE_STOPPED =
   "The browser bridge stopped (a reload or the browser quitting) while this call was running or queued. Check the tab before you retry: a running step may have partly completed.";
 
-const ALERT_NAME = "zen-mcp-ask";
+const ALERT_NAME = "geckobridge-ask";
 
 export function control(ctx) {
   const timers = () => ({ setTimeout: ctx.setTimeout, clearTimeout: ctx.clearTimeout });
@@ -97,7 +97,7 @@ export function control(ctx) {
 
   function cancelAsk(browser, result = "cancelled") {
     try {
-      browser.browsingContext.currentWindowGlobal.getActor("ZenMcp").sendAsyncMessage("cancel_ask", { result });
+      browser.browsingContext.currentWindowGlobal.getActor("GeckoBridge").sendAsyncMessage("cancel_ask", { result });
     } catch {}
   }
 

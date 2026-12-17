@@ -231,7 +231,7 @@ test("CLI: custom needs a valid permissions.jsonc, init writes the example once"
   const path = await import("node:path");
   const { execFileSync } = await import("node:child_process");
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "zen-perms-"));
-  const file = path.join(directory, "zen-mcp/permissions.jsonc");
+  const file = path.join(directory, "geckobridge/permissions.jsonc");
   const run = (...args) =>
     execFileSync(process.execPath, ["dist/cli.js", "config", ...args], {
       env: { ...process.env, XDG_CONFIG_HOME: directory, LANG: "en_US.UTF-8" },

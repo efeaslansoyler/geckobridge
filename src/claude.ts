@@ -2,17 +2,17 @@ import { execFileSync } from "node:child_process";
 import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { NAME, SERVER_NAME } from "./paths.ts";
+import { LEGACY_NAME, SERVER_NAME } from "./paths.ts";
 
 export function channelEnabled(): boolean {
-  if (process.env.ZEN_MCP_CHANNEL) return process.env.ZEN_MCP_CHANNEL === "1";
+  if (process.env.GECKOBRIDGE_CHANNEL) return process.env.GECKOBRIDGE_CHANNEL === "1";
   const args = processInfo(clientPid())?.args ?? [];
   return args.some((a) => /^--(dangerously-load-development-)?channels\b/.test(a)) && channelArgs(args);
 }
 
 // why: Claude Code ignores channel flags in print or stream-json mode.
 export function channelArgs(args: string[]): boolean {
-  const names = new Set([`server:${SERVER_NAME}`, `server:${NAME}`]);
+  const names = new Set([`server:${SERVER_NAME}`]);
   const headless = args.some(
     (a, i) =>
       a === "-p" ||
@@ -21,6 +21,14 @@ export function channelArgs(args: string[]): boolean {
       (a === "--input-format" && args[i + 1] === "stream-json"),
   );
   return !headless && args.some((a) => a.split(/[\s,=]+/).some((t) => names.has(t)));
+}
+
+// why: Before 0.5.0 the suggested server name was "zen", so channels started with this flag stay silent.
+export function legacyChannelArgs(args: string[]): boolean {
+  const tokens = args.flatMap((a) => a.split(/[\s,=]+/));
+  return (
+    tokens.some((t) => t === "server:zen" || t === `server:${LEGACY_NAME}`) && !tokens.includes(`server:${SERVER_NAME}`)
+  );
 }
 
 function splitWindowsArgs(commandLine: string): string[] {

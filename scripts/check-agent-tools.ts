@@ -40,7 +40,7 @@ async function run(name: string, args: object = {}) {
 
 async function start(dir: string, mode: string) {
   prepareProfile(dir);
-  process.env.ZEN_MCP_SOCKET = path.join(workspace, mode + ".sock");
+  process.env.GECKOBRIDGE_SOCKET = path.join(workspace, mode + ".sock");
   const child = spawn(binary, ["--headless", "--no-remote", "--new-instance", "--profile", dir], {
     env: process.env,
     detached: true,
@@ -49,7 +49,7 @@ async function start(dir: string, mode: string) {
   children.push(child);
   const deadline = Date.now() + 15_000;
   while (child.pid && alive(child.pid) && Date.now() < deadline) {
-    if (fs.existsSync(process.env.ZEN_MCP_SOCKET)) {
+    if (fs.existsSync(process.env.GECKOBRIDGE_SOCKET)) {
       const reply = await run("chrome_eval", {
         code: "h.browserWindows().some(win => win.gBrowser && win.gBrowserInit?.delayedStartupFinished) ? h.browserMode : null",
       }).catch(() => "");

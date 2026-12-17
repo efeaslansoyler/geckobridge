@@ -16,7 +16,10 @@ const text = (result: Content[]) =>
     .join("\n");
 const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const command = (tool: string, args: object = {}) => call(tool, args, 30_000, { id: "codex", name: "Codex" });
-const configFile = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"), "zen-mcp/config.json");
+const configFile = path.join(
+  process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
+  "geckobridge/config.json",
+);
 const token = `zen-permission-test-${Date.now()}`;
 let tabId: number | undefined,
   modified = false,
@@ -53,7 +56,7 @@ async function answer(result: "done" | "cancelled") {
   for (let i = 0; i < 100; i++) {
     const clicked = await chrome(`(() => {
       if(h.island.state!=="ask") return false;
-      const el=h.findTab(${tabId}).ownerDocument.getElementById("zen-mcp-island");
+      const el=h.findTab(${tabId}).ownerDocument.getElementById("geckobridge-island");
       if(!el.textContent.includes(${JSON.stringify(token)})) return false;
       el.querySelector(${JSON.stringify(result === "done" ? ".ok" : ".cancel")}).click();
       return true;
@@ -84,7 +87,7 @@ try {
       }
     } catch {}
   }
-  assert(ready, "Bridge reload failed; check $XDG_RUNTIME_DIR/zen-mcp.log.");
+  assert(ready, "Bridge reload failed; check $XDG_RUNTIME_DIR/geckobridge.log.");
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -197,7 +200,7 @@ try {
       const tab=h.findTab(${tabId}); const win=tab.ownerDocument.defaultView;
       h.prepareTabMenu(win,[tab]);
       const menu=win.document.getElementById('tabContextMenu');
-      const labels=menu.querySelector('#zen-mcp-context-give-permissions');
+      const labels=menu.querySelector('#geckobridge-context-give-permissions');
       if (!labels) return null;
       const site=labels.querySelector('[data-zen-site]');
       return {
@@ -220,7 +223,7 @@ try {
   // why: Answer only the fixture's prompt so failure cannot leave the tool queue blocked.
   if (tabId !== undefined) {
     await chrome(`(() => {
-      const el=h.findTab(${tabId})?.ownerDocument.getElementById("zen-mcp-island");
+      const el=h.findTab(${tabId})?.ownerDocument.getElementById("geckobridge-island");
       if(h.island.state==="ask" && el?.textContent.includes(${JSON.stringify(token)})) el.querySelector('.cancel').click();
       return true;
     })()`).catch(() => {});

@@ -10,7 +10,7 @@ on Linux (`ubuntu-latest`), Windows (`windows-latest`) or macOS ARM64 (`macos-la
 The [suite](../scripts/compat-ci.ts) runs 15 checks per browser plus a workspace check for Zen.
 Waterfox uses the native file-handling dialog in the download check.
 
-The [December 17, 2026 run](https://github.com/efeaslansoyler/zen-browser-mcp/actions/runs/50063851031)
+The [December 17, 2026 run](https://github.com/efeaslansoyler/geckobridge/actions/runs/50063851031)
 passed all 18 browser and OS combinations (273/273 checks). The table shows the versions
 reported by `application.ini`, which can differ from package versions.
 
@@ -65,7 +65,7 @@ each isolated configuration. Fork privacy settings stayed at their defaults.
 
 To repeat, [install into a browser copy](testing.md#testing-without-touching-your-browser),
 launch it on a separate display for the extension, clipboard and emulation checks, and run the
-listed scripts sequentially with the same XDG environment and `ZEN_MCP_SOCKET`. The clipboard
+listed scripts sequentially with the same XDG environment and `GECKOBRIDGE_SOCKET`. The clipboard
 check uses `xclip` on X11 and `wl-clipboard` on Wayland. Close the disposable browser after the
 checks. The [testing guide](testing.md#live-checks) describes the fixture coverage.
 

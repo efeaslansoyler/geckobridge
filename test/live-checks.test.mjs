@@ -28,24 +28,24 @@ test("every live check that talks to a running browser refuses without a sandbox
 test("only a disposable runtime directory with its own socket counts as a sandbox", (t) => {
   const runtime = mkdtempSync(path.join(tmpdir(), "zs."));
   t.after(() => rmSync(runtime, { recursive: true }));
-  const socket = path.join(runtime, "zen-mcp.sock");
-  const sandbox = { XDG_RUNTIME_DIR: runtime, ZEN_MCP_SOCKET: socket };
+  const socket = path.join(runtime, "geckobridge.sock");
+  const sandbox = { XDG_RUNTIME_DIR: runtime, GECKOBRIDGE_SOCKET: socket };
   assert.equal(run(sandbox).status, 1, "no browser listens there");
   writeFileSync(socket, "");
   assert.equal(run(sandbox).status, 0);
 
   const own =
     process.platform === "win32"
-      ? path.resolve(process.env.LOCALAPPDATA || path.join(tmpdir(), "..", "Local"), "zen-mcp", "runtime")
+      ? path.resolve(process.env.LOCALAPPDATA || path.join(tmpdir(), "..", "Local"), "geckobridge", "runtime")
       : `/run/user/${process.getuid()}`;
   for (const env of [
     {},
     { XDG_RUNTIME_DIR: own },
     { XDG_RUNTIME_DIR: runtime },
-    { ZEN_MCP_SOCKET: socket },
-    { XDG_RUNTIME_DIR: own, ZEN_MCP_SOCKET: path.join(own, "zen-mcp.sock") },
-    { XDG_RUNTIME_DIR: own + path.sep, ZEN_MCP_SOCKET: socket },
-    { XDG_RUNTIME_DIR: runtime, ZEN_MCP_SOCKET: path.join(own, "zen-mcp.sock") },
+    { GECKOBRIDGE_SOCKET: socket },
+    { XDG_RUNTIME_DIR: own, GECKOBRIDGE_SOCKET: path.join(own, "geckobridge.sock") },
+    { XDG_RUNTIME_DIR: own + path.sep, GECKOBRIDGE_SOCKET: socket },
+    { XDG_RUNTIME_DIR: runtime, GECKOBRIDGE_SOCKET: path.join(own, "geckobridge.sock") },
   ]) {
     const { status, stderr } = run(env);
     assert.equal(status, 1, JSON.stringify(env));

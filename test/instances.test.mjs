@@ -19,7 +19,7 @@ import { normalizeConfig } from "../browser/SiteRules.sys.mjs";
 
 function fixture(t, { discoverable = false } = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), "zi-"));
-  const dir = discoverable ? path.join(runtime, "zen-mcp") : runtime;
+  const dir = discoverable ? path.join(runtime, "geckobridge") : runtime;
   if (discoverable) fs.mkdirSync(dir, { mode: 0o700 });
   const legacy = path.join(dir, "legacy.sock");
   const servers = new Set();
@@ -96,14 +96,14 @@ test("selection prefers CLI flags, then env, then config, then focus", async (t)
   const zen = await instance(1);
   const ff = await instance(2, { browser: "Firefox", installationDir: "/opt/firefox" });
   const config = () => ({ browser: "zen", profile: "Profile 1" });
-  const env = { ZEN_MCP_BROWSER: "Firefox", ZEN_MCP_PROFILE: "Profile 2" };
+  const env = { GECKOBRIDGE_BROWSER: "Firefox", GECKOBRIDGE_PROFILE: "Profile 2" };
   const cli = resolver({ config, env });
   cli.flags = parseBrowserFlags(["--browser", "/opt/zen", "--profile", "Profile 1"]);
   assert.equal((await cli.resolve()).socket, zen.socket);
   assert.equal((await resolver({ config, env }).resolve()).socket, ff.socket);
   assert.equal((await resolver({ config }).resolve()).socket, zen.socket);
   assert.equal((await resolver().resolve()).socket, ff.socket);
-  assert.equal((await resolver({ env: { ZEN_MCP_PROFILE: "Profile 1" } }).resolve()).socket, zen.socket);
+  assert.equal((await resolver({ env: { GECKOBRIDGE_PROFILE: "Profile 1" } }).resolve()).socket, zen.socket);
   await assert.rejects(
     resolver({ config: () => ({ browser: "Zen", profile: "Missing" }) }).resolve(),
     /browser "Zen", profile "Missing".*not running/,
@@ -163,7 +163,7 @@ test("exact socket override skips discovery and config; legacy is used with no d
     config: () => assert.fail("override must not read config"),
   });
   assert.deepEqual(await direct.list(), []);
-  assert.deepEqual(await direct.resolve(), { socket: override, reason: "ZEN_MCP_SOCKET" });
+  assert.deepEqual(await direct.resolve(), { socket: override, reason: "GECKOBRIDGE_SOCKET" });
 
   await listen(legacy);
   assert.deepEqual(await resolver().resolve(), { socket: legacy, reason: "legacy socket fallback" });
@@ -190,9 +190,9 @@ test("a prompt hook can drain the exact client inbox in a browser that stayed se
     ...process.env,
     XDG_RUNTIME_DIR: runtime,
     XDG_CONFIG_HOME: runtime,
-    ZEN_MCP_SOCKET: "",
-    ZEN_MCP_BROWSER: "",
-    ZEN_MCP_PROFILE: "",
+    GECKOBRIDGE_SOCKET: "",
+    GECKOBRIDGE_BROWSER: "",
+    GECKOBRIDGE_PROFILE: "",
   };
   const call = run(process.execPath, ["dist/cli.js", "hook", "claude"], { env });
   call.child.stdin.end(JSON.stringify({ session_id: clientSession }));
@@ -202,7 +202,7 @@ test("a prompt hook can drain the exact client inbox in a browser that stayed se
 
 test("browser selection survives CLI config writes and a browser-side permission toggle", (t) => {
   const { dir } = fixture(t);
-  const file = path.join(dir, "zen-mcp", "config.json");
+  const file = path.join(dir, "geckobridge", "config.json");
   const cli = (...args) =>
     execFileSync(process.execPath, ["dist/cli.js", "config", ...args], {
       env: { ...process.env, XDG_CONFIG_HOME: dir },
@@ -271,7 +271,7 @@ test("browser mode precedence and profile isolation apply before focus", async (
   assert.equal((await resolver().resolve()).socket, user.socket);
   const config = () => ({ browser: "Zen", profile: "Missing", browserMode: "autonomous-agent" });
   assert.equal((await resolver({ config }).resolve()).socket, agent.socket);
-  const env = { ZEN_MCP_BROWSER_MODE: "autonomous", ZEN_MCP_PROFILE: "Also missing" };
+  const env = { GECKOBRIDGE_BROWSER_MODE: "autonomous", GECKOBRIDGE_PROFILE: "Also missing" };
   assert.equal((await resolver({ config, env }).resolve()).socket, autonomous.socket);
   const cli = resolver({ config, env });
   cli.flags = parseBrowserFlags(["--browser-mode", "scratch"]);
@@ -283,7 +283,7 @@ test("browser mode precedence and profile isolation apply before focus", async (
 
   await scratch.close();
   await listen(legacy);
-  await assert.rejects(resolver({ env: { ZEN_MCP_BROWSER_MODE: "scratch" } }).resolve(), /scratch.*not running/);
+  await assert.rejects(resolver({ env: { GECKOBRIDGE_BROWSER_MODE: "scratch" } }).resolve(), /scratch.*not running/);
 });
 
 test("private runtime directories are tightened when ours and refused when foreign", async () => {
@@ -311,16 +311,19 @@ test("the installer keeps writes and removals inside the browser folder", async 
     const outside = path.join(base, "outside");
     fs.mkdirSync(path.join(root, "defaults"), { recursive: true });
     fs.mkdirSync(outside);
-    assertInside(root, path.join(root, "defaults", "pref", "zen-mcp-prefs.js"));
+    assertInside(root, path.join(root, "defaults", "pref", "geckobridge-prefs.js"));
     const link = path.join(base, "link");
     const dirType = IS_WINDOWS ? "junction" : "dir";
     fs.symlinkSync(root, link, dirType);
-    assert.equal(assertInside(link, path.join(link, "zen-mcp.cfg")), path.join(fs.realpathSync(root), "zen-mcp.cfg"));
+    assert.equal(
+      assertInside(link, path.join(link, "geckobridge.cfg")),
+      path.join(fs.realpathSync(root), "geckobridge.cfg"),
+    );
     fs.symlinkSync(outside, path.join(root, "defaults", "pref"), dirType);
-    assert.throws(() => assertInside(root, path.join(root, "defaults", "pref", "zen-mcp-prefs.js")), /outside/);
+    assert.throws(() => assertInside(root, path.join(root, "defaults", "pref", "geckobridge-prefs.js")), /outside/);
     try {
-      fs.symlinkSync(path.join(outside, "x.cfg"), path.join(root, "zen-mcp.cfg"));
-      assert.throws(() => assertInside(root, path.join(root, "zen-mcp.cfg")), /outside/);
+      fs.symlinkSync(path.join(outside, "x.cfg"), path.join(root, "geckobridge.cfg"));
+      assert.throws(() => assertInside(root, path.join(root, "geckobridge.cfg")), /outside/);
     } catch (error) {
       if (!IS_WINDOWS || error.code !== "EPERM") throw error;
     }
@@ -332,10 +335,10 @@ test("the installer keeps writes and removals inside the browser folder", async 
 test("sudo writes need a path that only root can change", async () => {
   if (IS_WINDOWS) return;
   const { assertRootChain } = await import("../dist/install.js");
-  assertRootChain("/usr/zen-mcp-test/zen-mcp.cfg");
+  assertRootChain("/usr/geckobridge-test/geckobridge.cfg");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-chain-"));
   try {
-    if (process.getuid?.() !== 0) assert.throws(() => assertRootChain(path.join(dir, "zen-mcp.cfg")), /non-root/);
+    if (process.getuid?.() !== 0) assert.throws(() => assertRootChain(path.join(dir, "geckobridge.cfg")), /non-root/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -17,7 +17,7 @@ sessions within one profile.
 ## Permission modes
 
 Change mode from the island, **Agent settings** in the tab menu, or
-`zen-browser-mcp config mode <auto|ask|custom>`.
+`geckobridge config mode <auto|ask|custom>`.
 
 | Mode | Behavior |
 |---|---|
@@ -48,10 +48,10 @@ custom rule allows it.
 ## Custom rules
 
 ```sh
-zen-browser-mcp config permissions init
-# Edit ~/.config/zen-mcp/permissions.jsonc before enabling it
-zen-browser-mcp config mode custom
-zen-browser-mcp config permissions
+geckobridge config permissions init
+# Edit ~/.config/geckobridge/permissions.jsonc before enabling it
+geckobridge config mode custom
+geckobridge config permissions
 ```
 
 Use `init ask` to generate rules from the ask template. The file accepts
@@ -98,11 +98,11 @@ listed sites. Both lists are stored and the selected mode applies. A domain
 entry covers subdomains.
 
 ```sh
-zen-browser-mcp config site block example.com
-zen-browser-mcp config site unblock example.com
-zen-browser-mcp config site allow localhost example.org
-zen-browser-mcp config site mode allowlist
-zen-browser-mcp config site list
+geckobridge config site block example.com
+geckobridge config site unblock example.com
+geckobridge config site allow localhost example.org
+geckobridge config site mode allowlist
+geckobridge config site list
 ```
 
 Blocked tabs expose only their IDs to agents. A disallowed iframe can prevent
@@ -113,8 +113,8 @@ govern agent calls, while the user's own browsing follows the browser's normal
 rules.
 
 Settings live in the XDG config directory, typically
-`~/.config/zen-mcp/config.json`. The activity log is under the XDG state
-directory, typically `~/.local/state/zen-mcp/activity.jsonl`. Use **Agent history**
+`~/.config/geckobridge/config.json`. The activity log is under the XDG state
+directory, typically `~/.local/state/geckobridge/activity.jsonl`. Use **Agent history**
 in the tab menu to review activity. Uninstalling the bridge keeps settings and
 state. See [architecture](architecture.md#permissions) for enforcement details.
 

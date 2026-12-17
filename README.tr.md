@@ -1,9 +1,9 @@
-# zen-browser-mcp
+# GeckoBridge
 
 Claude Code, Codex ve diğer MCP ajanları hâlihazırda kullandığınız tarayıcıda çalışsın: açık sekmelerinizle, oturum açtığınız hesaplarla ve gerçek kullanıcı etkileşimleriyle. Tarayıcı penceresinin üst kısmındaki küçük bir panel (island), ajanların neler yaptığını gösterir.
 
-[![CI](https://github.com/efeaslansoyler/zen-browser-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/efeaslansoyler/zen-browser-mcp/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/zen-browser-mcp)](https://www.npmjs.com/package/zen-browser-mcp)
+[![CI](https://github.com/efeaslansoyler/geckobridge/actions/workflows/ci.yml/badge.svg)](https://github.com/efeaslansoyler/geckobridge/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/geckobridge)](https://www.npmjs.com/package/geckobridge)
 [![Lisans: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [English](README.md) · [Türkçe](README.tr.md)
@@ -30,15 +30,15 @@ Node.js 22 veya üzeri, Linux, Windows ya da macOS ve yazma izninizin olduğu bi
 > grafik arayüzü bu testlerin kapsamı dışında.
 
 ```sh
-npm install -g zen-browser-mcp
-zen-browser-mcp install
+npm install -g geckobridge
+geckobridge install
 ```
 
 Tarayıcıyı yeniden başlatın. Ardından kullandığınız MCP istemcisini bağlayın:
 
 ```sh
-claude mcp add --scope user zen -- zen-browser-mcp   # Claude Code
-codex mcp add zen -- zen-browser-mcp                 # Codex
+claude mcp add --scope user geckobridge -- geckobridge   # Claude Code
+codex mcp add geckobridge -- geckobridge                 # Codex
 ```
 
 Ajanınıza şunu söyleyin: *"example.com adresini aç ve sayfada ne yazdığını anlat."* Ajan için yeni bir sekme açılır ve üstteki panel yapılan işlemleri gösterir. Ajanın hâlihazırda açık olan bir sekmenizi kullanmasını istiyorsanız sekmeye sağ tıklayıp **Oturuma ver…** seçeneğini seçin veya ajanın erişim isteğini onaylayın.
@@ -48,7 +48,7 @@ Diğer istemciler, `doctor` komutu, güncelleme, kaldırma ve kaynak koddan çal
 ## Nasıl çalışır?
 
 ```
-MCP istemcisi ──stdio──▶ zen-browser-mcp ──yerel soket──▶ tarayıcı içindeki köprü ──▶ web sayfaları
+MCP istemcisi ──stdio──▶ geckobridge ──yerel soket──▶ tarayıcı içindeki köprü ──▶ web sayfaları
 ```
 
 `install` komutu, tarayıcıya küçük bir otomatik yapılandırma yükleyicisi ekler. Bu yükleyici, tarayıcı içinde Linux/macOS'ta özel bir Unix soketi (Windows'ta ise token doğrulamalı bir `127.0.0.1` loopback portu) üzerinden bağlantıları dinleyen bir köprü başlatır. Kullandığınız MCP istemcisinin çalıştırdığı sunucu da bu köprüyle iletişim kurar. Etkileşimler, sayfanın kendi işleminden gelen güvenilir olaylar olarak sayfaya iletilir. Böylece siz tarayıcıyı kullanmaya devam ederken ajanlar arka plan sekmelerinde çalışabilir.
@@ -56,6 +56,18 @@ MCP istemcisi ──stdio──▶ zen-browser-mcp ──yerel soket──▶ ta
 ## Güvenlik
 
 Köprü, tarayıcı yetkileriyle çalışır ve oturum açtığınız hesaplar üzerinden işlem yapabilir. Bu nedenle yalnızca güvendiğiniz istemcilerle kullanın ve bir ajanın onayınızı istediği işlemleri dikkatlice inceleyin. Projede otomatik testler bulunmaktadır ancak bağımsız bir güvenlik denetimi yapılmamıştır.
+
+## zen-browser-mcp'den geçiş
+
+GeckoBridge, `zen-browser-mcp` projesinin yeni adıdır (0.5.0). Geçiş tek seferliktir: paket, komut, MCP sunucu adı, ortam değişkenleri (`ZEN_MCP_*` → `GECKOBRIDGE_*`) ve klasörler değişti; `geckobridge`, `zen-browser-mcp` paketinin yerini alır.
+
+1. Eski paketi kaldırın: `npm uninstall -g zen-browser-mcp`.
+2. Yenisini kurun ve yükleyiciyi değiştirin: `npm install -g geckobridge`, ardından `geckobridge install`. Bu komut her tarayıcıdan eski `zen-mcp` yükleyicisini kaldırır, böylece iki köprü birlikte başlamaz. Tarayıcıyı yeniden başlatın.
+3. Eski komut kalmadığı için istemci kaydını değiştirin: `claude mcp remove zen && claude mcp add --scope user geckobridge -- geckobridge` ve `codex mcp remove zen && codex mcp add geckobridge -- geckobridge`. Claude Code'u `server:zen` yerine `--dangerously-load-development-channels server:geckobridge` ile başlatın.
+4. `geckobridge hooks install` (eski hook'ları ve OpenCode plugin'ini değiştirir) ve `geckobridge skill install` (`zen-browser` skill'inin yerine geçer) komutlarını çalıştırın.
+5. Ayarlarınız taşınmaz. İstediklerinizi `~/.config/zen-mcp` (`config.json`, `permissions.jsonc`) klasöründen `~/.config/geckobridge` içine, `~/.local/state/zen-mcp/recipes` klasörünü de `~/.local/state/geckobridge/recipes` içine kopyalayın. Windows'ta bu klasörler `%APPDATA%` ve `%LOCALAPPDATA%` altındadır.
+
+`geckobridge doctor`, eski sürümden kalanları ve düzelten komutu listeler.
 
 [İzinler ve güvenlik](docs/permissions.md) rehberinde çalışma modları, site kuralları ve güven sınırları açıklanır. Güvenlik açıklarını [SECURITY.md](SECURITY.md) dosyasında anlatıldığı şekilde özel olarak bildirin.
 
@@ -76,4 +88,4 @@ Hata bildirimlerine, fikirlere ve pull request'lere açığız. Başlamak için 
 
 ## Lisans
 
-[MIT](LICENSE) lisansı altında sunulur. Zen Browser ekibi veya Mozilla ile bağlantısı olmayan, bu kuruluşlar tarafından desteklenmeyen bağımsız bir projedir.
+[MIT](LICENSE) lisansı altında sunulur. GeckoBridge bağımsız bir projedir; Mozilla veya Zen Browser ekibiyle bağlantısı yoktur, onlar tarafından desteklenmez veya onaylanmaz. Firefox, Mozilla Vakfı'nın ticari markasıdır; Zen, LibreWolf, Floorp, Waterfox ve diğer adlar sahiplerine aittir ve burada yalnızca GeckoBridge'in hangi tarayıcılarla çalıştığını belirtmek için geçer.

@@ -46,7 +46,7 @@ const chrome = async (code: string) =>
       await call("chrome_eval", {
         code: `(async () => {
           const tab = h.findTab(${tabId}), win = (tab ?? h.findTab(${other})).ownerDocument.defaultView;
-          const island = win.document.getElementById("zen-mcp-island");
+          const island = win.document.getElementById("geckobridge-island");
           const box = (el) => el.getBoundingClientRect();
           const mouse = (type, x, y) =>
             win.synthesizeMouseEvent(type, x, y, { button: 0, buttons: type === "mousedown" ? 1 : 0, clickCount: type === "mousemove" ? 0 : 1 });

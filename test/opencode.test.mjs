@@ -56,7 +56,7 @@ test("the OpenCode plugin prompts the last session with what the MCP process pus
 
 test("hooks install writes the OpenCode plugin and uninstall removes only ours", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "zen-opencode-"));
-  const file = path.join(dir, "plugins", "zen-browser.js");
+  const file = path.join(dir, "plugins", "geckobridge.js");
   assert.equal(openCodePluginInstalled(file), false);
   configureOpenCodePlugin("install", file);
   assert.equal(openCodePluginInstalled(file), true);

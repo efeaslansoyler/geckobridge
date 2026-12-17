@@ -1,5 +1,5 @@
 export const MAX_SHOW_TIMEOUT = 3600;
-const PAGE_MENU_ID = "zen-mcp-context-record";
+const PAGE_MENU_ID = "geckobridge-context-record";
 const TRY_NOW =
   "The user asks you to try this recipe now: open a new tab (tabs_create_mcp, clean: true if the site needs no login), follow the steps with your own tools, hand secret steps to the user (hand_to_user), and report what happened.";
 
@@ -41,7 +41,7 @@ export async function demonstrate(
     await Promise.all(
       browser.browsingContext.getAllBrowsingContextsInSubtree().map(async (bc) => {
         try {
-          await bc.currentWindowGlobal?.getActor("ZenMcp").sendQuery("record_flush", {});
+          await bc.currentWindowGlobal?.getActor("GeckoBridge").sendQuery("record_flush", {});
         } catch {}
       }),
     );

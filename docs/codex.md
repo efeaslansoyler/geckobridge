@@ -1,7 +1,7 @@
 # Codex integration
 
 Use the Codex registration command in [installation](installation.md#connect-your-mcp-client).
-This page covers how Zen MCP associates a tool call with a conversation and sends
+This page covers how GeckoBridge associates a tool call with a conversation and sends
 element picks back to Codex.
 
 ## Conversation identity
@@ -30,8 +30,8 @@ that talks to the Codex service:
 
 ## Hooks (fallback)
 
-`zen-browser-mcp hooks install` (all supported clients) or
-`zen-browser-mcp codex-hooks install` (Codex only) adds SessionStart, UserPromptSubmit and SessionEnd hooks to
+`geckobridge hooks install` (all supported clients) or
+`geckobridge codex-hooks install` (Codex only) adds SessionStart, UserPromptSubmit and SessionEnd hooks to
 `~/.codex/hooks.json` (other hooks are kept; the old file is backed up). SessionStart and
 UserPromptSubmit start or refresh the per-conversation receiver (`codex-relay.ts`) when the
 watcher lacks a subscription for the hook's exact `session_id`, including when it can reach
@@ -53,12 +53,12 @@ Codex accepted the queued message, not that the agent read it.
 ## Socket permissions in Codex's sandbox
 
 In Codex's default sandbox, shell commands may get `EPERM` when connecting to the bridge
-socket (`/run/user/<uid>/zen-mcp/<id>.sock`) or binding any Unix socket: Linux sandboxing with
+socket (`/run/user/<uid>/geckobridge/<id>.sock`) or binding any Unix socket: Linux sandboxing with
 seccomp and `NoNewPrivs`. The MCP tools still work, because Codex runs MCP servers outside
-the command sandbox; only shell scripts (`zenctl`, live checks, relay tests) are affected.
+the command sandbox; only shell scripts (`gbctl`, live checks, relay tests) are affected.
 
 Run those scripts from a full-access session or your own terminal. For a disposable
-browser with an explicit `ZEN_MCP_SOCKET`, you can allow its exact socket path in
+browser with an explicit `GECKOBRIDGE_SOCKET`, you can allow its exact socket path in
 the active Codex [permission profile](https://learn.chatgpt.com/docs/permissions):
 
 ```toml

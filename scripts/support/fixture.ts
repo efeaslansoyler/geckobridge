@@ -9,12 +9,12 @@ export function fixtureTransportEnv() {
     "XDG_CONFIG_HOME",
     "XDG_DATA_HOME",
     "XDG_STATE_HOME",
-    "ZEN_MCP_SOCKET",
-    "ZEN_MCP_BROWSER",
-    "ZEN_MCP_PROFILE",
+    "GECKOBRIDGE_SOCKET",
+    "GECKOBRIDGE_BROWSER",
+    "GECKOBRIDGE_PROFILE",
   ];
   const env = Object.fromEntries(keys.flatMap((key) => (process.env[key] ? [[key, process.env[key]!]] : [])));
-  return { ...env, ZEN_MCP_CHANNEL: "0" };
+  return { ...env, GECKOBRIDGE_CHANNEL: "0" };
 }
 
 export async function pageEval(tabId: number, code: string): Promise<string> {
@@ -42,7 +42,7 @@ export async function approveWhile<T>(running: Promise<T>, match: string): Promi
       await call("chrome_eval", {
         code: `(() => {
           for (const win of Services.wm.getEnumerator("navigator:browser")) {
-            const island = win.document.getElementById("zen-mcp-island");
+            const island = win.document.getElementById("geckobridge-island");
             if (!island || island.hidden || island.getAttribute("state") !== "ask") continue;
             if (!island.querySelector(".message").textContent.includes(${JSON.stringify(match)})) continue;
             island.querySelector(".ok").click();

@@ -1,4 +1,4 @@
-const MENU_ID = "zen-mcp-context-give";
+const MENU_ID = "geckobridge-context-give";
 
 export class TabMenu {
   constructor(env) {
@@ -115,7 +115,7 @@ export class TabMenu {
       env.paintIcon(
         item,
         tab?.hasAttribute(MARK)
-          ? { id: tab.getAttribute("data-zen-agent"), name: tab.getAttribute("zen-mcp-agent-name") }
+          ? { id: tab.getAttribute("data-zen-agent"), name: tab.getAttribute("geckobridge-agent-name") }
           : env.menuAgent(),
       );
       const hold = tabs.length === 1 && tab.hasAttribute(MARK) ? env.holdLabel(tab) : null;
@@ -150,7 +150,7 @@ export class TabMenu {
         if (mode === "custom" && !env.hasCustomPermissions() && config.mode !== "custom") continue;
         const choice = win.document.createXULElement("menuitem");
         choice.setAttribute("type", "radio");
-        choice.setAttribute("name", "zen-mcp-general-mode");
+        choice.setAttribute("name", "geckobridge-general-mode");
         choice.setAttribute("data-zen-mode", mode);
         choice.setAttribute("label", label);
         if (config.mode === mode) choice.setAttribute("checked", "true");
@@ -169,7 +169,7 @@ export class TabMenu {
       ]) {
         const choice = win.document.createXULElement("menuitem");
         choice.setAttribute("type", "radio");
-        choice.setAttribute("name", "zen-mcp-site-list");
+        choice.setAttribute("name", "geckobridge-site-list");
         choice.setAttribute("data-zen-site-list", mode);
         choice.setAttribute("label", `${label} (${sites[mode].length})`);
         if (sites.mode === mode) choice.setAttribute("checked", "true");
@@ -218,7 +218,7 @@ export class TabMenu {
       for (const [value, label] of options) {
         const choice = win.document.createXULElement("menuitem");
         choice.setAttribute("type", "radio");
-        choice.setAttribute("name", "zen-mcp-workspace");
+        choice.setAttribute("name", "geckobridge-workspace");
         choice.setAttribute("data-zen-workspace", value);
         choice.setAttribute("label", label);
         if (value === current) choice.setAttribute("checked", "true");

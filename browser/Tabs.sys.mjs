@@ -1,4 +1,4 @@
-export const MARK = "zen-mcp";
+export const MARK = "geckobridge";
 
 export const MARK_CSS = `
   .tabbrowser-tab[${MARK}] > .tab-stack > .tab-background > .tab-context-line {
@@ -228,9 +228,9 @@ export function tabs(ctx) {
 
   function paintTab(tab, agent) {
     const theme = ctx.applyTheme(tab, agent);
-    tab.setAttribute("zen-mcp-agent-name", theme.name);
+    tab.setAttribute("geckobridge-agent-name", theme.name);
     try {
-      ctx.SessionStore.setCustomTabValue(tab, "zen-mcp-agent", JSON.stringify({ id: theme.id, name: theme.name }));
+      ctx.SessionStore.setCustomTabValue(tab, "geckobridge-agent", JSON.stringify({ id: theme.id, name: theme.name }));
     } catch {}
   }
 
@@ -295,10 +295,10 @@ export function tabs(ctx) {
     releaseTabState(browser, { cancel });
     tab.removeAttribute(MARK);
     tab.removeAttribute("data-zen-agent");
-    tab.removeAttribute("zen-mcp-agent-name");
+    tab.removeAttribute("geckobridge-agent-name");
     for (const key of ["accent", "hover", "rgb", "foreground"]) tab.style.removeProperty(`--zen-agent-${key}`);
     try {
-      ctx.SessionStore.deleteCustomTabValue(tab, "zen-mcp-agent");
+      ctx.SessionStore.deleteCustomTabValue(tab, "geckobridge-agent");
     } catch {}
     ctx.state.tabs.delete(id);
     try {

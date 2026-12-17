@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { channelArgs } from "../src/claude.ts";
 
 test("a channel needs the flag with this server, in an interactive Claude Code", () => {
-  const flag = ["--dangerously-load-development-channels", "server:zen"];
+  const flag = ["--dangerously-load-development-channels", "server:geckobridge"];
   assert.equal(channelArgs(["claude", ...flag]), true);
   assert.equal(channelArgs(["claude", "--channels", "server:other"]), false);
   // why: Model the modes where Claude Code ignores channel flags.

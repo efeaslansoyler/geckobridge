@@ -1,10 +1,10 @@
 {
-  "name": "zen-browser-mcp",
+  "name": "geckobridge",
   "version": "0.4.0",
-  "description": "Let AI agents use your Zen (and other Firefox-based) browser with real input, your own sessions, and a live status island.",
+  "description": "GeckoBridge lets AI agents use your own Firefox-based browser (Zen, Firefox, Firefox ESR, LibreWolf, Floorp, Waterfox) with real input, your own sessions, and a live status island.",
   "type": "module",
   "bin": {
-    "zen-browser-mcp": "dist/cli.js"
+    "geckobridge": "dist/cli.js"
   },
   "files": [
     "dist",
@@ -33,12 +33,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/efeaslansoyler/zen-browser-mcp.git"
+    "url": "git+https://github.com/efeaslansoyler/geckobridge.git"
   },
   "bugs": {
-    "url": "https://github.com/efeaslansoyler/zen-browser-mcp/issues"
+    "url": "https://github.com/efeaslansoyler/geckobridge/issues"
   },
-  "homepage": "https://github.com/efeaslansoyler/zen-browser-mcp#readme",
+  "homepage": "https://github.com/efeaslansoyler/geckobridge#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
     "axe-core": "4.14.0",
@@ -58,11 +58,14 @@
   },
   "license": "MIT",
   "keywords": [
+    "geckobridge",
     "mcp",
     "claude",
     "claude-code",
+    "codex",
     "zen-browser",
     "firefox",
+    "firefox-esr",
     "librewolf",
     "floorp",
     "waterfox",

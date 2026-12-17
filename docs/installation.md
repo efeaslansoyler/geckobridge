@@ -15,54 +15,54 @@ On macOS, they cover Apple Silicon (ARM64) and exclude Intel Macs and visible br
 ## Install
 
 ```sh
-npm install -g zen-browser-mcp
-zen-browser-mcp install
+npm install -g geckobridge
+geckobridge install
 ```
 
 If npm can't write its global folder, set a user prefix as in
 [npm's guide](https://docs.npmjs.com/resolving-eacces-permissions-errors-when-installing-packages-globally)
 rather than running npm as root.
 
-`zen-browser-mcp install` adds a small
+`geckobridge install` adds a small
 [autoconfig](https://support.mozilla.org/kb/customizing-firefox-using-autoconfig) loader to
 every supported browser installation it finds and copies the bridge files to
-`~/.local/share/zen-mcp` (`%LOCALAPPDATA%\zen-mcp\data` on Windows). It asks for `sudo` (or
+`~/.local/share/geckobridge` (`%LOCALAPPDATA%\geckobridge\data` on Windows). It asks for `sudo` (or
 Windows UAC approval) when an installation is not writable. If it
 doesn't find your browser, pass the folder that contains `application.ini`:
 
 ```sh
-zen-browser-mcp install --browser /path/to/browser
+geckobridge install --browser /path/to/browser
 ```
 
 On macOS, use the folder inside the app, for example
-`zen-browser-mcp install --browser /Applications/Zen.app/Contents/Resources`.
+`geckobridge install --browser /Applications/Zen.app/Contents/Resources`.
 The autoconfig loader changes files under `Contents/Resources`, which can invalidate
 the app's code signing seal. A full app replacement can remove the loader. Run
 `install` again if that happens. The content actor lives under
-`~/Library/Application Support/zen-mcp/Extensions/child/`, so ordinary bridge
+`~/Library/Application Support/geckobridge/Extensions/child/`, so ordinary bridge
 updates and reloads need no write access to the app.
 
 Restart the browser once so the loader runs.
 
 Use a global install rather than `npx` for anything that stays: MCP clients and hooks run the
 command again and again, and npx may keep an old version or clear the folder they point to.
-`npx zen-browser-mcp doctor` is fine for a quick look.
+`npx geckobridge doctor` is fine for a quick look.
 
 ## Connect your MCP client
 
 ```sh
-claude mcp add --scope user zen -- zen-browser-mcp   # Claude Code
-codex mcp add zen -- zen-browser-mcp                 # Codex
+claude mcp add --scope user geckobridge -- geckobridge   # Claude Code
+codex mcp add geckobridge -- geckobridge                 # Codex
 ```
 
-For another client, add a local stdio server whose command is `zen-browser-mcp`, without
+For another client, add a local stdio server whose command is `geckobridge`, without
 arguments.
 
 Optional extras:
 
-- `zen-browser-mcp skill install` installs the agent guide for Claude Code and Codex: which
+- `geckobridge skill install` installs the agent guide for Claude Code and Codex: which
   tool to use when, from choosing your open tab to handing over logins.
-- `zen-browser-mcp hooks install` lets picks and recipes you send from the browser reach the
+- `geckobridge hooks install` lets picks and recipes you send from the browser reach the
   agent with your next message (Claude Code, Codex, Antigravity CLI) or at once (OpenCode).
   See [sending to an agent](browser-workflows.md#send-an-element-or-a-recipe). The hooks
   remember where Node and the package live, so run it again after you switch Node versions.
@@ -70,7 +70,7 @@ Optional extras:
 ## Check the setup
 
 ```sh
-zen-browser-mcp doctor
+geckobridge doctor
 ```
 
 `doctor` shows the installed loaders, the running browsers and which one new sessions use,
@@ -80,13 +80,13 @@ where to look when something still doesn't work.
 ## Update
 
 ```sh
-npm install -g zen-browser-mcp@latest
+npm install -g geckobridge@latest
 ```
 
 Updates are manual. Reconnect your MCP client after installing a package. The server copies
 newer bridge files and asks the selected browser to activate them after five seconds without
 tool calls. Active work such as a watch, recording, HAR capture or network override delays
-activation until it ends. Use `zen-browser-mcp doctor` to compare versions.
+activation until it ends. Use `geckobridge doctor` to compare versions.
 
 **Upgrading from 0.3.0 or earlier:** restart the browser once after reconnecting, when your
 work is finished. These bridges cannot wait for a safe reload. Later bridge updates normally
@@ -94,33 +94,40 @@ need no browser restart. If a reload fails, the bridge tries to resume the previ
 in memory. Check the installation before restarting. The new files remain on disk.
 
 An older server will not automatically replace newer files. To intentionally downgrade,
-install the desired package, run `zen-browser-mcp install` again for your browser, then
+install the desired package, run `geckobridge install` again for your browser, then
 reconnect. Avoid mixing clients that launch different package versions.
 
 The server also updates an installed skill, which new agent sessions then read. A skill that a newer version
-installed stays. A skill you edited is left alone, and `doctor` says so; `zen-browser-mcp skill install` replaces it.
+installed stays. A skill you edited is left alone, and `doctor` says so; `geckobridge skill install` replaces it.
 
 ### Nightly
 
-To try unreleased MCP changes, run `npm install -g zen-browser-mcp@nightly` and reconnect the
+To try unreleased MCP changes, run `npm install -g geckobridge@nightly` and reconnect the
 MCP client. For a first install, follow the usual loader setup above. Repeat the npm command
 to update manually. A successful main push can produce a new nightly at any time.
 
-To return to stable, run `npm install -g zen-browser-mcp@latest`, then `zen-browser-mcp install`
+To return to stable, run `npm install -g geckobridge@latest`, then `geckobridge install`
 for the same browser and reconnect. Finish browser work before switching versions.
+
+## Migrating from zen-browser-mcp
+
+The package was renamed in 0.5.0 and nothing carries over automatically: follow
+[Migrating from zen-browser-mcp](../README.md#migrating-from-zen-browser-mcp). `geckobridge install`,
+`hooks install` and `skill install` replace the old loader, hooks, OpenCode plugin and skill, and
+`geckobridge doctor` lists whatever remains.
 
 ## Uninstall
 
 ```sh
-zen-browser-mcp hooks uninstall     # if you installed hooks
-zen-browser-mcp skill uninstall     # if you installed the skill
-zen-browser-mcp uninstall
-npm uninstall -g zen-browser-mcp
+geckobridge hooks uninstall     # if you installed hooks
+geckobridge skill uninstall     # if you installed the skill
+geckobridge uninstall
+npm uninstall -g geckobridge
 ```
 
 `uninstall` removes the loader and the bridge files. Restart the browser and remove the `zen`
-server from your MCP client. Settings in `~/.config/zen-mcp` (`%APPDATA%\zen-mcp` on Windows)
-and the activity log and recipes in `~/.local/state/zen-mcp` (`%LOCALAPPDATA%\zen-mcp\state` on
+server from your MCP client. Settings in `~/.config/geckobridge` (`%APPDATA%\geckobridge` on Windows)
+and the activity log and recipes in `~/.local/state/geckobridge` (`%LOCALAPPDATA%\geckobridge\state` on
 Windows) stay until you delete them.
 
 ## From source
@@ -128,14 +135,14 @@ Windows) stay until you delete them.
 To run your own checkout, for example to try a change:
 
 ```sh
-git clone https://github.com/efeaslansoyler/zen-browser-mcp.git
-cd zen-browser-mcp
+git clone https://github.com/efeaslansoyler/geckobridge.git
+cd geckobridge
 npm ci
 npm run build
-npm link                      # makes the zen-browser-mcp command run this checkout
-zen-browser-mcp install
+npm link                      # makes the geckobridge command run this checkout
+geckobridge install
 ```
 
-To go back to the published version, run `npm install -g zen-browser-mcp@latest`; unlinking
+To go back to the published version, run `npm install -g geckobridge@latest`; unlinking
 alone leaves no command behind. [Contributing](../CONTRIBUTING.md) covers
 the development loop.

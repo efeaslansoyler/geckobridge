@@ -155,7 +155,7 @@ export function parseBrowserFlags(args: string[]): BrowserChoice {
     const value = args[i + 1]?.trim();
     if (!["--browser", "--profile", "--browser-mode"].includes(flag) || !value || value.startsWith("--"))
       throw new Error(
-        "Use: zen-browser-mcp [serve|doctor] [--browser <name|dir>] [--profile <name|dir>] [--browser-mode <mode>]",
+        "Use: geckobridge [serve|doctor] [--browser <name|dir>] [--profile <name|dir>] [--browser-mode <mode>]",
       );
     if (flag === "--browser-mode") choice.browserMode = parseBrowserMode(value);
     else choice[flag === "--browser" ? "browser" : "profile"] = value;
@@ -260,7 +260,7 @@ export class BrowserResolver {
   }
 
   private get override() {
-    return this.options.override ?? this.options.env.ZEN_MCP_SOCKET;
+    return this.options.override ?? this.options.env.GECKOBRIDGE_SOCKET;
   }
 
   list() {
@@ -281,9 +281,9 @@ export class BrowserResolver {
 
   choice() {
     const { env, config } = this.options;
-    const browser = this.flags.browser ?? env.ZEN_MCP_BROWSER?.trim();
-    const profile = this.flags.profile ?? env.ZEN_MCP_PROFILE?.trim();
-    const mode = this.flags.browserMode ?? env.ZEN_MCP_BROWSER_MODE?.trim();
+    const browser = this.flags.browser ?? env.GECKOBRIDGE_BROWSER?.trim();
+    const profile = this.flags.profile ?? env.GECKOBRIDGE_PROFILE?.trim();
+    const mode = this.flags.browserMode ?? env.GECKOBRIDGE_BROWSER_MODE?.trim();
     const settings = config();
     const browserMode = (this.mode ??= mode ? parseBrowserMode(mode) : (settings.browserMode ?? "together"));
     const overridden = browser || (browserMode === "together" && profile);
@@ -300,7 +300,7 @@ export class BrowserResolver {
   private async select(): Promise<Selection | MissingSelection> {
     const { legacy } = this.options;
     const override = this.override;
-    if (override) return { socket: override, reason: "ZEN_MCP_SOCKET" };
+    if (override) return { socket: override, reason: "GECKOBRIDGE_SOCKET" };
     const current = this.selected;
     if (current && (await listening(current.socket))) return current;
     let instances = await this.list();
@@ -385,7 +385,7 @@ export const browserResolver = new BrowserResolver();
 // why: A watcher or relay must stay bound to its original profile when another client selects another browser.
 export function deliveryScope(target?: Selection) {
   const instance = target?.instance;
-  const override = target ? target.reason === "ZEN_MCP_SOCKET" && target.socket : process.env.ZEN_MCP_SOCKET;
+  const override = target ? target.reason === "GECKOBRIDGE_SOCKET" && target.socket : process.env.GECKOBRIDGE_SOCKET;
   const identity = instance ? [instance.installationDir, instance.profileDir] : override ? [override] : [];
   return identity.length ? createHash("sha256").update(JSON.stringify(identity)).digest("hex").slice(0, 12) : "";
 }

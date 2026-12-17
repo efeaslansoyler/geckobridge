@@ -179,7 +179,7 @@ class DaemonClient {
           }
           this.buffer = this.buffer.subarray(end + 4);
           upgraded = true;
-          this.request("initialize", { clientInfo: { name: NAME, title: "Zen MCP", version: "1" } }).then(() => {
+          this.request("initialize", { clientInfo: { name: NAME, title: "GeckoBridge", version: "1" } }).then(() => {
             this.send({ method: "initialized" });
             resolve();
           }, reject);

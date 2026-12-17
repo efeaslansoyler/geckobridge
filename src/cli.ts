@@ -90,7 +90,7 @@ try {
     }
     case "hook": {
       if (args[0] !== "claude" && args[0] !== "antigravity")
-        throw new Error("Usage: zen-browser-mcp hook claude|antigravity");
+        throw new Error("Usage: geckobridge hook claude|antigravity");
       let input = "";
       for await (const chunk of process.stdin) {
         input += chunk;
@@ -110,13 +110,13 @@ try {
       break;
     case "codex-hooks": {
       if (args[0] !== "install" && args[0] !== "uninstall")
-        throw new Error("Usage: zen-browser-mcp codex-hooks install|uninstall");
+        throw new Error("Usage: geckobridge codex-hooks install|uninstall");
       if (args[0] === "install") assertStableInstall();
       console.log(configureCodexHooks(args[0]));
       if (args[0] === "uninstall") await stopCodexRelays();
       if (args[0] === "install")
         console.log(
-          "Review and trust the Zen MCP lifecycle hooks once in Codex with /hooks. No hook trust is bypassed.",
+          "Review and trust the GeckoBridge lifecycle hooks once in Codex with /hooks. No hook trust is bypassed.",
         );
       break;
     }
@@ -132,7 +132,7 @@ try {
       break;
     case "reset-agent-profile": {
       if (args.length && (args.length !== 2 || args[0] !== "--browser"))
-        throw new Error("Use: zen-browser-mcp reset-agent-profile [--browser <name|dir>]");
+        throw new Error("Use: geckobridge reset-agent-profile [--browser <name|dir>]");
       const browser = parseBrowserFlags(args).browser ?? readConfig().browser;
       console.log(`✓ Agent profile reset: ${await resetAgentProfile(browser)}`);
       break;

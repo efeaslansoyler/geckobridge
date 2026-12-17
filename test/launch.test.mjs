@@ -15,12 +15,12 @@ Object.assign(process.env, {
   XDG_RUNTIME_DIR: root,
   XDG_CONFIG_HOME: path.join(root, "config"),
   XDG_STATE_HOME: path.join(root, "state"),
-  ZEN_MCP_CHANNEL: "0",
+  GECKOBRIDGE_CHANNEL: "0",
 });
-delete process.env.ZEN_MCP_SOCKET;
-delete process.env.ZEN_MCP_BROWSER;
-delete process.env.ZEN_MCP_PROFILE;
-delete process.env.ZEN_MCP_BROWSER_MODE;
+delete process.env.GECKOBRIDGE_SOCKET;
+delete process.env.GECKOBRIDGE_BROWSER;
+delete process.env.GECKOBRIDGE_PROFILE;
+delete process.env.GECKOBRIDGE_BROWSER_MODE;
 
 const { browserExecutable, createBrowserLauncher } = await import("../dist/launch.js");
 const { BrowserResolver } = await import("../dist/instances.js");
@@ -109,7 +109,7 @@ test("launches the first installation by default and honors browser, profile nam
   ]) {
     const { launch, calls, list } = launcher({
       extraArgs: ["--test-extra"],
-      extraEnv: { ZEN_MCP_BROWSER: "stripped", ZEN_MCP_PROFILE: "stripped", OTHER: "kept" },
+      extraEnv: { GECKOBRIDGE_BROWSER: "stripped", GECKOBRIDGE_PROFILE: "stripped", OTHER: "kept" },
     });
     assert.equal(await launch(choice, list), entry);
     assert.equal(calls.length, 1);
@@ -119,8 +119,8 @@ test("launches the first installation by default and honors browser, profile nam
     assert.equal(call.options.detached, true);
     assert.equal(call.options.stdio, "ignore");
     assert.equal(call.options.env.XDG_RUNTIME_DIR, root);
-    assert.equal(call.options.env.ZEN_MCP_BROWSER, undefined);
-    assert.equal(call.options.env.ZEN_MCP_PROFILE, undefined);
+    assert.equal(call.options.env.GECKOBRIDGE_BROWSER, undefined);
+    assert.equal(call.options.env.GECKOBRIDGE_PROFILE, undefined);
     assert.equal(call.options.env.OTHER, "kept");
   }
   const { launch, calls } = launcher();
@@ -152,14 +152,14 @@ test("a socket override skips launch and passive resolution never launches", asy
   const resolver = new BrowserResolver({
     dir: INSTANCES_DIR,
     legacy: path.join(root, "legacy.sock"),
-    env: { ZEN_MCP_BROWSER: "Firefox", ZEN_MCP_SOCKET: socket },
+    env: { GECKOBRIDGE_BROWSER: "Firefox", GECKOBRIDGE_SOCKET: socket },
     config: () => ({ browser: "Zen", profile: "Testing" }),
   });
   assert.equal((await resolver.resolveForTool(() => assert.fail("unexpected launch"))).socket, socket);
   const passive = new BrowserResolver({
     dir: INSTANCES_DIR,
     legacy: path.join(root, "legacy.sock"),
-    env: { ZEN_MCP_BROWSER: "Firefox" },
+    env: { GECKOBRIDGE_BROWSER: "Firefox" },
     config: () => ({ browser: "Zen", profile: "Testing" }),
   });
   await assert.rejects(passive.resolve(), /"Firefox".*MCP client override.*not running/);
@@ -336,10 +336,10 @@ test("dedicated launches prepare the chosen profile and pass isolation flags and
       "--no-remote",
       ...(headless ? ["--headless"] : []),
     ]);
-    assert.equal(request.env.ZEN_MCP_BROWSER_MODE, mode);
-    assert.equal(request.env.ZEN_MCP_LAUNCHED, "1");
-    assert.equal(request.env.ZEN_MCP_LAUNCHED_PROFILE, dir);
-    assert.equal(request.env.ZEN_MCP_PROFILE_OWNER, temporary ? profileOwner : undefined);
+    assert.equal(request.env.GECKOBRIDGE_BROWSER_MODE, mode);
+    assert.equal(request.env.GECKOBRIDGE_LAUNCHED, "1");
+    assert.equal(request.env.GECKOBRIDGE_LAUNCHED_PROFILE, dir);
+    assert.equal(request.env.GECKOBRIDGE_PROFILE_OWNER, temporary ? profileOwner : undefined);
     assert.match(fs.readFileSync(path.join(dir, "user.js"), "utf8"), /zen.welcome-screen.seen/);
     assert.match(fs.readFileSync(path.join(dir, "user.js"), "utf8"), /dataSubmissionEnabled", false/);
     child.emit("exit");

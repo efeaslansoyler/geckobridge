@@ -1,16 +1,16 @@
 "use strict";
 
-const zenMcpApp = typeof zenMcpName === "string" ? zenMcpName : "zen-mcp";
-const zenMcpIsWin = () => Services.appinfo.OS === "WINNT";
-const zenMcpSep = () => (zenMcpIsWin() ? "\\" : "/");
-const zenMcpJoin = (...parts) => {
-  const sep = zenMcpSep();
+const geckoBridgeApp = typeof geckoBridgeName === "string" ? geckoBridgeName : "geckobridge";
+const geckoBridgeIsWin = () => Services.appinfo.OS === "WINNT";
+const geckoBridgeSep = () => (geckoBridgeIsWin() ? "\\" : "/");
+const geckoBridgeJoin = (...parts) => {
+  const sep = geckoBridgeSep();
   return parts
     .filter((p) => typeof p === "string" && p.length > 0)
     .map((p, i) => (i === 0 ? p.replace(/[\\/]+$/, "") : p.replace(/^[\\/]+|[\\/]+$/g, "")))
     .join(sep);
 };
-const zenMcpWinDir = (envKey, dirsvcKey, fallback) => {
+const geckoBridgeWinDir = (envKey, dirsvcKey, fallback) => {
   const fromEnv = Services.env.get(envKey);
   if (fromEnv) return fromEnv;
   try {
@@ -19,32 +19,32 @@ const zenMcpWinDir = (envKey, dirsvcKey, fallback) => {
     return fallback;
   }
 };
-const zenMcpRuntimeDir = () => {
+const geckoBridgeRuntimeDir = () => {
   const xdg = Services.env.get("XDG_RUNTIME_DIR");
   if (xdg) return xdg;
-  if (zenMcpIsWin()) {
-    const base = zenMcpWinDir(
+  if (geckoBridgeIsWin()) {
+    const base = geckoBridgeWinDir(
       "LOCALAPPDATA",
       "LocalAppData",
-      zenMcpJoin(Services.env.get("USERPROFILE") || "", "AppData", "Local"),
+      geckoBridgeJoin(Services.env.get("USERPROFILE") || "", "AppData", "Local"),
     );
-    return zenMcpJoin(base, zenMcpApp, "runtime");
+    return geckoBridgeJoin(base, geckoBridgeApp, "runtime");
   }
-  return globalThis.zenMcpRuntime || Services.env.get("TMPDIR") || "/tmp";
+  return globalThis.geckoBridgeRuntime || Services.env.get("TMPDIR") || "/tmp";
 };
-const zenMcpSharedTemp = () => !zenMcpIsWin() && /\/(?:var\/)?tmp\/?$/.test(zenMcpRuntimeDir());
+const geckoBridgeSharedTemp = () => !geckoBridgeIsWin() && /\/(?:var\/)?tmp\/?$/.test(geckoBridgeRuntimeDir());
 // why: Other users can plant symlinks at fixed names in a shared temp directory; use the private instance folder there.
-const zenMcpFilesDir = () => {
-  if (!zenMcpSharedTemp()) return zenMcpRuntimeDir();
+const geckoBridgeFilesDir = () => {
+  if (!geckoBridgeSharedTemp()) return geckoBridgeRuntimeDir();
   const home = Services.env.get("HOME");
-  return `${zenMcpRuntimeDir()}/${zenMcpApp}-${[...home].reduce((hash, c) => (Math.imul(hash, 31) + c.codePointAt(0)) >>> 0, 0).toString(16)}`;
+  return `${geckoBridgeRuntimeDir()}/${geckoBridgeApp}-${[...home].reduce((hash, c) => (Math.imul(hash, 31) + c.codePointAt(0)) >>> 0, 0).toString(16)}`;
 };
 
 function logError(where, e) {
   const msg = `${new Date().toISOString()} ${where}: ${e}\n${e?.stack ?? ""}\n`;
   try {
     const f = Components.classes["@mozilla.org/file/local;1"].createInstance(Components.interfaces.nsIFile);
-    f.initWithPath(zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}.log`));
+    f.initWithPath(geckoBridgeJoin(geckoBridgeFilesDir(), `${geckoBridgeApp}.log`));
     if (!f.parent.exists()) f.parent.create(Components.interfaces.nsIFile.DIRECTORY_TYPE, 0o700);
     const out = Components.classes["@mozilla.org/network/file-output-stream;1"].createInstance(
       Components.interfaces.nsIFileOutputStream,
@@ -54,8 +54,9 @@ function logError(where, e) {
     out.write(bytes, bytes.length);
     out.close();
   } catch {}
-  // why: Surface startup errors in zenctl so a failed reload is immediately visible.
-  if (where === "setup" || where === "start" || where === "reload") globalThis.zenMcpStartError ??= `${where}: ${e}`;
+  // why: Surface startup errors in gbctl so a failed reload is immediately visible.
+  if (where === "setup" || where === "start" || where === "reload")
+    globalThis.geckoBridgeStartError ??= `${where}: ${e}`;
   Components.utils.reportError(e);
 }
 
@@ -67,33 +68,37 @@ function logError(where, e) {
       "resource://gre/modules/Timer.sys.mjs",
     );
 
-    const dir = zenMcpDir;
-    const isWin = zenMcpIsWin();
+    const dir = geckoBridgeDir;
+    const isWin = geckoBridgeIsWin();
     // why: The browser locale is for UI, while agent-visible errors and results use English.
     const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
     const dirURI = Services.io.newFileURI(localFile(dir)).spec.replace(/\/?$/, "/");
-    const version = (globalThis.zenMcpVersion = (globalThis.zenMcpVersion || 0) + 1);
-    const socketOverride = Services.env.get("ZEN_MCP_SOCKET");
+    const version = (globalThis.geckoBridgeVersion = (globalThis.geckoBridgeVersion || 0) + 1);
+    const socketOverride = Services.env.get("GECKOBRIDGE_SOCKET");
     const winLocalAppData = isWin
-      ? zenMcpWinDir(
+      ? geckoBridgeWinDir(
           "LOCALAPPDATA",
           "LocalAppData",
-          zenMcpJoin(Services.env.get("USERPROFILE") || "", "AppData", "Local"),
+          geckoBridgeJoin(Services.env.get("USERPROFILE") || "", "AppData", "Local"),
         )
       : "";
     const winAppData = isWin
-      ? zenMcpWinDir("APPDATA", "AppData", zenMcpJoin(Services.env.get("USERPROFILE") || "", "AppData", "Roaming"))
+      ? geckoBridgeWinDir(
+          "APPDATA",
+          "AppData",
+          geckoBridgeJoin(Services.env.get("USERPROFILE") || "", "AppData", "Roaming"),
+        )
       : "";
     const configDir = Services.env.get("XDG_CONFIG_HOME")
-      ? zenMcpJoin(Services.env.get("XDG_CONFIG_HOME"), zenMcpApp)
+      ? geckoBridgeJoin(Services.env.get("XDG_CONFIG_HOME"), geckoBridgeApp)
       : isWin
-        ? zenMcpJoin(winAppData, zenMcpApp)
-        : `${Services.env.get("HOME")}/.config/${zenMcpApp}`;
+        ? geckoBridgeJoin(winAppData, geckoBridgeApp)
+        : `${Services.env.get("HOME")}/.config/${geckoBridgeApp}`;
     const stateDir = Services.env.get("XDG_STATE_HOME")
-      ? zenMcpJoin(Services.env.get("XDG_STATE_HOME"), zenMcpApp)
+      ? geckoBridgeJoin(Services.env.get("XDG_STATE_HOME"), geckoBridgeApp)
       : isWin
-        ? zenMcpJoin(winLocalAppData, zenMcpApp, "state")
-        : `${Services.env.get("HOME")}/.local/state/${zenMcpApp}`;
+        ? geckoBridgeJoin(winLocalAppData, geckoBridgeApp, "state")
+        : `${Services.env.get("HOME")}/.local/state/${geckoBridgeApp}`;
 
     function localFile(path) {
       const f = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
@@ -128,22 +133,22 @@ function logError(where, e) {
     if (!Services.env.get("XDG_RUNTIME_DIR") && Services.appinfo.OS === "Linux") {
       try {
         const uid = /^Uid:\s+\d+\s+(\d+)/m.exec(readTextFile(localFile("/proc/self/status"), 512))?.[1];
-        if (uid && localFile(`/run/user/${uid}`).exists()) globalThis.zenMcpRuntime = `/run/user/${uid}`;
+        if (uid && localFile(`/run/user/${uid}`).exists()) globalThis.geckoBridgeRuntime = `/run/user/${uid}`;
       } catch {}
     }
 
     const resProtocol = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
-    resProtocol.setSubstitution("zenmcp", Services.io.newURI(dirURI));
-    const load = (name) => ChromeUtils.importESModule(`resource://zenmcp/${name}.sys.mjs?v=${version}`);
+    resProtocol.setSubstitution("geckobridge", Services.io.newURI(dirURI));
+    const load = (name) => ChromeUtils.importESModule(`resource://geckobridge/${name}.sys.mjs?v=${version}`);
     const loadedVersion = fileVersion();
     let childURI = Services.io.newURI(dirURI);
     if (Services.appinfo.OS === "Darwin") {
       const { macChildDirectory } = load("MacChild");
-      const root = zenMcpJoin(
+      const root = geckoBridgeJoin(
         Services.env.get("HOME"),
         "Library",
         "Application Support",
-        zenMcpApp,
+        geckoBridgeApp,
         "Extensions",
         "child",
       );
@@ -161,20 +166,20 @@ function logError(where, e) {
       }
     }
 
-    globalThis.zenMcpBrowserStart ||= Date.now();
+    globalThis.geckoBridgeBrowserStart ||= Date.now();
     const { instanceSocket, browserIdentity } = load("Instances");
     const { profileLifecycle } = load("ProfileLifecycle");
     const listener = instanceSocket({
       socketOverride,
-      runtime: zenMcpRuntimeDir(),
-      app: zenMcpApp,
+      runtime: geckoBridgeRuntimeDir(),
+      app: geckoBridgeApp,
       localFile,
       writeTextFile,
       logError,
       setTimeout,
       clearTimeout,
-      lifetime: (globalThis.zenMcpInstanceLifetime ??= {
-        startedAt: globalThis.zenMcpBrowserStart,
+      lifetime: (globalThis.geckoBridgeInstanceLifetime ??= {
+        startedAt: globalThis.geckoBridgeBrowserStart,
         focusedAt: 0,
       }),
     });
@@ -239,7 +244,7 @@ function logError(where, e) {
       ({ SessionStore } = ChromeUtils.importESModule("resource:///modules/sessionstore/SessionStore.sys.mjs"));
     }
 
-    const state = (globalThis.zenMcpState ||= { tabs: new Set() });
+    const state = (globalThis.geckoBridgeState ||= { tabs: new Set() });
     state.pickedTabs ||= new Set();
     for (const old of ["owners", "ownerVersions", "tabWork", "tabQueues", "tabHandoffs", "scale"]) delete state[old];
     const access = new TabAccess(
@@ -253,8 +258,8 @@ function logError(where, e) {
     const ctx = {
       L,
       version,
-      app: zenMcpApp,
-      runtimeDir: zenMcpFilesDir(),
+      app: geckoBridgeApp,
+      runtimeDir: geckoBridgeFilesDir(),
       logError,
       localFile,
       readTextFile,
@@ -278,11 +283,11 @@ function logError(where, e) {
       keyName,
       sameReadContext,
       activityView,
-      configPath: zenMcpJoin(configDir, "config.json"),
-      permissionsPath: zenMcpJoin(configDir, "permissions.jsonc"),
+      configPath: geckoBridgeJoin(configDir, "config.json"),
+      permissionsPath: geckoBridgeJoin(configDir, "permissions.jsonc"),
       policy,
-      activityPath: zenMcpJoin(stateDir, "activity.jsonl"),
-      browserStart: globalThis.zenMcpBrowserStart,
+      activityPath: geckoBridgeJoin(stateDir, "activity.jsonl"),
+      browserStart: globalThis.geckoBridgeBrowserStart,
       MAX_PAGE_TEXT: 100000,
       MAX_UPLOAD: 100 * 1048576,
 
@@ -290,8 +295,8 @@ function logError(where, e) {
       access,
       sessions: (state.sessions ||= new Map()),
       sessionVersions: (state.sessionVersions ||= new Map()),
-      lastUse: (globalThis.zenMcpLastUse ||= new Map()),
-      refDocuments: (globalThis.zenMcpRefDocuments ||= { next: 1 }),
+      lastUse: (globalThis.geckoBridgeLastUse ||= new Map()),
+      refDocuments: (globalThis.geckoBridgeRefDocuments ||= { next: 1 }),
       ownerConnections: new Map(),
       disconnectTimers: new Map(),
       heldInputFrames: new Map(),
@@ -304,7 +309,7 @@ function logError(where, e) {
       commands: {},
 
       // why: UI branding follows recent activity, while call identity comes from the call scope.
-      lastAgent: agentTheme(globalThis.zenMcpActiveAgent ?? { id: "generic" }),
+      lastAgent: agentTheme(globalThis.geckoBridgeActiveAgent ?? { id: "generic" }),
       locks: new Locks(),
       tabActivity: new TabActivity(),
       tabWake: new TabWake({
@@ -322,7 +327,7 @@ function logError(where, e) {
 
       setLastAgent(theme) {
         ctx.lastAgent = theme;
-        globalThis.zenMcpActiveAgent = { id: theme.id, name: theme.name };
+        globalThis.geckoBridgeActiveAgent = { id: theme.id, name: theme.name };
         ctx.island?.setAgent(theme);
       },
 
@@ -558,7 +563,7 @@ function logError(where, e) {
         return ctx.island;
       },
       maxEdge: MAX_EDGE,
-      shotsDir: zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-picks`),
+      shotsDir: geckoBridgeJoin(geckoBridgeFilesDir(), `${geckoBridgeApp}-picks`),
       hasAccess: (browserId, session) => access.has(browserId, session),
       assertSiteAccess: (browser) => ctx.assertSiteAccess(browser),
       logError,
@@ -602,7 +607,7 @@ function logError(where, e) {
       now: () => Date.now(),
       capture: (step) => captureStep({ ...step, color: ctx.lastAgent.accent }),
     });
-    ctx.recipes = new Recipes({ dir: zenMcpJoin(stateDir, "recipes"), io: geckoIO });
+    ctx.recipes = new Recipes({ dir: geckoBridgeJoin(stateDir, "recipes"), io: geckoIO });
     ctx.ReviewModel = ReviewModel;
     ctx.originOf = originOf;
     ctx.fileURL = (path) => Services.io.newFileURI(localFile(path)).spec;
@@ -633,19 +638,21 @@ function logError(where, e) {
     });
 
     ctx.assertAgentDataMode = assertAgentDataMode;
-    ctx.artifacts = new Artifacts(zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-artifacts`), { setTimeout });
+    ctx.artifacts = new Artifacts(geckoBridgeJoin(geckoBridgeFilesDir(), `${geckoBridgeApp}-artifacts`), {
+      setTimeout,
+    });
     ctx.video = new TabVideo(videoEnvironment(ctx));
     ctx.networkControl = new NetworkControl();
     const { HarCapture, validateHarProjection } = load("HarCapture");
     ctx.validateHarProjection = validateHarProjection;
-    const harDir = zenMcpJoin(zenMcpFilesDir(), "zen-mcp-har");
+    const harDir = geckoBridgeJoin(geckoBridgeFilesDir(), "geckobridge-har");
     ctx.har = new HarCapture({
       allowed: (tabId, session, host) => !state.paused && access.has(tabId, session) && ctx.siteAllowed(host),
       setTimeout,
       clearTimeout,
       dir: harDir,
     });
-    ctx.network = new NetworkLog((globalThis.zenMcpNetwork ||= new Map()), {
+    ctx.network = new NetworkLog((globalThis.geckoBridgeNetwork ||= new Map()), {
       projectBody: (channel, tabId, entry) => ctx.har.projectBody(tabId, channel, entry),
       capture: (channel, browserId, type, topic) => {
         try {
@@ -687,12 +694,12 @@ function logError(where, e) {
 
     const eventFiles = (name) =>
       new EventFiles({
-        dir: zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-${name}`),
+        dir: geckoBridgeJoin(geckoBridgeFilesDir(), `${geckoBridgeApp}-${name}`),
         setTimeout,
         logError,
       });
 
-    ctx.downloads = new DownloadLog((globalThis.zenMcpDownloads ||= {}), {
+    ctx.downloads = new DownloadLog((globalThis.geckoBridgeDownloads ||= {}), {
       tracked: (browserId) => state.tabs.has(browserId),
       events: eventFiles("downloads"),
     });
@@ -732,7 +739,7 @@ function logError(where, e) {
 
     function fileVersion() {
       try {
-        const f = localFile(zenMcpJoin(dir, ".version"));
+        const f = localFile(geckoBridgeJoin(dir, ".version"));
         return f.exists() ? readTextFile(f).trim() : "dev";
       } catch {
         return "?";
@@ -746,24 +753,24 @@ function logError(where, e) {
 
     function reloadBridge() {
       stop();
-      delete globalThis.zenMcpStartError;
+      delete globalThis.geckoBridgeStartError;
       try {
-        Services.scriptloader.loadSubScript("resource://zenmcp/main.js?" + Date.now(), {
-          zenMcpDir: dir,
-          zenMcpName: zenMcpApp,
+        Services.scriptloader.loadSubScript("resource://geckobridge/main.js?" + Date.now(), {
+          geckoBridgeDir: dir,
+          geckoBridgeName: geckoBridgeApp,
         });
       } catch (e) {
         logError("reload", e);
       }
       // why: Recover the previous bridge after a failed reload so the browser remains reachable.
-      if (!(globalThis.zenMcpRunning > version)) {
+      if (!(globalThis.geckoBridgeRunning > version)) {
         logError("reload", new Error(`new version did not start, staying on v${version}`));
         try {
-          globalThis.zenMcpStop?.();
+          globalThis.geckoBridgeStop?.();
         } catch {}
         start();
-        globalThis.zenMcpStop = stop;
-        globalThis.zenMcpRunning = version;
+        globalThis.geckoBridgeStop = stop;
+        globalThis.geckoBridgeRunning = version;
       }
     }
 
@@ -786,13 +793,13 @@ function logError(where, e) {
       },
       ping({ sync } = {}) {
         const onDisk = fileVersion();
-        if (sync && sync === onDisk && loadedVersion !== onDisk && !globalThis.zenMcpStartError) update.schedule();
+        if (sync && sync === onDisk && loadedVersion !== onDisk && !globalThis.geckoBridgeStartError) update.schedule();
         return ctx.text({
-          app: zenMcpApp,
+          app: geckoBridgeApp,
           dir,
           version: loadedVersion,
           bridge: version,
-          startError: globalThis.zenMcpStartError,
+          startError: globalThis.geckoBridgeStartError,
           onDisk,
           safeReload: true,
           updatePending: update.pending,
@@ -810,7 +817,7 @@ function logError(where, e) {
       // why: Treat development eval input as an expression so results can be returned directly.
       async chrome_eval({ code }) {
         const sandbox = Cu.Sandbox(Services.scriptSecurityManager.getSystemPrincipal(), {
-          sandboxName: "zen-mcp chrome_eval",
+          sandboxName: "geckobridge chrome_eval",
           wantComponents: true,
           wantGlobalProperties: ["ChromeUtils"],
         });
@@ -949,8 +956,8 @@ function logError(where, e) {
 
     function start() {
       const endpoint = listener.prepare();
-      if (zenMcpSharedTemp()) {
-        const files = localFile(zenMcpFilesDir());
+      if (geckoBridgeSharedTemp()) {
+        const files = localFile(geckoBridgeFilesDir());
         if (!files.exists()) files.create(Ci.nsIFile.DIRECTORY_TYPE, 0o700);
         if (files.isSymlink() || !files.isDirectory() || files.permissions & 0o077)
           throw new Error(`Private runtime folder must be a 0700 directory: ${files.path}`);
@@ -975,7 +982,7 @@ function logError(where, e) {
           bridgeStatus: () => ({
             version: loadedVersion,
             onDisk: fileVersion(),
-            failed: !!globalThis.zenMcpStartError,
+            failed: !!globalThis.geckoBridgeStartError,
             pending: update.pending,
           }),
           reloadBridge: update.schedule,
@@ -1018,7 +1025,7 @@ function logError(where, e) {
                 activity?.agent ??
                 agentTheme({
                   id: tab.getAttribute("data-zen-agent") || ctx.lastAgent.id,
-                  name: tab.getAttribute("zen-mcp-agent-name") || ctx.lastAgent.name,
+                  name: tab.getAttribute("geckobridge-agent-name") || ctx.lastAgent.name,
                 });
               entries.push({
                 browser,
@@ -1035,7 +1042,7 @@ function logError(where, e) {
           },
         },
         { setTimeout, clearTimeout },
-        (globalThis.zenMcpPipGeometry ||= {}),
+        (globalThis.geckoBridgePipGeometry ||= {}),
       );
       for (const win of ctx.browserWindows()) attachWindow(win);
       if (state.paused) ctx.island.stopped();
@@ -1044,7 +1051,7 @@ function logError(where, e) {
       ctx.artifacts.sweep().catch((e) => logError("exported files", e));
       // why: Sweep temporary captures left by a reload or restart that interrupted recording.
       Promise.resolve()
-        .then(() => ctx.recipes.io.remove(zenMcpJoin(zenMcpFilesDir(), `${zenMcpApp}-recordings`)))
+        .then(() => ctx.recipes.io.remove(geckoBridgeJoin(geckoBridgeFilesDir(), `${geckoBridgeApp}-recordings`)))
         .catch(() => {});
       ctx.downloads.start().catch((e) => logError("downloads", e));
       ctx.watches.env.events.start().catch((e) => logError("watch", e));
@@ -1058,16 +1065,16 @@ function logError(where, e) {
       for (const win of ctx.browserWindows()) ctx.watchWindow(win);
       Services.obs.addObserver(onWindowReady, "browser-delayed-startup-finished");
       Services.obs.addObserver(onRecordStep, STEP_TOPIC);
-      Services.obs.addObserver(onPickUpdate, "zen-mcp-pick-update");
+      Services.obs.addObserver(onPickUpdate, "geckobridge-pick-update");
       try {
-        ChromeUtils.unregisterWindowActor("ZenMcp");
+        ChromeUtils.unregisterWindowActor("GeckoBridge");
       } catch {}
       // why: start() also restores this generation after a failed reload.
-      resProtocol.setSubstitution("zenmcp-child", childURI);
-      ChromeUtils.registerWindowActor("ZenMcp", {
-        parent: { esModuleURI: `resource://zenmcp/actors/ZenMcpParent.sys.mjs?v=${version}` },
+      resProtocol.setSubstitution("geckobridge-child", childURI);
+      ChromeUtils.registerWindowActor("GeckoBridge", {
+        parent: { esModuleURI: `resource://geckobridge/actors/GeckoBridgeParent.sys.mjs?v=${version}` },
         child: {
-          esModuleURI: `resource://zenmcp-child/actors/ZenMcpChild.sys.mjs?v=${version}`,
+          esModuleURI: `resource://geckobridge-child/actors/GeckoBridgeChild.sys.mjs?v=${version}`,
           events: {
             contextmenu: { capture: true, mozSystemGroup: true },
             DOMContentLoaded: { capture: true, mozSystemGroup: true },
@@ -1104,7 +1111,7 @@ function logError(where, e) {
           },
           onStopListening() {},
         });
-        const identity = browserIdentity(zenMcpJoin(stateDir, "profiles"), localFile);
+        const identity = browserIdentity(geckoBridgeJoin(stateDir, "profiles"), localFile);
         ctx.browserMode = identity.browserMode;
         ctx.autonomous = isAutonomousMode(identity.browserMode);
         if (identity.launchedByMcp && identity.browserMode !== "together") {
@@ -1179,32 +1186,33 @@ function logError(where, e) {
         Services.obs.removeObserver(onRecordStep, STEP_TOPIC);
       } catch {}
       try {
-        Services.obs.removeObserver(onPickUpdate, "zen-mcp-pick-update");
+        Services.obs.removeObserver(onPickUpdate, "geckobridge-pick-update");
       } catch {}
       ctx.recordings.stopAll();
       for (const win of ctx.browserWindows()) ctx.unwatchWindow(win);
       try {
-        ChromeUtils.unregisterWindowActor("ZenMcp");
+        ChromeUtils.unregisterWindowActor("GeckoBridge");
       } catch {}
-      delete globalThis.zenMcpStop;
+      delete globalThis.geckoBridgeStop;
     }
 
-    globalThis.zenMcpStop?.();
-    globalThis.zenMcpStop = stop;
+    globalThis.geckoBridgeStop?.();
+    globalThis.geckoBridgeStop = stop;
 
     const safeStart = () => {
       try {
         start();
-        globalThis.zenMcpRunning = version;
+        globalThis.geckoBridgeRunning = version;
       } catch (e) {
         logError("start", e);
       }
     };
     // why: On a reload the startup topics have already fired, so waiting for them would never start.
-    if (ctx.browserWindows().length || globalThis.zenMcpRunning !== undefined) safeStart();
+    if (ctx.browserWindows().length || globalThis.geckoBridgeRunning !== undefined) safeStart();
     else {
       // why: A dedicated bridge must have a usable window before clients discover it.
-      const dedicated = Services.env.get("ZEN_MCP_LAUNCHED") === "1" && Services.env.get("ZEN_MCP_LAUNCHED_PROFILE");
+      const dedicated =
+        Services.env.get("GECKOBRIDGE_LAUNCHED") === "1" && Services.env.get("GECKOBRIDGE_LAUNCHED_PROFILE");
       const topic = dedicated ? "browser-delayed-startup-finished" : "final-ui-startup";
       const observer = () => {
         Services.obs.removeObserver(observer, topic);

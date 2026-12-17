@@ -95,7 +95,7 @@ export function createServer(
       },
     },
     async (input) => {
-      const agent = identifyAgent(server.server.getClientVersion()?.name, process.env.ZEN_MCP_AGENT);
+      const agent = identifyAgent(server.server.getClientVersion()?.name, process.env.GECKOBRIDGE_AGENT);
       if (agent.id !== "codex")
         return {
           isError: true,
@@ -126,7 +126,7 @@ export function createServer(
   for (const { name, description, inputSchema } of TOOLS) {
     server.registerTool(name, { description, inputSchema }, async (args: object, extra: any) => {
       try {
-        const agent = identifyAgent(server.server.getClientVersion()?.name, process.env.ZEN_MCP_AGENT);
+        const agent = identifyAgent(server.server.getClientVersion()?.name, process.env.GECKOBRIDGE_AGENT);
         const target = launch
           ? await browserResolver.resolveForTool((choice, list) =>
               launch(choice, list, launchApproval(server, { relatedRequestId: extra.requestId, signal: extra.signal })),
@@ -266,7 +266,7 @@ export async function serve(launch = createBrowserLauncher()) {
       .resolve()
       .then(keepProfileOpen)
       .catch(() => {});
-    const agent = identifyAgent(server.server.getClientVersion()?.name, process.env.ZEN_MCP_AGENT);
+    const agent = identifyAgent(server.server.getClientVersion()?.name, process.env.GECKOBRIDGE_AGENT);
     // why: A Codex service process is not a conversation and must not appear as one in menus.
     if (agent.id === "codex") {
       void connectCodexWatch();
@@ -276,7 +276,7 @@ export async function serve(launch = createBrowserLauncher()) {
   };
   await server.connect(new StdioServerTransport());
   syncBrowserFiles().catch((error) => {
-    syncFailure = "Could not install the bridge update. Ask the user to check zen-browser-mcp doctor.";
+    syncFailure = "Could not install the bridge update. Ask the user to check geckobridge doctor.";
     console.error(syncFailure, error);
   });
   if (!runsFromCheckout()) refreshSkills();

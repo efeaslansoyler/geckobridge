@@ -137,15 +137,15 @@ function startBrowser(request: LaunchRequest, start: StartBrowser, display: type
   const dir = profileDirectory(request.profile);
   const profileArgs = dir ? ["--profile", dir] : request.profile ? ["-P", request.profile] : [];
   const env = { ...process.env, ...request.extraEnv };
-  delete env.ZEN_MCP_BROWSER;
-  delete env.ZEN_MCP_PROFILE;
-  delete env.ZEN_MCP_LAUNCHED_PROFILE;
-  delete env.ZEN_MCP_PROFILE_OWNER;
-  env.ZEN_MCP_BROWSER_MODE = request.mode;
-  env.ZEN_MCP_LAUNCHED = "1";
+  delete env.GECKOBRIDGE_BROWSER;
+  delete env.GECKOBRIDGE_PROFILE;
+  delete env.GECKOBRIDGE_LAUNCHED_PROFILE;
+  delete env.GECKOBRIDGE_PROFILE_OWNER;
+  env.GECKOBRIDGE_BROWSER_MODE = request.mode;
+  env.GECKOBRIDGE_LAUNCHED = "1";
   const dedicated = request.mode !== "together";
-  if (dedicated) env.ZEN_MCP_LAUNCHED_PROFILE = dir;
-  if (isTemporaryMode(request.mode)) env.ZEN_MCP_PROFILE_OWNER = profileOwner;
+  if (dedicated) env.GECKOBRIDGE_LAUNCHED_PROFILE = dir;
+  if (isTemporaryMode(request.mode)) env.GECKOBRIDGE_PROFILE_OWNER = profileOwner;
   const args = [
     ...profileArgs,
     ...(dedicated ? ["--new-instance", "--no-remote"] : []),

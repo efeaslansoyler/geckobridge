@@ -64,9 +64,9 @@ test("temporary browser accepts only its owner's lease and quits promptly on rel
 
 test("the bridge only trusts an autonomous launch identity for its actual dedicated profile", async () => {
   const { browserIdentity } = await import("../browser/Instances.sys.mjs");
-  const root = "/state/zen-mcp/profiles";
+  const root = "/state/geckobridge/profiles";
   const profile = root + "/zen-installation/agent";
-  const env = { ZEN_MCP_BROWSER_MODE: "autonomous-agent" };
+  const env = { GECKOBRIDGE_BROWSER_MODE: "autonomous-agent" };
   const { Services: original, Ci: interfaces } = globalThis;
   try {
     globalThis.Ci = { nsIFile: {} };
@@ -76,10 +76,10 @@ test("the bridge only trusts an autonomous launch identity for its actual dedica
     };
     const identity = () => browserIdentity(root, (path) => ({ path, exists: () => false }));
     assert.deepEqual(identity(), { browserMode: "agent", launchedByMcp: false });
-    env.ZEN_MCP_LAUNCHED = "1";
-    env.ZEN_MCP_LAUNCHED_PROFILE = root + "/other-installation/agent";
+    env.GECKOBRIDGE_LAUNCHED = "1";
+    env.GECKOBRIDGE_LAUNCHED_PROFILE = root + "/other-installation/agent";
     assert.deepEqual(identity(), { browserMode: "agent", launchedByMcp: false });
-    env.ZEN_MCP_LAUNCHED_PROFILE = profile;
+    env.GECKOBRIDGE_LAUNCHED_PROFILE = profile;
     assert.deepEqual(identity(), { browserMode: "autonomous-agent", launchedByMcp: true });
   } finally {
     globalThis.Services = original;

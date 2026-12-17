@@ -6,15 +6,15 @@ Every running browser with the loader has its own bridge. A new MCP session pick
 this order:
 
 1. The client's server arguments `--browser <name|dir>` and `--profile <name|dir>`, or the
-   environment variables `ZEN_MCP_BROWSER` and `ZEN_MCP_PROFILE` in that client's server
+   environment variables `GECKOBRIDGE_BROWSER` and `GECKOBRIDGE_PROFILE` in that client's server
    entry.
-2. The `browser` and `profile` keys in `~/.config/zen-mcp/config.json`.
+2. The `browser` and `profile` keys in `~/.config/geckobridge/config.json`.
 3. Otherwise the only running browser, or the one you focused last.
 
 ```sh
-zen-browser-mcp config browser Zen --profile Default   # set a default
-zen-browser-mcp config browser clear                   # back to automatic
-zen-browser-mcp doctor                                 # running browsers and the selection
+geckobridge config browser Zen --profile Default   # set a default
+geckobridge config browser clear                   # back to automatic
+geckobridge doctor                                 # running browsers and the selection
 ```
 
 A browser is an application name or the installation folder containing `application.ini`.
@@ -23,7 +23,7 @@ browser without a registered name, the directory's basename matches too. The pro
 selector applies in `together` mode. Reconnect the client to apply a change to an existing
 session. A session stays with its browser and tells the agent if that browser was replaced.
 
-`ZEN_MCP_SOCKET` pins a session to one socket and turns off discovery and startup.
+`GECKOBRIDGE_SOCKET` pins a session to one socket and turns off discovery and startup.
 
 ## Browser modes
 
@@ -35,8 +35,8 @@ session. A session stays with its browser and tells the agent if that browser wa
 | `autonomous` | A temporary profile for this MCP process | Headless |
 | `autonomous-agent` | The same persistent profile as `agent` | Headless |
 
-Set the default with `zen-browser-mcp config browser-mode agent`. For one client, pass
-`--browser-mode <mode>` in its server arguments or set `ZEN_MCP_BROWSER_MODE` in its server
+Set the default with `geckobridge config browser-mode agent`. For one client, pass
+`--browser-mode <mode>` in its server arguments or set `GECKOBRIDGE_BROWSER_MODE` in its server
 environment, then reconnect it.
 
 Use `agent` to sign in to the sites agents need, then close that browser and use
@@ -45,7 +45,7 @@ already open, both modes reuse it as it is. `doctor` shows where the agent profi
 erase its logins and site data, close it and run:
 
 ```sh
-zen-browser-mcp reset-agent-profile --browser <name|dir>
+geckobridge reset-agent-profile --browser <name|dir>
 ```
 
 Temporary profiles are deleted when their browser exits. A browser the MCP server started
@@ -68,11 +68,11 @@ elicitation): **Open** allows this launch, **Always open** saves the preference.
 that can't show the question gets a message saying how to open or allow the browser.
 
 ```sh
-zen-browser-mcp config launch          # show the preference and the effective rule
-zen-browser-mcp config launch allow    # open on demand
-zen-browser-mcp config launch ask      # ask first
-zen-browser-mcp config launch deny     # never open
-zen-browser-mcp config launch default  # follow the permission mode
+geckobridge config launch          # show the preference and the effective rule
+geckobridge config launch allow    # open on demand
+geckobridge config launch ask      # ask first
+geckobridge config launch deny     # never open
+geckobridge config launch default  # follow the permission mode
 ```
 
 An explicit preference applies in every mode, but a custom `deny` always wins. Codex starts

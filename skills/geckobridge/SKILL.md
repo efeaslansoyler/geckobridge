@@ -1,6 +1,6 @@
 ---
-name: zen-browser
-description: Use when a task involves the user's own web browser through the zen browser MCP tools (tabs_context_mcp, read_page, computer, request_tab, hand_to_user…) - looking something up on a page they have open, browsing or filling forms for them, logins and 2FA, waiting for pages or downloads, or sharing tabs with other agents.
+name: geckobridge
+description: Use when a task involves the user's own web browser through the GeckoBridge MCP tools (tabs_context_mcp, read_page, computer, request_tab, hand_to_user…) - looking something up on a page they have open, browsing or filling forms for them, logins and 2FA, waiting for pages or downloads, or sharing tabs with other agents.
 ---
 
 # Working in the user's browser

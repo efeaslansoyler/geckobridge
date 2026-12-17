@@ -49,7 +49,7 @@ test("installing the Claude Code hook keeps the user's other hooks and settings"
     { hooks: [{ type: "command", command: hookCommand("claude"), timeout: 5 }] },
   ]);
   assert.equal(claudeHookInstalled(file), true);
-  assert.equal(fs.readdirSync(dir).filter((f) => f.includes("zen-backup")).length, 1);
+  assert.equal(fs.readdirSync(dir).filter((f) => f.includes("geckobridge-backup")).length, 1);
 
   configureClaudeHook("uninstall", file);
   settings = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -65,14 +65,14 @@ test("hooks install covers the clients that are installed", () => {
   fs.mkdirSync(path.join(home, ".gemini", "antigravity-cli"), { recursive: true });
   fs.mkdirSync(path.join(home, ".config", "opencode"), { recursive: true });
   const out = hooksCommand("install", home, {});
-  assert.match(out, /OpenCode: plugin in .*\.config[\\/]opencode[\\/]plugins[\\/]zen-browser\.js/);
+  assert.match(out, /OpenCode: plugin in .*\.config[\\/]opencode[\\/]plugins[\\/]geckobridge\.js/);
   assert.match(out, /Antigravity CLI: prompt hook in .*\.gemini[\\/]config[\\/]hooks\.json/);
   assert.match(out, /Claude Code: prompt hook in .*\.claude[\\/]settings\.json/);
   assert.match(out, /Codex: hooks in .*\.codex[\\/]hooks\.json/);
   assert.equal(claudeHookInstalled(path.join(home, ".claude", "settings.json")), true);
   hooksCommand("uninstall", home, {});
   assert.equal(claudeHookInstalled(path.join(home, ".claude", "settings.json")), false);
-  assert.equal(fs.existsSync(path.join(home, ".config", "opencode", "plugins", "zen-browser.js")), false);
+  assert.equal(fs.existsSync(path.join(home, ".config", "opencode", "plugins", "geckobridge.js")), false);
   assert.throws(() => hooksCommand("maybe", home, {}), /Usage/);
 });
 
@@ -95,8 +95,8 @@ test("the Antigravity hook is one named entry in its hooks.json", () => {
   fs.writeFileSync(file, JSON.stringify({ linter: { PostToolUse: [] } }));
   configureAntigravityHook("install", file);
   const hooks = JSON.parse(fs.readFileSync(file, "utf8"));
-  assert.deepEqual(Object.keys(hooks), ["linter", "zen-browser"]);
-  assert.deepEqual(hooks["zen-browser"].PreInvocation, [
+  assert.deepEqual(Object.keys(hooks), ["linter", "geckobridge"]);
+  assert.deepEqual(hooks["geckobridge"].PreInvocation, [
     { type: "command", command: hookCommand("antigravity"), timeout: 5 },
   ]);
   assert.equal(antigravityHookInstalled(file), true);
@@ -113,11 +113,11 @@ test("the Antigravity hook is one named entry in its hooks.json", () => {
 test("hooks refuse to point at the npx cache", async () => {
   const { assertStableInstall } = await import("../dist/paths.js");
   assert.throws(
-    () => assertStableInstall("/home/u/.npm/_npx/0123abcd/node_modules/zen-browser-mcp"),
-    /npm install -g zen-browser-mcp/,
+    () => assertStableInstall("/home/u/.npm/_npx/0123abcd/node_modules/geckobridge"),
+    /npm install -g geckobridge/,
   );
-  assert.doesNotThrow(() => assertStableInstall("/usr/lib/node_modules/zen-browser-mcp"));
-  assert.doesNotThrow(() => assertStableInstall("/home/u/src/zen-browser-mcp"));
+  assert.doesNotThrow(() => assertStableInstall("/usr/lib/node_modules/geckobridge"));
+  assert.doesNotThrow(() => assertStableInstall("/home/u/src/geckobridge"));
 });
 
 test("sockets owned by another OS user are refused", async () => {
@@ -126,13 +126,13 @@ test("sockets owned by another OS user are refused", async () => {
   if (process.platform === "win32" || process.getuid?.() === 0) return;
   assert.equal(foreignOwned("/etc/passwd"), true);
   assert.equal(foreignOwned(import.meta.filename), false);
-  assert.equal(foreignOwned("/nonexistent/zen-mcp.sock"), false);
-  const previous = process.env.ZEN_MCP_SOCKET;
-  process.env.ZEN_MCP_SOCKET = "/etc/passwd";
+  assert.equal(foreignOwned("/nonexistent/geckobridge.sock"), false);
+  const previous = process.env.GECKOBRIDGE_SOCKET;
+  process.env.GECKOBRIDGE_SOCKET = "/etc/passwd";
   try {
     await assert.rejects(call("ping", {}, 1000), /belongs to another user/);
   } finally {
-    if (previous === undefined) delete process.env.ZEN_MCP_SOCKET;
-    else process.env.ZEN_MCP_SOCKET = previous;
+    if (previous === undefined) delete process.env.GECKOBRIDGE_SOCKET;
+    else process.env.GECKOBRIDGE_SOCKET = previous;
   }
 });

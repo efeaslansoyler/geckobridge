@@ -6,34 +6,34 @@ Thanks for helping. Read [docs/architecture.md](docs/architecture.md) first and
 ## Setup
 
 ```sh
-git clone https://github.com/efeaslansoyler/zen-browser-mcp && cd zen-browser-mcp
+git clone https://github.com/efeaslansoyler/geckobridge && cd geckobridge
 npm ci
 npm run build
-npm link                     # the zen-browser-mcp command now runs this checkout
-zen-browser-mcp install
-claude mcp add --scope user zen -- zen-browser-mcp
+npm link                     # the geckobridge command now runs this checkout
+geckobridge install
+claude mcp add --scope user geckobridge -- geckobridge
 ```
 
 Restart the browser after installing the loader. In a worktree or a second checkout, call
 `node dist/cli.js` directly: the linked command always runs the checkout you linked. Developers with a fresh
-data directory can link `browser/` to `${XDG_DATA_HOME:-$HOME/.local/share}/zen-mcp`
+data directory can link `browser/` to `${XDG_DATA_HOME:-$HOME/.local/share}/geckobridge`
 before installation. The installer leaves a development symlink in place.
 
 ## The edit loop
 
 - **Browser side (`browser/`):** Update the installed copy if it is not linked to
-  the checkout, then run `node scripts/zenctl.ts reload` to reload the bridge without
+  the checkout, then run `node scripts/gbctl.ts reload` to reload the bridge without
   restarting the browser. It refuses when the bridge loads a copy that differs from this
   checkout's `browser/`, compares the bridge version before and after, and exits non-zero if
-  the new version failed to start; the error is in `$XDG_RUNTIME_DIR/zen-mcp.log`.
+  the new version failed to start; the error is in `$XDG_RUNTIME_DIR/geckobridge.log`.
 - **Node side (`src/`):** Run `npm run build`, then reconnect the MCP server in your client.
   New tool schemas and server instructions are read at connect time; instructions are only
   shown to new sessions.
-- **Poke the bridge directly:** `node scripts/zenctl.ts eval 'h.version'` evaluates in the
+- **Poke the bridge directly:** `node scripts/gbctl.ts eval 'h.version'` evaluates in the
   bridge (`h.state`, `h.tools`, `h.browserFor`, `h.query`, `h.sessions`…), and
-  `node scripts/zenctl.ts find '{"tabId": 13, "query": "x"}'` calls a tool. Each `zenctl`
+  `node scripts/gbctl.ts find '{"tabId": 13, "query": "x"}'` calls a tool. Each `gbctl`
   call is its own session; add `--session <name>` before the command to share tabs between
-  calls (`node scripts/zenctl.ts --session dev tabs_create_mcp`).
+  calls (`node scripts/gbctl.ts --session dev tabs_create_mcp`).
 
 ## Checks
 
