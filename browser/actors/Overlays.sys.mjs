@@ -21,7 +21,7 @@ const CURSOR_CSS = `
     width: 22px;
     height: 22px;
     margin: -2px 0 0 -3px;
-    background: var(--zen-agent-arrow, url("${arrowImage("#d97757")}")) no-repeat;
+    background: var(--geckobridge-agent-arrow, url("${arrowImage("#d97757")}")) no-repeat;
     filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
     transform-origin: 3px 2px;
     transition: scale 0.12s ease;
@@ -33,8 +33,8 @@ const CURSOR_CSS = `
     top: 17px;
     padding: 2px 7px;
     border-radius: 999px;
-    background: var(--zen-agent-accent, #d97757);
-    color: var(--zen-agent-foreground, #fff);
+    background: var(--geckobridge-agent-accent, #d97757);
+    color: var(--geckobridge-agent-foreground, #fff);
     font: 600 11px/1.4 system-ui, sans-serif;
     white-space: nowrap;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
@@ -50,8 +50,8 @@ const RIPPLE_CSS = `
     height: 28px;
     box-sizing: border-box;
     border-radius: 50%;
-    border: 2px solid var(--zen-agent-accent, #d97757);
-    background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.18);
+    border: 2px solid var(--geckobridge-agent-accent, #d97757);
+    background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.18);
     animation: ripple 0.65s ease-out forwards;
   }
   @keyframes ripple {
@@ -63,12 +63,12 @@ const RIPPLE_CSS = `
 const ASK_CSS = `
   .box {
     position: fixed; box-sizing: border-box; pointer-events: none;
-    border: 3px solid var(--zen-agent-accent, #d97757); border-radius: 8px;
-    box-shadow: 0 0 0 4px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.25), 0 0 24px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.55);
+    border: 3px solid var(--geckobridge-agent-accent, #d97757); border-radius: 8px;
+    box-shadow: 0 0 0 4px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.25), 0 0 24px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.55);
     animation: pulse 1.6s ease-in-out infinite;
   }
   @keyframes pulse {
-    50% { box-shadow: 0 0 0 8px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.12), 0 0 32px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.8); }
+    50% { box-shadow: 0 0 0 8px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.12), 0 0 32px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.8); }
   }
 `;
 
@@ -126,7 +126,7 @@ export class VirtualCursor {
     if (!this.el) return;
     const agent = this.env.agent();
     this.env.applyTheme(this.el.host, agent);
-    this.el.host.style.setProperty("--zen-agent-arrow", `url("${arrowImage(agent.accent)}")`);
+    this.el.host.style.setProperty("--geckobridge-agent-arrow", `url("${arrowImage(agent.accent)}")`);
   }
 
   async move(x, y, scope, instant = false) {
@@ -207,7 +207,7 @@ export function ripple(env, x, y) {
 const HIGHLIGHT_CSS = `
   .ring {
     position: fixed; box-sizing: border-box; pointer-events: none;
-    border: 3px solid var(--zen-agent-accent, #d97757);
+    border: 3px solid var(--geckobridge-agent-accent, #d97757);
     box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.95), 0 0 0 1px rgba(0, 0, 0, 0.35);
     animation: appear 0.16s ease-out;
   }
@@ -221,7 +221,7 @@ const HIGHLIGHT_CSS = `
   }
   .num {
     min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 999px;
-    background: var(--zen-agent-accent, #d97757); color: var(--zen-agent-foreground, #fff);
+    background: var(--geckobridge-agent-accent, #d97757); color: var(--geckobridge-agent-foreground, #fff);
     font: 700 11px/18px system-ui, sans-serif; text-align: center;
   }
   @keyframes appear {

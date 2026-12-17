@@ -16,11 +16,11 @@ test("client identity uses initialization metadata and provides safe theme fallb
   const props = new Map();
   const el = { style: { setProperty: (k, v) => props.set(k, v) }, setAttribute: (k, v) => props.set(k, v) };
   applyTheme(el, identifyAgent("codex"));
-  assert.equal(props.get("--zen-agent-accent"), "#a7e8d0");
+  assert.equal(props.get("--geckobridge-agent-accent"), "#a7e8d0");
   applyTheme(el, identifyAgent("claude"));
-  assert.equal(props.get("--zen-agent-accent"), "#d97757");
+  assert.equal(props.get("--geckobridge-agent-accent"), "#d97757");
   applyTheme(el, identifyAgent("unrecognized"));
-  assert.equal(props.get("data-zen-agent"), "generic");
+  assert.equal(props.get("data-geckobridge-agent"), "generic");
 });
 
 test("each known agent has its own icon file, others a drawn one", () => {

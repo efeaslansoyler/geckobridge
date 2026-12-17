@@ -80,13 +80,13 @@ export function commonAgent(agents) {
 export function applyTheme(element, agent) {
   const theme = agentTheme(agent);
   for (const [key, value] of Object.entries({
-    "--zen-agent-accent": theme.accent,
-    "--zen-agent-hover": theme.hover,
-    "--zen-agent-rgb": theme.rgb,
-    "--zen-agent-foreground": theme.foreground,
+    "--geckobridge-agent-accent": theme.accent,
+    "--geckobridge-agent-hover": theme.hover,
+    "--geckobridge-agent-rgb": theme.rgb,
+    "--geckobridge-agent-foreground": theme.foreground,
   }))
     element.style.setProperty(key, value);
-  element.setAttribute("data-zen-agent", theme.id);
+  element.setAttribute("data-geckobridge-agent", theme.id);
   return theme;
 }
 

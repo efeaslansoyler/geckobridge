@@ -99,7 +99,7 @@ export class TabMenu {
         const choice = win.document.createXULElement("menuitem");
         choice.className = "menuitem-iconic";
         choice.setAttribute("label", target.name);
-        choice.setAttribute("data-zen-session", target.id);
+        choice.setAttribute("data-geckobridge-session", target.id);
         env.paintIcon(choice, target.agent);
         choice.addEventListener("command", () => {
           for (const tab of tabs) if (tab.isConnected) env.give(tab, target.id);
@@ -116,7 +116,7 @@ export class TabMenu {
       env.paintIcon(
         item,
         tab?.hasAttribute(MARK)
-          ? { id: tab.getAttribute("data-zen-agent"), name: tab.getAttribute("geckobridge-agent-name") }
+          ? { id: tab.getAttribute("data-geckobridge-agent"), name: tab.getAttribute("geckobridge-agent-name") }
           : env.menuAgent(),
       );
       const hold = tabs.length === 1 && tab.hasAttribute(MARK) ? env.holdLabel(tab) : null;
@@ -151,7 +151,7 @@ export class TabMenu {
         const choice = win.document.createXULElement("menuitem");
         choice.setAttribute("type", "radio");
         choice.setAttribute("name", "geckobridge-general-mode");
-        choice.setAttribute("data-zen-mode", mode);
+        choice.setAttribute("data-geckobridge-mode", mode);
         choice.setAttribute("label", label);
         if (config.mode === mode) choice.setAttribute("checked", "true");
         choice.addEventListener("command", () => {
@@ -169,7 +169,7 @@ export class TabMenu {
         const choice = win.document.createXULElement("menuitem");
         choice.setAttribute("type", "radio");
         choice.setAttribute("name", "geckobridge-site-list");
-        choice.setAttribute("data-zen-site-list", mode);
+        choice.setAttribute("data-geckobridge-site-list", mode);
         choice.setAttribute("label", `${label} (${sites[mode].length})`);
         if (sites.mode === mode) choice.setAttribute("checked", "true");
         choice.addEventListener("command", () => env.writeConfig({ sites: { ...env.readConfig().sites, mode } }));
@@ -184,7 +184,7 @@ export class TabMenu {
       const block = sites.mode === "blocklist";
       const site = win.document.createXULElement("menuitem");
       site.setAttribute("type", "checkbox");
-      site.setAttribute("data-zen-site", host || "");
+      site.setAttribute("data-geckobridge-site", host || "");
       site.setAttribute(
         "label",
         !hasSite
@@ -233,7 +233,7 @@ export class TabMenu {
           const choice = win.document.createXULElement("menuitem");
           choice.setAttribute("type", "radio");
           choice.setAttribute("name", "geckobridge-site-rule");
-          choice.setAttribute("data-zen-site-rule", value);
+          choice.setAttribute("data-geckobridge-site-rule", value);
           choice.setAttribute("label", label);
           if (selected === value) choice.setAttribute("checked", "true");
           choice.addEventListener("command", () => {
@@ -270,7 +270,7 @@ export class TabMenu {
           const choice = win.document.createXULElement("menuitem");
           choice.setAttribute("type", "radio");
           choice.setAttribute("name", "geckobridge-workspace");
-          choice.setAttribute("data-zen-workspace", value);
+          choice.setAttribute("data-geckobridge-workspace", value);
           choice.setAttribute("label", label);
           if (value === current) choice.setAttribute("checked", "true");
           choice.addEventListener("command", () => env.writeConfig({ workspace: value || undefined }));

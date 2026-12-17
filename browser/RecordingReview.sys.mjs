@@ -427,7 +427,7 @@ export const REVIEW_CSS = `
   & .name-field > span { flex: none; opacity: 0.55; font-size: 11.5px; white-space: nowrap; }
   & .review input { appearance: none; box-sizing: border-box; border: none; outline: none; color: inherit; font: inherit; }
   & .review input.name { flex: 1; height: 28px; padding: 0 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 0 0 1px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.7); }
+    box-shadow: inset 0 0 0 1px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.7); }
   & .warn { margin: -4px 0 0; color: #f0b27a; font-size: 11.5px; }
   & .warn[hidden] { display: none; }
   & .steps { display: flex; flex-direction: column; gap: 3px; max-height: min(330px, 45vh); overflow-y: auto; margin-left: -6px; }
@@ -444,22 +444,22 @@ export const REVIEW_CSS = `
   & .what .text.varied { opacity: 0.5; text-decoration: line-through; }
   & .what small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0.5; font-size: 11px; }
   & .var { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin-top: 4px; padding: 2px 8px 2px 8px; border-radius: 999px;
-    background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.2); color: #ffc3ac; font-size: 11.5px; font-weight: 600; }
+    background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.2); color: #ffc3ac; font-size: 11.5px; font-weight: 600; }
   & .var input { width: 96px; height: 20px; padding: 0 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.35);
-    box-shadow: inset 0 0 0 1px rgba(var(--zen-agent-rgb, 217, 119, 87), 0.8); }
+    box-shadow: inset 0 0 0 1px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.8); }
   & .var .example { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; opacity: 0.75; }
   & .tools { display: flex; gap: 2px; opacity: 0; }
   & .step:is(:hover, :focus-within, [removed]) .tools, & .tools:has(.active) { opacity: 1; }
   & .tools button { padding: 0 8px; background: none; opacity: 0.8; font-weight: 600; }
   & .tools button:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
-  & .tools .vary.active { background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.25); color: #ffc3ac; opacity: 1; }
+  & .tools .vary.active { background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.25); color: #ffc3ac; opacity: 1; }
   & .review-note { width: 100%; height: 32px; }
   & .options { display: flex; align-items: center; gap: 10px; }
   & .options .target { flex: 1; min-width: 0; max-width: 240px; height: 24px; padding: 0 6px; border: 1px solid #555; border-radius: 6px;
     background: #252525; color: inherit; font: inherit; font-size: 11.5px; }
   & .try { display: flex; align-items: center; gap: 6px; font-size: 11.5px; cursor: pointer; }
   & .try[disabled] { opacity: 0.4; cursor: default; }
-  & .try input { margin: 0; accent-color: var(--zen-agent-accent, #d97757); }
+  & .try input { margin: 0; accent-color: var(--geckobridge-agent-accent, #d97757); }
   & .review .footer { display: flex; align-items: center; gap: 6px; }
   & .review .spacer { flex: 1; }
   & .review button:disabled { opacity: 0.4; cursor: default; }
@@ -471,5 +471,5 @@ export const REVIEW_CSS = `
   & .caption .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .dots { display: flex; gap: 4px; margin: 0 6px; }
   & .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
-  & .dots i.on { width: 16px; border-radius: 3px; background: var(--zen-agent-accent, #d97757); }
+  & .dots i.on { width: 16px; border-radius: 3px; background: var(--geckobridge-agent-accent, #d97757); }
 `;

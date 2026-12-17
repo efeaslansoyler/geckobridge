@@ -76,7 +76,7 @@ try {
     `(async () => {await h.sendPick(${JSON.stringify(note)},${JSON.stringify(target.id)});return true;})()`,
   );
   const result = await evaluate(
-    `(() => {const i=h.findTab(${tabId}).linkedBrowser.ownerDocument.getElementById('geckobridge-island');return {mode:h.island.pickMode,text:i.textContent,agent:i.getAttribute('data-zen-agent')};})()`,
+    `(() => {const i=h.findTab(${tabId}).linkedBrowser.ownerDocument.getElementById('geckobridge-island');return {mode:h.island.pickMode,text:i.textContent,agent:i.getAttribute('data-geckobridge-agent')};})()`,
   );
   assert.equal(result.mode, "sent");
   assert.equal(result.agent, "codex");

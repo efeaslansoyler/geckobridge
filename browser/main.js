@@ -491,7 +491,7 @@ function logError(where, e) {
     function paintMenuIcon(item, agent) {
       const theme = agentTheme(agent);
       item.setAttribute("image", agentIcon(theme));
-      item.setAttribute("data-zen-agent", theme.id);
+      item.setAttribute("data-geckobridge-agent", theme.id);
       item.setAttribute("tooltiptext", theme.name);
     }
 
@@ -1050,7 +1050,7 @@ function logError(where, e) {
               const agent =
                 activity?.agent ??
                 agentTheme({
-                  id: tab.getAttribute("data-zen-agent") || ctx.lastAgent.id,
+                  id: tab.getAttribute("data-geckobridge-agent") || ctx.lastAgent.id,
                   name: tab.getAttribute("geckobridge-agent-name") || ctx.lastAgent.name,
                 });
               entries.push({

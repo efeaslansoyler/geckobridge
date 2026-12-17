@@ -90,7 +90,7 @@ function harness() {
       },
     },
     applyTheme(tab, theme) {
-      tab.setAttribute("data-zen-agent", theme.id);
+      tab.setAttribute("data-geckobridge-agent", theme.id);
       return theme;
     },
     readConfig: () => normalizeConfig(),
@@ -610,11 +610,11 @@ test("session menu pins explicit fixture tabs even when native context points el
     1,
   );
   assert.equal(
-    choices.find((node) => node.getAttribute("data-zen-site-list") === "blocklist").getAttribute("checked"),
+    choices.find((node) => node.getAttribute("data-geckobridge-site-list") === "blocklist").getAttribute("checked"),
     "true",
   );
   assert.equal(
-    choices.find((node) => node.getAttribute("data-zen-site") === "fixture.test").getAttribute("label"),
+    choices.find((node) => node.getAttribute("data-geckobridge-site") === "fixture.test").getAttribute("label"),
     "Block fixture.test",
   );
   assert.equal(
@@ -622,8 +622,11 @@ test("session menu pins explicit fixture tabs even when native context points el
       .length,
     1,
   );
-  assert.equal(choices.find((node) => node.getAttribute("data-zen-mode") === "auto").getAttribute("checked"), "true");
-  const rule = (value) => permissions.find((node) => node.getAttribute("data-zen-site-rule") === value);
+  assert.equal(
+    choices.find((node) => node.getAttribute("data-geckobridge-mode") === "auto").getAttribute("checked"),
+    "true",
+  );
+  const rule = (value) => permissions.find((node) => node.getAttribute("data-geckobridge-site-rule") === value);
   const clean = () => permissions.find((node) => node.getAttribute("label") === "Open agent tabs in clean container");
   assert.equal(rule("default").getAttribute("label"), "Default (auto)");
   rule("ask").listeners.get("command")();
@@ -656,8 +659,8 @@ test("session menu pins explicit fixture tabs even when native context points el
   context = [h.tabs.get(other)]; // why: Pass the popup's fixture tab explicitly because native menu setup may change contextTab.
   h.context.prepareTabMenu(win, [h.tabs.get(tabId)]);
   assert.throws(() => h.context.prepareTabMenu(win, [h.tabs.get(other)]), /same window/);
-  const a = menu.find((node) => node.getAttribute("data-zen-session") === "A");
-  const b = menu.find((node) => node.getAttribute("data-zen-session") === "B");
+  const a = menu.find((node) => node.getAttribute("data-geckobridge-session") === "A");
+  const b = menu.find((node) => node.getAttribute("data-geckobridge-session") === "B");
   assert(a && b);
   assert.notEqual(a.getAttribute("label"), b.getAttribute("label"));
   const release = menu.find((node) => node.id === "geckobridge-context-give-release");

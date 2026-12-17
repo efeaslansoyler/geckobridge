@@ -110,7 +110,7 @@ test("island switches clients, confirmation, pause and Claude selection without 
     assert.equal(el.querySelector(".stop").title, "Stop all agents");
     const expectTheme = (name, color) => {
       assert.equal(el.attrs.get("aria-label"), name);
-      assert.equal(el.attrs.get("--zen-agent-accent"), color);
+      assert.equal(el.attrs.get("--geckobridge-agent-accent"), color);
       assert.match(el.querySelector(".action").textContent, new RegExp(name));
       assert.equal(el.hidden, false);
     };
@@ -316,7 +316,7 @@ test("several agents share one row; question cards never change under the user",
     next.listeners.get("click")();
     assert.equal(el.querySelector(".message").textContent, "Codex wants to know");
     assert(!next.attrs.has("unseen"));
-    assert.equal(el.attrs.get("--zen-agent-accent"), "#a7e8d0", "the island takes the asking agent's color");
+    assert.equal(el.attrs.get("--geckobridge-agent-accent"), "#a7e8d0", "the island takes the asking agent's color");
     el.querySelector(".ok").listeners.get("click")();
     assert.deepEqual(answers.pop(), [token, "done", ""]);
     island.askEnded(second);

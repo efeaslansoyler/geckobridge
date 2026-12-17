@@ -22,38 +22,38 @@ const PICK_COLORS = [
 const PICK_CSS = `
   .box {
     position: fixed; box-sizing: border-box; pointer-events: none;
-    border: 2px solid var(--zen-agent-accent, #d97757); border-radius: 4px;
-    background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.12);
+    border: 2px solid var(--geckobridge-agent-accent, #d97757); border-radius: 4px;
+    background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.12);
     transition: left 0.06s, top 0.06s, width 0.06s, height 0.06s;
   }
   .box.picked {
     border-width: 3px;
-    border-color: var(--pick-color, var(--zen-agent-accent, #d97757));
-    box-shadow: 0 0 0 3px rgba(var(--pick-rgb, var(--zen-agent-rgb, 217, 119, 87)), 0.25), 0 0 18px rgba(var(--pick-rgb, var(--zen-agent-rgb, 217, 119, 87)), 0.48);
-    background: rgba(var(--pick-rgb, var(--zen-agent-rgb, 217, 119, 87)), 0.08);
+    border-color: var(--pick-color, var(--geckobridge-agent-accent, #d97757));
+    box-shadow: 0 0 0 3px rgba(var(--pick-rgb, var(--geckobridge-agent-rgb, 217, 119, 87)), 0.25), 0 0 18px rgba(var(--pick-rgb, var(--geckobridge-agent-rgb, 217, 119, 87)), 0.48);
+    background: rgba(var(--pick-rgb, var(--geckobridge-agent-rgb, 217, 119, 87)), 0.08);
   }
   .box.picked[data-active] {
-    box-shadow: 0 0 0 4px rgba(var(--pick-rgb, var(--zen-agent-rgb, 217, 119, 87)), 0.44), 0 0 26px rgba(var(--pick-rgb, var(--zen-agent-rgb, 217, 119, 87)), 0.72);
+    box-shadow: 0 0 0 4px rgba(var(--pick-rgb, var(--geckobridge-agent-rgb, 217, 119, 87)), 0.44), 0 0 26px rgba(var(--pick-rgb, var(--geckobridge-agent-rgb, 217, 119, 87)), 0.72);
   }
   .box.region {
     border-style: dashed;
-    background: rgba(var(--pick-rgb, var(--zen-agent-rgb, 217, 119, 87)), 0.14);
+    background: rgba(var(--pick-rgb, var(--geckobridge-agent-rgb, 217, 119, 87)), 0.14);
   }
   .box.region-draft {
-    border: 2px dashed var(--zen-agent-accent, #d97757);
-    background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.16);
+    border: 2px dashed var(--geckobridge-agent-accent, #d97757);
+    background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.16);
     transition: none;
   }
   .label {
     position: fixed; pointer-events: none;
     padding: 2px 7px; border-radius: 999px;
-    background: var(--zen-agent-accent, #d97757); color: var(--zen-agent-foreground, #fff);
+    background: var(--geckobridge-agent-accent, #d97757); color: var(--geckobridge-agent-foreground, #fff);
     font: 600 11px/1.4 system-ui, sans-serif; white-space: nowrap;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
   .label[data-picked] {
-    background: var(--pick-color, var(--zen-agent-accent, #d97757));
-    color: var(--pick-fg, var(--zen-agent-foreground, #fff));
+    background: var(--pick-color, var(--geckobridge-agent-accent, #d97757));
+    color: var(--pick-fg, var(--geckobridge-agent-foreground, #fff));
   }
   .label span { font-weight: 400; opacity: 0.85; }
   .hint {
@@ -63,7 +63,7 @@ const PICK_CSS = `
     background: rgba(20, 20, 20, 0.88); color: #fff;
     font: 12px/1.4 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
-  .hint .count { font-weight: 600; white-space: nowrap; color: var(--zen-agent-accent, #d97757); }
+  .hint .count { font-weight: 600; white-space: nowrap; color: var(--geckobridge-agent-accent, #d97757); }
   .hint .crumb {
     max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     opacity: 0.78; font-family: ui-monospace, monospace; font-size: 11px;

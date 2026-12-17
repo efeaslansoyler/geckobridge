@@ -14,10 +14,10 @@ const SPARK =
 export const ISLAND_CSS = `
   #${ISLAND_ID} {
     /* default agent colors; applyTheme overrides them inline */
-    --zen-agent-accent: #d97757;
-    --zen-agent-hover: #e08667;
-    --zen-agent-rgb: 217, 119, 87;
-    --zen-agent-foreground: #fff;
+    --geckobridge-agent-accent: #d97757;
+    --geckobridge-agent-hover: #e08667;
+    --geckobridge-agent-rgb: 217, 119, 87;
+    --geckobridge-agent-foreground: #fff;
     --island-surface: rgba(14, 14, 14, 0.94);
     --island-text: #f3f3f3;
     --island-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
@@ -220,9 +220,9 @@ export const ISLAND_CSS = `
 
       &:hover { background: var(--island-fill-hover); }
       &.primary {
-        background: var(--zen-agent-accent);
-        color: var(--zen-agent-foreground);
-        &:hover { background: var(--zen-agent-hover); }
+        background: var(--geckobridge-agent-accent);
+        color: var(--geckobridge-agent-foreground);
+        &:hover { background: var(--geckobridge-agent-hover); }
       }
     }
 
@@ -235,7 +235,7 @@ export const ISLAND_CSS = `
       opacity: 0.55;
 
       &:hover { opacity: 1; background: var(--island-fill); }
-      &[mode="ask"] { opacity: 0.9; color: var(--zen-agent-accent); }
+      &[mode="ask"] { opacity: 0.9; color: var(--geckobridge-agent-accent); }
     }
 
     /* take over: on the row of the tab the user looks at; the same place gives it back */
@@ -244,9 +244,9 @@ export const ISLAND_CSS = `
       font-size: 11px;
       &[hidden] { display: none; }
       &[on] {
-        background: var(--zen-agent-accent);
-        color: var(--zen-agent-foreground);
-        &:hover { background: var(--zen-agent-hover); }
+        background: var(--geckobridge-agent-accent);
+        color: var(--geckobridge-agent-foreground);
+        &:hover { background: var(--geckobridge-agent-hover); }
       }
     }
     &[taken] .workers .mode, &[taken]:not([state="working"]) .workers .stop { display: none; }
@@ -280,11 +280,11 @@ export const ISLAND_CSS = `
     &[state="stopped"] .stop {
       width: auto;
       padding: 0 12px;
-      background: var(--zen-agent-accent);
-      color: var(--zen-agent-foreground);
+      background: var(--geckobridge-agent-accent);
+      color: var(--geckobridge-agent-foreground);
 
       &::before { display: none; }
-      &:hover { background: var(--zen-agent-hover); }
+      &:hover { background: var(--geckobridge-agent-hover); }
     }
     &:is([state="picking"], [state="compose"], [state="sent"]) .main .stop { display: none; }
     &:is([state="picking"], [state="compose"], [state="sent"]) .spark { animation: none; }
@@ -337,7 +337,7 @@ export const ISLAND_CSS = `
       font: inherit;
       line-height: 1.4;
 
-      &:focus { box-shadow: inset 0 0 0 1px rgba(var(--zen-agent-rgb), 0.7); }
+      &:focus { box-shadow: inset 0 0 0 1px rgba(var(--geckobridge-agent-rgb), 0.7); }
       /* the note on an approval question: one line, sent with either button */
       &.answer-note { height: 32px; }
       &::placeholder { color: rgba(243, 243, 243, 0.45); }
@@ -406,7 +406,7 @@ export const ISLAND_CSS = `
       }
       & button.note-btn[has-note] {
         opacity: 1;
-        background: rgba(var(--zen-agent-rgb), 0.3);
+        background: rgba(var(--geckobridge-agent-rgb), 0.3);
       }
       & textarea.pick-item-note {
         width: 100%;
@@ -589,7 +589,7 @@ export const ISLAND_CSS = `
       min-height: 19px;
       padding: 1px 2px;
       border-radius: 5px;
-      &[status="running"] { background: rgba(var(--zen-agent-rgb), 0.14); }
+      &[status="running"] { background: rgba(var(--geckobridge-agent-rgb), 0.14); }
       &[status="error"] { background: rgba(248, 113, 113, 0.12); }
     }
     & .tl-dot {
@@ -599,7 +599,7 @@ export const ISLAND_CSS = `
       font-size: 10.5px;
       font-weight: 700;
       &[status="running"] {
-        color: var(--zen-agent-accent);
+        color: var(--geckobridge-agent-accent);
         animation: geckobridge-rec 1.1s ease-in-out infinite;
       }
       &[status="ok"] { color: #34d399; }
@@ -700,6 +700,6 @@ ${REVIEW_CSS}
     to { rotate: 1turn; }
   }
   @keyframes geckobridge-glow {
-    50% { box-shadow: var(--island-shadow), inset 0 0 0 1px rgba(var(--zen-agent-rgb), 0.6), 0 0 18px rgba(var(--zen-agent-rgb), 0.45); }
+    50% { box-shadow: var(--island-shadow), inset 0 0 0 1px rgba(var(--geckobridge-agent-rgb), 0.6), 0 0 18px rgba(var(--geckobridge-agent-rgb), 0.45); }
   }
 `;

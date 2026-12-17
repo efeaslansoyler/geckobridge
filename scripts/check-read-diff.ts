@@ -159,7 +159,7 @@ try {
   await chrome(`(() => {
     const tab=h.findTab(${tabId}), win=tab.ownerDocument.defaultView;
     h.prepareTabMenu(win,[tab]);
-    const item=[...win.document.getElementById('tabContextMenu').querySelectorAll('[data-zen-session]')].find(item=>item.getAttribute('data-zen-session')===${JSON.stringify(sessionB)});
+    const item=[...win.document.getElementById('tabContextMenu').querySelectorAll('[data-geckobridge-session]')].find(item=>item.getAttribute('data-geckobridge-session')===${JSON.stringify(sessionB)});
     if(!item)throw new Error('Fixture session menu missing');item.doCommand();return true;
   })()`);
   // why: Shared tabs need per-session baselines so one reader cannot overwrite another's baseline.

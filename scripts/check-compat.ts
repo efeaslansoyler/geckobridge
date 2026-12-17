@@ -66,7 +66,7 @@ for (const name of ["claude-code", "codex-mcp-client", "Example Agent"]) {
         code: `(() => {
       const tab=h.findTab(${tabId});
       const island=tab.ownerDocument.getElementById('geckobridge-island');
-      return {tabAgent:tab.getAttribute('data-zen-agent'),islandAgent:island.getAttribute('data-zen-agent'),label:island.getAttribute('aria-label'),accent:tab.style.getPropertyValue('--zen-agent-accent')};
+      return {tabAgent:tab.getAttribute('data-geckobridge-agent'),islandAgent:island.getAttribute('data-geckobridge-agent'),label:island.getAttribute('aria-label'),accent:tab.style.getPropertyValue('--geckobridge-agent-accent')};
     })()`,
       }),
     );
