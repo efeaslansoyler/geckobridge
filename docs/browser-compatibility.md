@@ -1,9 +1,40 @@
 # Browser compatibility
 
+For setup, see the [installation guide](installation.md).
+
+## Automated weekly checks
+
+[Browser Compatibility](../.github/workflows/compat.yml) runs every Monday at 06:00 UTC
+(09:00 in Türkiye) and on manual dispatch. Each job runs a browser in an isolated [headless sandbox](../scripts/sandbox.ts)
+on Linux (`ubuntu-latest`), Windows (`windows-latest`) or macOS ARM64 (`macos-latest`).
+The [suite](../scripts/compat-ci.ts) runs 15 checks per browser plus a workspace check for Zen.
+Waterfox uses the native file-handling dialog in the download check.
+
+The [December 17, 2026 run](https://github.com/efeaslansoyler/zen-browser-mcp/actions/runs/50063851031)
+passed all 18 browser and OS combinations (273/273 checks). The table shows the versions
+reported by `application.ini`, which can differ from package versions.
+
+| Browser | Linux | Windows | macOS ARM64 | Checks passed per OS |
+| --- | --- | --- | --- | --- |
+| Zen | 1.26b | 1.25.1b | 1.26b | 16/16 |
+| Firefox | 162.0.1 | 162.0.1 | 162.0.1 | 15/15 |
+| Firefox ESR | 153.9.0 | 153.9.0 | 153.9.0 | 15/15 |
+| LibreWolf | 162.0.1 | 162.0.1 | 162.0.1 | 15/15 |
+| Floorp | 12.21.6@162.0.1 | 12.21.0@159.0 | 12.21.6@162.0.1 | 15/15 |
+| Waterfox | 153.9.0 | 153.9.0 | 153.9.0 | 15/15 |
+
+The macOS jobs run natively on Apple Silicon. Intel Macs and visible macOS UI interactions
+such as opening an extension panel or using the system clipboard remain unverified by this suite.
+
+Each complete run writes a summary and uploads `results.json` as the `compat-matrix-json` artifact.
+Scheduled runs on `main` and manual runs on `main` with `publish_results=true` also publish
+the report to the `compat-data` branch. Missing or duplicate results block publication.
+
+## Linux live verification
+
 Tested November 20, 2026 on Linux x86-64. The original matrix used `840d09c`, with recording
 checks added at `378033b`. Download tracking, native dialog handling, and the affected input,
 extension and clipboard checks were rechecked through `c5d6475`.
-For setup, see the [installation guide](installation.md).
 
 | Browser | Package version | Build ID |
 | --- | --- | --- |
@@ -14,7 +45,7 @@ For setup, see the [installation guide](installation.md).
 | [Floorp](https://github.com/Floorp-Projects/Floorp/releases/tag/v12.21.2) | 12.21.2 (Gecko 160.0.1) | 20261113033321 |
 | [Waterfox](https://www.waterfox.com/download/) | 6.7.8 (Gecko 153.7.0) | 20261106162521 |
 
-## Live checks
+### Live checks
 
 **Pass** means the listed check completed. **Pass on retry** marks a check with an intermittent
 failure followed by a pass in a fresh profile. **N/A** means a Zen-specific check.
@@ -98,7 +129,7 @@ Notes for Windows:
 - The Web Vitals fixture measured TTFB, FCP, LCP and INP wherever it passed. CLS was unsupported
   in those builds. These were local measurements of the same fixture.
 
-## Test setup
+## Linux test setup
 
 Each upstream package ran from a writable local copy with its own disposable profile, XDG
 config, data, state, cache and runtime directories, MCP socket, download folder, Xvfb display,
@@ -112,19 +143,5 @@ listed scripts sequentially with the same XDG environment and `ZEN_MCP_SOCKET`. 
 check uses `xclip` on X11 and `wl-clipboard` on Wayland. Close the disposable browser after the
 checks. The [contributor guide](../CONTRIBUTING.md#live-checks) describes the fixture coverage.
 
-This matrix covers the Linux packages listed above plus the Windows Zen 1.26b verification
-section. macOS, mobile, Flatpak and Snap were outside the automated matrix. Unit tests cover
-additional bridge and recipe behavior. Real conversation delivery through `check-pick-delivery.ts`
-was excluded.
-
-## Automated weekly checks
-
-[`.github/workflows/compat.yml`](../.github/workflows/compat.yml) runs the headless live check
-suite (`scripts/compat-ci.ts`) every Monday at 06:00 UTC (09:00 UTC+3) and on manual `workflow_dispatch` across
-Zen, Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox on both Linux (`ubuntu-latest`) and
-Windows (`windows-latest`).
-
-On `main`, the workflow publishes the merged `results.json` to the orphan `compat-data` branch and
-writes a summary table to the GitHub Actions run. Every matrix job installs the latest upstream
-browser build in an isolated headless sandbox (`scripts/sandbox.ts`) without affecting any user
-profile.
+The weekly suite and the manual checks above exclude mobile browsers, Flatpak, Snap and
+real conversation delivery through `check-pick-delivery.ts`.

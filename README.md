@@ -31,9 +31,10 @@ your logins, real input, and an island at the top of the window that shows what 
 You need Node.js 22+, Linux, Windows or macOS, and a Zen or Firefox-based browser installed in a
 folder you can write to (with `sudo` or Windows UAC elevation if needed).
 
-> [!WARNING]
-> **macOS is untested. Use it at your own risk.** The code has macOS paths, but every test
-> so far ran on Linux. Reports of what works and what doesn't are welcome.
+> [!NOTE]
+> [Weekly headless checks](docs/browser-compatibility.md#automated-weekly-checks) cover Zen,
+> Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox on Linux, Windows and macOS (Apple Silicon).
+> The macOS checks exclude Intel Macs and interactions with visible browser windows.
 
 ```sh
 npm install -g zen-browser-mcp

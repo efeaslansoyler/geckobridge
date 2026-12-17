@@ -6,7 +6,7 @@ import { startSandbox, stopSandbox } from "./sandbox.ts";
 
 const CHECKOUT = fileURLToPath(new URL("..", import.meta.url));
 const BROWSER_ORDER = ["zen", "firefox", "firefox-esr", "librewolf", "floorp", "waterfox"];
-const OS_ORDER = ["linux", "windows"];
+const OS_ORDER = ["linux", "windows", "macos"];
 const BASE_CHECKS = [
   "compat",
   "screenshots",
@@ -108,7 +108,9 @@ async function runSuite(flags: Record<string, string | boolean>) {
   const browser = String(flags.browser ?? "");
   const installDir = String(flags.dir ?? "");
   const out = String(flags.out ?? "");
-  const osName = String(flags.os ?? (process.platform === "win32" ? "windows" : "linux"));
+  const osName = String(
+    flags.os ?? (process.platform === "win32" ? "windows" : process.platform === "darwin" ? "macos" : "linux"),
+  );
   const allowFail = Boolean(flags["allow-fail"]);
   if (!browser || !installDir || !out) {
     throw new Error(
@@ -223,14 +225,16 @@ function collectJsonFiles(dir: string): string[] {
 }
 
 function sortEntries(entries: MatrixEntry[]) {
-  const rank = (list: string[], value: string) => {
-    const idx = list.indexOf(value);
-    return idx === -1 ? list.length : idx;
-  };
-  return entries.sort(
-    (a, b) =>
-      rank(BROWSER_ORDER, a.browser) - rank(BROWSER_ORDER, b.browser) || rank(OS_ORDER, a.os) - rank(OS_ORDER, b.os),
-  );
+  const expected = BROWSER_ORDER.flatMap((browser) => OS_ORDER.map((os) => `${os}/${browser}`));
+  const missing = new Set(expected);
+  const results = new Map<string, MatrixEntry>();
+  for (const entry of entries) {
+    const key = `${entry.os}/${entry.browser}`;
+    if (!missing.delete(key)) throw new Error(`Unexpected or duplicate compatibility result: ${key}`);
+    results.set(key, entry);
+  }
+  if (missing.size) throw new Error(`Missing compatibility results: ${[...missing].join(", ")}`);
+  return expected.map((key) => results.get(key)!);
 }
 
 function formatSummary(entries: MatrixEntry[], checkedAt: string, commit: string | null) {
@@ -295,7 +299,7 @@ function mergeResults(flags: Record<string, string | boolean>) {
   if (summaryPath) fs.appendFileSync(summaryPath, md);
   else console.log(md);
 
-  if (failed > 0 || entries.length === 0) process.exitCode = 1;
+  if (failed > 0) process.exitCode = 1;
 }
 
 const [cmd, ...rest] = process.argv.slice(2);

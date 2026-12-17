@@ -4,11 +4,13 @@
 
 - Node.js 22 or newer.
 - An MCP client: Claude Code, Codex, OpenCode or any client that runs a local stdio server.
-- Linux, Windows, or macOS (tested with headless Zen and Firefox), and a Gecko browser installed
-  in a folder you can write to (with `sudo` on Linux/macOS or UAC elevation on Windows if needed).
-  The [compatibility matrix](browser-compatibility.md) lists the tested Linux builds of Zen,
-  Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox. Flatpak and Snap installations are
-  read-only and not supported.
+- Linux, Windows or macOS and a Gecko browser installed in a folder you can write to
+  (with `sudo` on Linux/macOS or UAC elevation on Windows if needed). Flatpak and Snap
+  installations are read-only and unsupported.
+
+The [weekly compatibility checks](browser-compatibility.md#automated-weekly-checks) run Zen,
+Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox headless on all three platforms.
+On macOS, they cover Apple Silicon (ARM64) and exclude Intel Macs and visible browser UI.
 
 ## Install
 
