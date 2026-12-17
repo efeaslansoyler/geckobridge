@@ -8,15 +8,20 @@ on:
       - "browser/MacChild.sys.*"
       - "browser/main.js"
       - "browser/actors/**"
+      - "src/doctor.ts"
       - "src/install.ts"
       - "src/mac-child.ts"
+      - "src/mac-signing.ts"
       - "scripts/sandbox.ts"
       - "scripts/check-macos-sandbox.ts"
+      - "scripts/check-macos-signing.ts"
       - "scripts/check-clickables.ts"
       - "scripts/check-compat.ts"
       - "scripts/check-inspection.ts"
       - "scripts/check-read-diff.ts"
       - "scripts/support/fixture.ts"
+      - "test/mac-signing.test.mjs"
+      - "test/macos-sandbox.test.mjs"
 
 permissions:
   contents: read
@@ -53,11 +58,13 @@ jobs:
 
           for (const browser of ["Zen", "Firefox"]) {
             console.log("::group::" + browser);
-            const { runtime, copy, env } = await startSandbox(`${process.env.RUNNER_TEMP}/${browser}/${browser}.app`);
+            const original = `${process.env.RUNNER_TEMP}/${browser}/${browser}.app`;
+            const { runtime, copy, env } = await startSandbox(original);
             const run = (...args) => execFileSync(process.execPath, args, {
               env: { ...process.env, ...env }, stdio: "inherit", timeout: 120000,
             });
             try {
+              run("scripts/check-macos-signing.ts", "--original", original, "--sandbox-copy", copy);
               run("scripts/check-macos-sandbox.ts", "--baseline");
               run("scripts/gbctl.ts", "reload");
               for (const check of ["macos-sandbox", "compat", "clickables", "read-diff", "inspection"])

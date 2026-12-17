@@ -7,6 +7,13 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
+### Added
+
+- On macOS, `geckobridge doctor` reports Gatekeeper quarantine and `codesign` status for
+  loaded `.app` bundles (distinguishing the expected autoconfig resource-seal change from
+  unexpected signature errors), and `geckobridge install` avoids modifying a newly downloaded
+  `.app` that still awaits first Gatekeeper approval (#143).
+
 ## [0.5.0] - 2026-12-17
 
 ### Changed
