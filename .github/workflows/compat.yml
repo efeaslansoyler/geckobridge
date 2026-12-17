@@ -2,7 +2,8 @@ name: Browser Compatibility
 
 on:
   schedule:
-    - cron: "0 4 * * 1"
+    # Monday 09:00 TRT (UTC+3)
+    - cron: "0 6 * * 1"
   workflow_dispatch:
     inputs:
       publish_results:
