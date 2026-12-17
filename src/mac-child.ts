@@ -6,7 +6,7 @@ import { isChildGeneration, MACOS_CHILD_FILES } from "../browser/MacChild.sys.mj
 import { NAME } from "./paths.ts";
 
 export const childRoot = path.join(os.homedir(), "Library", "Application Support", NAME, "Extensions", "child");
-const generations = (root: string) =>
+export const childGenerations = (root: string) =>
   fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory()
     ? fs
         .readdirSync(root, { withFileTypes: true })
@@ -17,8 +17,12 @@ const generations = (root: string) =>
 const regular = (file: string) => fs.lstatSync(file, { throwIfNoEntry: false })?.isFile();
 
 export function childActorStatus(source: string, version: string, root = childRoot) {
-  const dirs = generations(root);
+  const dirs = childGenerations(root);
   for (const dir of dirs) {
+    if (
+      ["actors", "vendor"].some((part) => !fs.lstatSync(path.join(dir, part), { throwIfNoEntry: false })?.isDirectory())
+    )
+      continue;
     const marker = path.join(dir, ".version");
     if (!regular(marker) || fs.readFileSync(marker, "utf8") !== version + "\n") continue;
     if (
@@ -51,11 +55,4 @@ export function stageMacChild(source: string, version: string, root = childRoot)
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-}
-
-export function removeMacChildren(root = childRoot) {
-  for (const dir of generations(root)) {
-    if (regular(path.join(dir, ".version"))) fs.rmSync(dir, { recursive: true });
-  }
-  if (fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory() && !fs.readdirSync(root).length) fs.rmdirSync(root);
 }

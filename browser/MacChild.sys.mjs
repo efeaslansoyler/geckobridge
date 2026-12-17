@@ -34,6 +34,13 @@ export function macChildDirectory({ root, dir, version, localFile, readTextFile,
   for (const entry of base.directoryEntries) {
     if (!isChildGeneration(entry.leafName) || entry.isSymlink() || !entry.isDirectory()) continue;
     if (!matches(`${entry.path}/.version`, version + "\n")) continue;
+    if (
+      ["actors", "vendor"].some((part) => {
+        const folder = localFile(`${entry.path}/${part}`);
+        return !folder.exists() || folder.isSymlink() || !folder.isDirectory();
+      })
+    )
+      continue;
     if (sources.every(({ rel, text }) => matches(`${entry.path}/${rel}`, text))) return entry;
   }
   const id = Services.uuid.generateUUID().toString().slice(1, -1);

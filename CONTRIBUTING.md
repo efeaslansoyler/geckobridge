@@ -65,8 +65,8 @@ temporal dead zone mistakes and missing wiring.
 ## Live checks
 
 Run `node scripts/sandbox.ts check` for the headless regression suite on Linux or macOS.
-On macOS the default is `/Applications/Zen.app`. Pass another `.app` to test its disposable copy. Pass a Zen
-installation directory after `check` if it is outside `/opt/zen-browser-bin`. The command starts
+Pass a browser installation directory or `.app` after `check` to override the default
+(`/opt/zen-browser-bin` on Linux and `/Applications/Zen.app` on macOS). The command starts
 a disposable browser, pins the checks to its socket and runs click outcomes, clickables,
 stale refs, hit testing, loading reads, read diffs and cancellation in order. It stops at
 the first failure or two-minute per-script timeout and removes the sandbox on success or
@@ -202,7 +202,8 @@ through a pull request.
 
 - Branch from `origin/main` with a prefix such as `fix/`, `feat/` or `docs/`, and put
   `Closes #<issue>` in the pull request body.
-- It can merge when CI is green, the matching live checks passed for a `browser/` change (the macOS sandbox workflow covers a subset) and the maintainer approved.
+- It can merge when CI is green, the matching live checks passed for a `browser/` change
+  and the maintainer approved. The macOS sandbox workflow covers a subset of the live checks.
 - Open an issue first for a new feature or a change in behavior, so the approach can be agreed
   before you write it.
 - Keep one topic per pull request. It is squash-merged, so its title becomes the commit

@@ -16,6 +16,7 @@ change tool names, parameters or results.
 
 - On macOS, web pages can load the content actor under the default sandbox, so reads,
   searches and clicks no longer time out (#102).
+- Uninstall preserves unrelated files alongside staged macOS actors and unmarked autoconfig files.
 
 ## [0.4.0] - 2026-12-17
 

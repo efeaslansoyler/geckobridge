@@ -5,8 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { MACOS_CHILD_FILES, macChildDirectory } from "../browser/MacChild.sys.mjs";
-import { removeLegacyChild, syncBrowserFiles } from "../dist/install.js";
-import { childActorStatus, stageMacChild, removeMacChildren } from "../dist/mac-child.js";
+import { removeMacChildren, syncBrowserFiles } from "../dist/install.js";
+import { childActorStatus, stageMacChild } from "../dist/mac-child.js";
 import { VERSION } from "../dist/paths.js";
 
 function fixture(t) {
@@ -155,17 +155,61 @@ test("doctor checks a custom browser only with its loader and compares the insta
 });
 
 test("uninstall leaves unrelated files and legacy directories without an owned loader alone", (t) => {
-  const { root, source, browser, loader } = fixture(t);
+  const { home, root, source, browser, loader } = fixture(t);
+  function uninstall() {
+    const run = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import { uninstall } from "./dist/install.js";
+      Object.defineProperty(process, "platform", {value: "darwin"});
+      await uninstall(["--browser",process.env.TEST_BROWSER]);
+    `,
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          HOME: home,
+          USERPROFILE: home,
+          XDG_DATA_HOME: path.dirname(source),
+          TEST_BROWSER: browser,
+        },
+      },
+    );
+    assert.equal(run.status, 0, run.stderr);
+  }
   stageMacChild(source, "dev", root);
+  const staged = path.join(root, fs.readdirSync(root)[0]);
+  fs.writeFileSync(path.join(staged, "keep"), "user file");
   fs.mkdirSync(path.join(root, "unrelated"));
   removeMacChildren(root);
-  assert.deepEqual(fs.readdirSync(root), ["unrelated"]);
+  assert.deepEqual(fs.readdirSync(staged), ["keep"]);
+  assert(fs.existsSync(path.join(root, "unrelated")));
   const legacy = path.join(browser, "zen-mcp-child");
   fs.cpSync(source, legacy, { recursive: true });
   fs.writeFileSync(path.join(legacy, "keep"), "unrelated");
-  removeLegacyChild(browser);
+  fs.writeFileSync(path.join(browser, "zen-mcp.cfg"), "// unrelated");
+  uninstall();
+  assert.equal(fs.readFileSync(path.join(browser, "zen-mcp.cfg"), "utf8"), "// unrelated");
   assert(fs.existsSync(path.join(legacy, ".version")));
   loader();
-  removeLegacyChild(browser);
+  uninstall();
   assert.deepEqual(fs.readdirSync(legacy), ["keep"]);
+});
+
+test("a linked helper directory cannot be reused as a Seatbelt-readable generation", (t) => {
+  const { source, root } = fixture(t);
+  stageMacChild(source, "dev", root);
+  const dir = path.join(root, fs.readdirSync(root)[0]);
+  const vendor = path.join(dir, "vendor");
+  fs.renameSync(vendor, path.join(dir, "old-vendor"));
+  fs.symlinkSync(path.join(source, "vendor"), vendor, process.platform === "win32" ? "junction" : "dir");
+  assert.equal(childActorStatus(source, "dev", root), "outdated");
+  stageMacChild(source, "dev", root);
+  assert.equal(childActorStatus(source, "dev", root), "current");
+  removeMacChildren(root);
+  assert(fs.existsSync(path.join(source, "vendor/axe.min.js")));
 });

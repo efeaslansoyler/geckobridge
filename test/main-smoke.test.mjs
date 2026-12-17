@@ -111,3 +111,66 @@ test("a reload with no browser window starts at once instead of waiting for star
   assert.equal(context.zenMcpRunning, context.zenMcpVersion);
   context.zenMcpStop();
 });
+
+test("a failed macOS reload binds the previous snapshot before registering its actor again", () => {
+  const substitutions = new Map();
+  const bindings = [];
+  const resource = {
+    QueryInterface: () => resource,
+    setSubstitution: (name, uri) => substitutions.set(name, uri),
+  };
+  const snapshot = { spec: "file:///old/" };
+  const io = Object.create(gecko.Services.io, {
+    getProtocolHandler: { value: () => resource },
+    newFileURI: { value: (file) => (file === snapshot ? file : { spec: "file:///bridge/" }) },
+  });
+  const Services = Object.create(gecko.Services, {
+    appinfo: { value: { OS: "Darwin", platformVersion: "162.0", name: "Zen", version: "1.26b" } },
+    io: { value: io },
+    tm: { value: { dispatchToMainThread: (fn) => fn() } },
+    scriptloader: {
+      value: {
+        loadSubScript() {
+          resource.setSubstitution("zenmcp-child", { spec: "file:///failed/" });
+          throw new Error("failed after binding the new snapshot");
+        },
+      },
+    },
+  });
+  let commands;
+  const ChromeUtils = Object.create(gecko.ChromeUtils, {
+    importESModule: {
+      value(url) {
+        if (url.includes("/MacChild.sys.mjs")) return { macChildDirectory: () => snapshot };
+        const mod = gecko.ChromeUtils.importESModule(url);
+        if (url.includes("/BridgeUpdate.sys.mjs"))
+          return {
+            bridgeUpdate(ctx, reload) {
+              commands = ctx.commands;
+              return mod.bridgeUpdate(ctx, reload);
+            },
+          };
+        return mod;
+      },
+    },
+    registerWindowActor: {
+      value(_name, spec) {
+        bindings.push([substitutions.get("zenmcp-child").spec, spec.child.esModuleURI]);
+      },
+    },
+  });
+  const context = vm.createContext({
+    ...gecko,
+    Services,
+    ChromeUtils,
+    zenMcpDir: "/bridge",
+    zenMcpRunning: 0,
+    console,
+  });
+  vm.runInContext(fs.readFileSync(new URL("main.js", dir), "utf8"), context, { filename: "main.js" });
+  assert.equal(context.zenMcpStartError, undefined);
+  commands.reload();
+  assert.match(context.zenMcpStartError, /failed after binding/);
+  assert.deepEqual(bindings, Array(2).fill(["file:///old/", "resource://zenmcp-child/actors/ZenMcpChild.sys.mjs?v=1"]));
+  context.zenMcpStop();
+});
