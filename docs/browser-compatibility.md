@@ -116,3 +116,15 @@ This matrix covers the Linux packages listed above plus the Windows Zen 1.26b ve
 section. macOS, mobile, Flatpak and Snap were outside the automated matrix. Unit tests cover
 additional bridge and recipe behavior. Real conversation delivery through `check-pick-delivery.ts`
 was excluded.
+
+## Automated weekly checks
+
+[`.github/workflows/compat.yml`](../.github/workflows/compat.yml) runs the headless live check
+suite (`scripts/compat-ci.ts`) every Monday at 04:00 UTC and on manual `workflow_dispatch` across
+Zen, Firefox, Firefox ESR, LibreWolf, Floorp and Waterfox on both Linux (`ubuntu-latest`) and
+Windows (`windows-latest`).
+
+On `main`, the workflow publishes the merged `results.json` to the orphan `compat-data` branch and
+writes a summary table to the GitHub Actions run. Every matrix job installs the latest upstream
+browser build in an isolated headless sandbox (`scripts/sandbox.ts`) without affecting any user
+profile.
