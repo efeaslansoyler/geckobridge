@@ -8,6 +8,18 @@ updates:
       npm:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+    ignore:
+      # scripts/check-inspection.ts loads UMD builds removed in React 19
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+      # typescript-eslint peer range is >=4.8.4 <6.1.0
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # keep @types/node aligned with the supported Node 22/24 CI matrix
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
