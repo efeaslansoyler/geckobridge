@@ -82,6 +82,7 @@ function harness({ mode = "auto", custom = null, risk = {} } = {}) {
     policy,
     readConfig: () => ({ mode, sites: { mode: "blocklist", blocklist: [], allowlist: [] } }),
     readPermissions: () => custom,
+    permissionMode: () => mode,
     rule: (key) => ruleOf(key, mode, custom),
     isSensitive: () => false,
     hostOf: (b) => b.currentURI.host,

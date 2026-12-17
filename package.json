@@ -8,6 +8,7 @@
   },
   "files": [
     "dist",
+    "config.schema.json",
     "browser",
     "skills",
     "README.md",

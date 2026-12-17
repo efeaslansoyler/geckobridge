@@ -3,7 +3,7 @@ const { agentTheme, applyTheme, agentIcon } = ChromeUtils.importESModule(
 );
 
 const XHTML = "http://www.w3.org/1999/xhtml";
-const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
+
 const ID = "geckobridge-pip";
 const DEFAULT_WIDTH = 360;
 const MIN_WIDTH = 240;
@@ -319,6 +319,7 @@ export class AgentPip {
   }
 
   attach(win) {
+    const L = this.#actions.L ?? ((en) => en);
     if (this.#windows.has(win)) return;
     const doc = win.document;
     const node = (tag, cls, text = "") => {
@@ -333,7 +334,6 @@ export class AgentPip {
     el.id = ID;
     el.hidden = true;
     el.setAttribute("role", "region");
-    el.setAttribute("aria-label", L("Agent pop-out view", "Ajan pop-out görünümü"));
 
     const stage = node("div", "stage");
     const canvas = node("canvas");
@@ -350,25 +350,25 @@ export class AgentPip {
     const action = node("span", "action");
     meta.append(host, action);
     const closeBtn = node("button", "icon-btn close", "×");
-    closeBtn.title = L("Close pop-out", "Pop-out'u kapat");
+
     top.append(agentIconEl, meta, closeBtn);
 
-    const pausedBanner = node("div", "paused-banner", L("Agents stopped", "Ajanlar durduruldu"));
+    const pausedBanner = node("div", "paused-banner");
 
     const bottom = node("div", "bottom");
     const navGroup = node("div", "group");
     const prevBtn = node("button", "icon-btn prev", "◀");
-    prevBtn.title = L("Previous agent tab", "Önceki ajan sekmesi");
+
     const count = node("span", "count");
     const nextBtn = node("button", "icon-btn next", "▶");
-    nextBtn.title = L("Next agent tab", "Sonraki ajan sekmesi");
-    const followBtn = node("button", "follow", L("Auto", "Oto"));
-    followBtn.title = L("Automatically follow active agent tab", "Aktif ajan sekmesini otomatik takip et");
+
+    const followBtn = node("button", "follow");
+
     navGroup.append(prevBtn, count, nextBtn, followBtn);
 
     const actGroup = node("div", "group");
-    const gotoBtn = node("button", "goto", L("Go to tab", "Sekmeye git"));
-    const takeBtn = node("button", "take", L("Take over", "Devral"));
+    const gotoBtn = node("button", "goto");
+    const takeBtn = node("button", "take");
     const stopBtn = node("button", "stop", L("Stop", "Durdur"));
     actGroup.append(gotoBtn, takeBtn, stopBtn);
 
@@ -376,13 +376,26 @@ export class AgentPip {
     overlay.append(top, pausedBanner, bottom);
 
     const resizeHandle = node("div", "resize");
-    resizeHandle.title = L("Drag to resize", "Boyutlandırmak için sürükle");
 
     stage.append(canvas, badge, overlay, resizeHandle);
     el.append(stage);
     doc.documentElement.append(el);
 
+    const localize = () => {
+      el.setAttribute("aria-label", L("Agent pop-out view", "Ajan pop-out görünümü"));
+      closeBtn.title = L("Close pop-out", "Pop-out'u kapat");
+      pausedBanner.textContent = L("Agents stopped", "Ajanlar durduruldu");
+      prevBtn.title = L("Previous agent tab", "Önceki ajan sekmesi");
+      nextBtn.title = L("Next agent tab", "Sonraki ajan sekmesi");
+      followBtn.textContent = L("Auto", "Oto");
+      followBtn.title = L("Automatically follow active agent tab", "Aktif ajan sekmesini otomatik takip et");
+      gotoBtn.textContent = L("Go to tab", "Sekmeye git");
+      takeBtn.textContent = L("Take over", "Devral");
+      resizeHandle.title = L("Drag to resize", "Boyutlandırmak için sürükle");
+    };
+    localize();
     const parts = {
+      localize,
       win,
       el,
       stage,
@@ -542,6 +555,10 @@ export class AgentPip {
     this.#renderWindow(win, parts, this.#eligibleEntries(), this.#resolvedEntry());
   }
 
+  localize() {
+    for (const parts of this.#windows.values()) parts.localize();
+  }
+
   detach(win) {
     const parts = this.#windows.get(win);
     if (!parts) return;
@@ -649,6 +666,7 @@ export class AgentPip {
   }
 
   #renderWindow(win, parts, entries, current) {
+    const L = this.#actions.L ?? ((en) => en);
     const { el, agentIconEl, host, action, badgeText, prevBtn, nextBtn, count, followBtn, takeBtn, stopBtn } = parts;
     if (!this.#open || !current) {
       el.hidden = true;

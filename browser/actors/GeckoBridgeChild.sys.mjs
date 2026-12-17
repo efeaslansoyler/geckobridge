@@ -19,9 +19,6 @@ const inspectorUtils = () =>
     wantGlobalProperties: ["InspectorUtils"],
   }).InspectorUtils);
 
-// why: Localize user-facing UI while keeping agent-facing output in English.
-const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
-
 const MAX_TEXT = 100000;
 const RECORDING_KEY = "geckobridge:recording";
 const RECORD_EVENTS = new Set(["click", "change", "keydown", "input", "pagehide"]);
@@ -47,6 +44,7 @@ export class GeckoBridgeChild extends JSWindowActorChild {
   #ids = new WeakMap();
   #next = 0;
   #documentNumber;
+  #language = "auto";
   #agent = agentTheme({ id: "claude" });
   #eventUtils = null;
   #consoleSince = 0;
@@ -74,7 +72,10 @@ export class GeckoBridgeChild extends JSWindowActorChild {
     applyTheme,
     mousePath,
     typingPlan,
-    L,
+    L: (en, tr) =>
+      (this.#language === "auto" ? Services.locale.appLocaleAsBCP47.startsWith("tr") : this.#language === "tr")
+        ? tr
+        : en,
     mac: () => Services.appinfo?.OS === "Darwin",
     setTimeout,
     clearTimeout,
@@ -146,6 +147,7 @@ export class GeckoBridgeChild extends JSWindowActorChild {
     }
     if (data?.requestId != null) this.#operations.set(data.requestId, scope);
     try {
+      if (data?.language) this.#language = data.language;
       if (data?.agent) {
         this.#agent = agentTheme(data.agent);
         this.#cursor.paint();

@@ -207,7 +207,7 @@ export function createBrowserLauncher({
     const running = await matching();
     if (running) return running;
     if (starting.has(key)) throw new Error(`${label} is already running without a live bridge. ${instructions}`);
-    const denied = () => new Error(`Opening ${label} is denied by the user's browser.launch permission.`);
+    const denied = () => new Error(`Opening ${label} is denied by the user's launch setting.`);
     const rule = launchRule();
     if (rule === "deny") throw denied();
     if (rule === "ask") {

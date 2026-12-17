@@ -47,7 +47,7 @@ directory other than your own; import `./support/require-sandbox.ts` in a new on
 | `check-macos-sandbox.ts` | macOS Seatbelt level and HTTP reads, search and clicks. `--baseline` deliberately points the actor at the unstaged bridge until the next reload. |
 | `check-compat.ts --reload` | Claude, Codex and generic identities: read, write, click, keys, screenshots, theming |
 | `check-input.ts` | Held keys and buttons, human-like input, `browser_settings` |
-| `check-permissions.ts` | Permission modes, the site blocklist, batch re-checks, redirects, iframes |
+| `check-permissions.ts` | Live settings, site overrides, the site blocklist, batch re-checks, redirects, iframes |
 | `check-tab-access.ts` | Tab access between sessions: joining, turns in a shared tab, parallel tabs, share and take-back menus, leaving, shutdown, the ask-mode join prompt |
 | `check-cancellation.ts`, `check-hit-test.ts` | Stop, covered-click detection |
 | `check-click-outcomes.ts` | Missing detail views, delayed sorting and replaced date controls |
@@ -88,7 +88,7 @@ The page checks require the global mode to be `auto` and refuse to run in `ask` 
 (device emulation) and `check-extensions` (toolbar popups) also need the Zen window visible:
 on Hyprland a window on a hidden workspace is suspended. For clipboard checks, use
 `wl-clipboard` on Wayland or `xclip` on X11. Afterwards check that
-`~/.config/geckobridge/config.json` still says `"mode": "auto"`.
+`~/.config/geckobridge/config.jsonc` still says `"mode": "auto"`.
 
 Use `node scripts/check-downloads.ts --native-dialog` in a disposable profile on a build that
 opens Gecko's file-handling dialog for the fixture. The check verifies the pending status and

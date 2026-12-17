@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { TabAccess } from "../browser/TabAccess.sys.mjs";
 import { TabActivity } from "../browser/TabActivity.sys.mjs";
 import { agentTheme } from "../browser/Agent.sys.mjs";
+import { normalizeConfig, siteOverride } from "../browser/SiteRules.sys.mjs";
 import { TabMenu } from "../browser/TabMenu.sys.mjs";
 import { Channels } from "../browser/Channels.sys.mjs";
 import { Picks } from "../browser/Picks.sys.mjs";
 import { bridgeContext } from "./support/bridge.mjs";
 const timers = { setTimeout, clearTimeout };
 const tick = () => new Promise((resolve) => setImmediate(resolve));
-const askMode = () => ({ mode: "ask", sites: { mode: "blocklist", blocklist: [], allowlist: [] } });
+const askMode = () => normalizeConfig({ mode: "ask" });
 
 test("members are session IDs; the same agent type grants no access", () => {
   const access = new TabAccess();
@@ -92,7 +93,7 @@ function harness() {
       tab.setAttribute("data-zen-agent", theme.id);
       return theme;
     },
-    readConfig: () => ({ mode: "auto", sites: { mode: "blocklist", blocklist: [], allowlist: [] } }),
+    readConfig: () => normalizeConfig(),
     cancelAsk() {},
     describeWrite: async () => undefined,
     requirePermission: async () => ({ context: {}, approved: new Map() }),
@@ -138,7 +139,7 @@ function harness() {
       isConnected: true,
       linkedPanel: true,
       label: `tab-${id}`,
-      linkedBrowser: { browserId: id, currentURI: { spec: "https://fixture.test/" } },
+      linkedBrowser: { browserId: id, currentURI: { scheme: "https", spec: "https://fixture.test/" } },
       style: { removeProperty() {}, setProperty() {} },
       getAttribute: (key) => attrs.get(key) || "",
       setAttribute: (key, value) => attrs.set(key, value),
@@ -255,6 +256,27 @@ test("in ask mode joining an agent tab asks the user; a denial keeps the session
   h.context.askIsland = async () => "done";
   parsed(await h.request("B", "request_tab", { tabId, reason: "Review" }));
   assert.deepEqual(h.context.access.members(tabId), ["A", "B"]);
+});
+
+test("joins respect the source site's mode, access check and configured approval timeout", async () => {
+  const h = harness();
+  const tabId = h.own("A");
+  h.register("B");
+  h.context.readConfig = () =>
+    normalizeConfig({ sites: { overrides: { "fixture.test": "ask" } }, timeouts: { approvalSeconds: 25 } });
+  const timeouts = [];
+  h.context.askIsland = async (...args) => {
+    timeouts.push(args[5]);
+    return "cancelled";
+  };
+  const request = () => h.request("B", "request_tab", { tabId, reason: "Check" });
+  await request();
+  assert.deepEqual(timeouts, [25]);
+  h.context.assertSiteAccess = () => {
+    throw new Error("Site access blocked");
+  };
+  assert.match((await request()).error, /Site access blocked/);
+  assert.deepEqual(timeouts, [25]);
 });
 
 test("tab results stay compact for the caller", async () => {
@@ -545,6 +567,8 @@ test("session menu pins explicit fixture tabs even when native context points el
     },
   };
   const c = h.context;
+  let settings = normalizeConfig();
+  let revealed = false;
   const tabMenu = new TabMenu({
     L: (en) => en,
     mark: c.MARK,
@@ -560,9 +584,15 @@ test("session menu pins explicit fixture tabs even when native context points el
     takeBack: (tab) => c.unmark(tab),
     holdLabel: (tab) => c.holdOf(tab.linkedBrowser.browserId)?.reason ?? null,
     releaseHold: (tab) => c.access.release(tab.linkedBrowser.browserId),
-    readConfig: () => ({ mode: "auto", sites: { mode: "blocklist", blocklist: [], allowlist: [] } }),
-    writeConfig() {},
-    setMode() {},
+    readConfig: () => settings,
+    siteOverride,
+    browserMode: () => settings.browserMode,
+    showConfig: () => {
+      revealed = true;
+    },
+    writeConfig(changes) {
+      settings = normalizeConfig({ ...settings, ...changes });
+    },
     hasCustomPermissions: () => false,
     hostOf: () => "fixture.test",
     siteEntry: () => null,
@@ -593,6 +623,36 @@ test("session menu pins explicit fixture tabs even when native context points el
     1,
   );
   assert.equal(choices.find((node) => node.getAttribute("data-zen-mode") === "auto").getAttribute("checked"), "true");
+  const rule = (value) => permissions.find((node) => node.getAttribute("data-zen-site-rule") === value);
+  const clean = () => permissions.find((node) => node.getAttribute("label") === "Open agent tabs in clean container");
+  assert.equal(rule("default").getAttribute("label"), "Default (auto)");
+  rule("ask").listeners.get("command")();
+  assert.equal(settings.sites.overrides["fixture.test"], "ask");
+  clean().listeners.get("command")();
+  assert.equal(settings.container, "Agent");
+  const rebuild = () => h.context.prepareTabMenu(win, [h.tabs.get(tabId)]);
+  rebuild();
+  assert.equal(clean().getAttribute("checked"), "true");
+  clean().listeners.get("command")();
+  assert.equal(settings.container, null);
+  assert.equal(rule("ask").getAttribute("checked"), "true");
+  rule("auto").listeners.get("command")();
+  assert.equal(settings.sites.overrides["fixture.test"], "auto");
+  rule("default").listeners.get("command")();
+  assert.deepEqual(settings.sites.overrides, {});
+  settings.sites.overrides.test = "ask";
+  settings.browserMode = "agent";
+  rebuild();
+  assert.match(rule("default").getAttribute("label"), /Inherited from test/);
+  assert(!clean());
+  const show = permissions.children[0].children.at(-1);
+  assert.equal(show.getAttribute("label"), "Show config file…");
+  show.listeners.get("command")();
+  assert(revealed);
+  h.tabs.get(tabId).linkedBrowser.currentURI.scheme = "moz-extension";
+  rebuild();
+  assert(!rule("ask"));
+  h.tabs.get(tabId).linkedBrowser.currentURI.scheme = "https";
   context = [h.tabs.get(other)]; // why: Pass the popup's fixture tab explicitly because native menu setup may change contextTab.
   h.context.prepareTabMenu(win, [h.tabs.get(tabId)]);
   assert.throws(() => h.context.prepareTabMenu(win, [h.tabs.get(other)]), /same window/);

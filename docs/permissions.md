@@ -71,7 +71,7 @@ denied unless a custom rule allows them.
 `ask_user`, `hand_to_user` and `show_me` immediately return
 `no user is present (autonomous browser mode)`.
 
-`browser.launch` is decided by the MCP server and can still ask in the MCP client.
+The `launch` setting is checked by the MCP server and can still ask in the MCP client.
 If a persistent agent profile is already open, the server reuses the bridge and
 its existing permission behavior. The `browserMode` field in `tabs_context_mcp`
 reports the running mode.
@@ -102,8 +102,18 @@ geckobridge config site block example.com
 geckobridge config site unblock example.com
 geckobridge config site allow localhost example.org
 geckobridge config site mode allowlist
+geckobridge config site rule example.org ask
+geckobridge config site rule app.example.org auto
+geckobridge config site rule app.example.org clear
 geckobridge config site list
 ```
+
+For a single web tab, use **Agent settings → Permission on <host>** or set
+`sites.overrides` to a map such as `{"example.org": "ask", "app.example.org": "auto"}`.
+The most specific matching domain supplies the entire template for that tab, **including
+when the global mode is custom**. Custom allow and deny rules do not apply on an overridden
+host. Clearing an override restores the nearest parent rule or the global mode. A blocklist
+or allowlist refusal always wins. Autonomous restrictions still apply after template selection.
 
 Blocked tabs expose only their IDs to agents. A disallowed iframe can prevent
 access to the whole page. During an agent call the blocklist can cancel
@@ -113,14 +123,15 @@ govern agent calls, while the user's own browsing follows the browser's normal
 rules.
 
 Settings live in the XDG config directory, typically
-`~/.config/geckobridge/config.json`. The activity log is under the XDG state
+`~/.config/geckobridge/config.jsonc`. The activity log is under the XDG state
 directory, typically `~/.local/state/geckobridge/activity.jsonl`. Use **Agent history**
 in the tab menu to review activity. Uninstalling the bridge keeps settings and
 state. See [architecture](architecture.md#permissions) for enforcement details.
 
 ## Browser startup
 
-The `browser.launch` rule decides whether a tool call may open a browser that isn't running:
-allowed in auto mode, asked in the MCP client in ask mode, and configurable in custom mode.
-A `config launch` preference applies in every mode, but a custom `deny` always wins. See
-[starting the browser on demand](browsers.md#starting-the-browser-on-demand).
+The MCP client asks before starting a missing browser by default, in every permission mode.
+Set `launch` in `config.jsonc` to `ask`, `allow` or `deny`. Older `browser.launch` rules in
+`permissions.jsonc` are ignored. If you previously denied startup there, run
+`geckobridge config launch deny`. Both `doctor` and `config permissions` warn about the old rule.
+See [starting the browser on demand](browsers.md#starting-the-browser-on-demand).

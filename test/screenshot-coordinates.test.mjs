@@ -24,7 +24,6 @@ function harness({ rule = () => "allow" } = {}) {
   };
   const context = bridgeContext({
     screenshotCache: { unchanged: () => false },
-    readConfig: () => ({ mode: "auto", sites: {} }),
     rule,
     askIsland: async (...args) => {
       prompts.push(args[3]);

@@ -1,12 +1,14 @@
 // why: Use loopback fixtures and restore config because this check exercises permission mode changes.
 import assert from "node:assert/strict";
+import { CONFIG_FILE as configFile } from "../src/paths.ts";
+import { renderConfig } from "../browser/SiteRules.sys.mjs";
+import { readConfig } from "../src/config-file.ts";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { call, type Content } from "../src/zen.ts";
-import { normalizeConfig } from "../browser/SiteRules.sys.mjs";
 import { reloadBridge } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
 const text = (result: Content[]) =>
@@ -16,10 +18,6 @@ const text = (result: Content[]) =>
     .join("\n");
 const chrome = async (code: string) => JSON.parse(text(await call("chrome_eval", { code })));
 const command = (tool: string, args: object = {}) => call(tool, args, 30_000, { id: "codex", name: "Codex" });
-const configFile = path.join(
-  process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-  "geckobridge/config.json",
-);
 const token = `zen-permission-test-${Date.now()}`;
 let tabId: number | undefined,
   modified = false,
@@ -69,7 +67,7 @@ async function answer(result: "done" | "cancelled") {
 try {
   const state = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!state.paused, "Resume automation before running this test.");
-  const settings = normalizeConfig(original ? JSON.parse(original.toString()) : {});
+  const settings = readConfig();
   assert(settings.mode === "auto", "This test requires the auto mode; no settings have been changed.");
   assert(
     settings.sites.mode === "blocklist" &&
@@ -142,7 +140,40 @@ try {
   assert(!result.error && !result.value?.isError, "Same-document writes failed after approval");
   assert(text(await command("get_page_text", { tabId })).includes(token));
   console.log("✓ Approval allows grouped writes on the unchanged destination document");
-  temporary = JSON.stringify({ ...settings, mode: "ask" }, null, 2) + "\n";
+  temporary = renderConfig({
+    ...settings,
+    language: "tr",
+    notifications: { enabled: false, when: "always" },
+    shortcuts: { stop: "Alt+Shift+S", pick: null },
+  });
+  await sleep(20);
+  fs.writeFileSync(configFile, temporary, { mode: 0o600 });
+  const menuState = await chrome(`(() => {
+    const tab=h.findTab(${tabId}), win=tab.ownerDocument.defaultView;
+    h.prepareTabMenu(win,[tab]);
+    const menu=win.document.getElementById("geckobridge-context-give-permissions");
+    const choice=menu.querySelector('[data-zen-site-rule="ask"]');
+    choice.doCommand();
+    return {
+      title:menu.getAttribute("label"),
+      rule:h.rule("computer.click",tab.linkedBrowser),
+      stop:win.document.querySelector("#geckobridge-island .stop").title,
+      notified:h.notifyAsk(tab.linkedBrowser,"fixture",{name:"fixture"}),
+      reveal:menu.querySelector("menupopup").lastElementChild.getAttribute("label")
+    };
+  })()`);
+  temporary = fs.readFileSync(configFile, "utf8");
+  assert.deepEqual(menuState, {
+    title: "Ajan ayarları",
+    rule: "ask",
+    stop: "Tüm ajanları durdur (Alt+Shift+S)",
+    notified: false,
+    reveal: "Ayar dosyasını göster…",
+  });
+  assert.equal(readConfig().sites.overrides["127.0.0.1"], "ask");
+  assert.match(temporary, /config.schema.json/);
+  assert.match(temporary, /Default: /);
+  console.log("✓ Live language, shortcuts and notifications update, and the tab menu writes commented JSONC");
   await sleep(20);
   fs.writeFileSync(configFile, temporary, { mode: 0o600 });
   const extensionAttempt = settle(command("extensions", { tabId, action: "open", extensionId: token }));

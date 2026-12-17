@@ -1,8 +1,8 @@
 // why: Restore the prior workspace setting and remove only the fixture space.
 import assert from "node:assert/strict";
+import { CONFIG_FILE as configFile } from "../src/paths.ts";
+import { readConfig } from "../src/config-file.ts";
 import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { call } from "../src/zen.ts";
@@ -15,10 +15,6 @@ const text = (result: any) =>
     .join("\n");
 const chrome = async (code: string) => text({ content: await call("chrome_eval", { code }) });
 const SPACE = `geckobridge-check-${Date.now().toString(36)}`;
-const configFile = path.join(
-  process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-  "geckobridge/config.json",
-);
 const original = fs.existsSync(configFile) ? fs.readFileSync(configFile, "utf8") : null;
 let client: Client | undefined;
 let tabId: number | undefined;
@@ -30,10 +26,7 @@ async function tool(name: string, args: Record<string, unknown> = {}) {
 const spaces = `Services.wm.getMostRecentWindow("navigator:browser").gZenWorkspaces`;
 
 try {
-  assert(
-    original === null || JSON.parse(original).mode !== "ask",
-    "Requires your existing auto mode; no settings changed.",
-  );
+  assert(readConfig().mode !== "ask", "Requires your existing auto mode; no settings changed.");
   // why: A just-started window has no initialized workspaces, so its active space is not known yet.
   await chrome(
     `(async () => { const w = Services.wm.getMostRecentWindow("navigator:browser"); await w.delayedStartupPromise; await w.gZenWorkspaces?.promiseInitialized; return "ok"; })()`,
@@ -44,10 +37,7 @@ try {
     "Zen workspaces are not available in this browser.",
   );
   const before = await chrome(`${spaces}.activeWorkspace`);
-  fs.writeFileSync(
-    configFile,
-    JSON.stringify({ ...(original ? JSON.parse(original) : {}), workspace: SPACE }, null, 2) + "\n",
-  );
+  fs.writeFileSync(configFile, JSON.stringify({ ...readConfig(), workspace: SPACE }, null, 2) + "\n");
 
   const env = Object.fromEntries(
     Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),

@@ -5,7 +5,7 @@ import { Locks } from "../../browser/Locks.sys.mjs";
 import { TabActivity } from "../../browser/TabActivity.sys.mjs";
 import { TabAccess } from "../../browser/TabAccess.sys.mjs";
 import { ReadSnapshots, sameReadContext } from "../../browser/ReadSnapshots.sys.mjs";
-import { siteAllowed, normalizeConfig } from "../../browser/SiteRules.sys.mjs";
+import { siteAllowed, normalizeConfig, siteOverride, renderConfig } from "../../browser/SiteRules.sys.mjs";
 import { ScreenshotHistory } from "../../browser/ScreenshotHistory.sys.mjs";
 import { clipboardShortcut, systemClipboard } from "../../browser/Clipboard.sys.mjs";
 import { config } from "../../browser/Config.sys.mjs";
@@ -40,6 +40,9 @@ export function bridgeContext(fakes = {}) {
     keyName,
     siteAllowedIn: siteAllowed,
     normalizeConfig,
+    siteOverride,
+    renderConfig,
+    localFile: () => ({ exists: () => false }),
     policy,
     sameReadContext,
     clipboardShortcut,

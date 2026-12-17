@@ -15,7 +15,8 @@ import {
 } from "../dist/instances.js";
 import { IS_WINDOWS, formatTcpEndpoint } from "../dist/paths.js";
 import { config } from "../browser/Config.sys.mjs";
-import { normalizeConfig } from "../browser/SiteRules.sys.mjs";
+import * as policy from "../browser/Policy.sys.mjs";
+import { normalizeConfig, renderConfig } from "../browser/SiteRules.sys.mjs";
 
 function fixture(t, { discoverable = false } = {}) {
   const runtime = fs.mkdtempSync(path.join(os.tmpdir(), "zi-"));
@@ -202,7 +203,7 @@ test("a prompt hook can drain the exact client inbox in a browser that stayed se
 
 test("browser selection survives CLI config writes and a browser-side permission toggle", (t) => {
   const { dir } = fixture(t);
-  const file = path.join(dir, "geckobridge", "config.json");
+  const file = path.join(dir, "geckobridge", "config.jsonc");
   const cli = (...args) =>
     execFileSync(process.execPath, ["dist/cli.js", "config", ...args], {
       env: { ...process.env, XDG_CONFIG_HOME: dir },
@@ -212,6 +213,8 @@ test("browser selection survives CLI config writes and a browser-side permission
   cli("browser-mode", "agent");
   const bridge = config({
     normalizeConfig,
+    renderConfig,
+    policy,
     configPath: file,
     permissionsPath: path.join(dir, "permissions.jsonc"),
     localFile: (file) => ({ path: file, exists: () => fs.existsSync(file), lastModifiedTime: 1 }),
@@ -220,9 +223,8 @@ test("browser selection survives CLI config writes and a browser-side permission
   });
   bridge.toggleMode();
   assert.match(cli(), /browser: \/opt\/zen \/ Profile 1/);
-  assert.deepEqual(normalizeConfig(JSON.parse(fs.readFileSync(file, "utf8"))), {
-    mode: "ask",
-    sites: { mode: "blocklist", blocklist: [], allowlist: [] },
+  assert.deepEqual(normalizeConfig(policy.parseConfig(fs.readFileSync(file, "utf8"))), {
+    ...normalizeConfig({ mode: "ask" }),
     browser: "/opt/zen",
     profile: "Profile 1",
     browserMode: "agent",

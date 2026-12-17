@@ -1,9 +1,9 @@
 // why: The download check needs auto mode and only cleans up its own files and tabs.
 import assert from "node:assert/strict";
+import { readConfig } from "../src/config-file.ts";
 import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
-import os from "node:os";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -107,11 +107,7 @@ const waiting = {
 };
 
 try {
-  const configFile = path.join(
-    process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "geckobridge/config.json",
-  );
-  const config = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
+  const config = readConfig();
   assert(config.mode !== "ask", "Requires your existing auto mode; no settings changed.");
   const [a, b] = [await connect("claude-code"), await connect("codex")];
   tabId = JSON.parse(await tool(a, "tabs_create_mcp")).tabId;

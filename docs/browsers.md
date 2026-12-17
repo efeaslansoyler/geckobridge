@@ -8,7 +8,7 @@ this order:
 1. The client's server arguments `--browser <name|dir>` and `--profile <name|dir>`, or the
    environment variables `GECKOBRIDGE_BROWSER` and `GECKOBRIDGE_PROFILE` in that client's server
    entry.
-2. The `browser` and `profile` keys in `~/.config/geckobridge/config.json`.
+2. The `browser` and `profile` keys in `~/.config/geckobridge/config.jsonc`.
 3. Otherwise the only running browser, or the one you focused last.
 
 ```sh
@@ -56,25 +56,28 @@ In the autonomous modes nobody is at the screen, so what would ask on the island
 the system clipboard is denied, and custom denials and site rules still apply. See
 [autonomous browser modes](permissions.md#autonomous-browser-modes).
 
+In `together` mode, **Agent settings → Open agent tabs in clean container** uses
+a container named `Agent`. Set a different name with `geckobridge config container <name>`.
+Unchecking the item clears the name. New tabs then use your logins by default.
+
 ## Starting the browser on demand
 
 On Linux and macOS, a tool call can open the selected browser when it isn't running. With
 automatic selection and no running browser, it opens the first installed one it finds (Zen
 first) with its default profile. The browser needs the loader installed.
 
-Whether it may do so is the `browser.launch` permission: allowed in auto mode, asked in ask
-mode, and configurable in custom mode. The question appears in your MCP client (form
+The `launch` setting in `config.jsonc` defaults to `ask` in every browser and permission
+mode. The question appears in your MCP client (form
 elicitation): **Open** allows this launch, **Always open** saves the preference. A client
 that can't show the question gets a message saying how to open or allow the browser.
 
 ```sh
-geckobridge config launch          # show the preference and the effective rule
+geckobridge config launch          # show the current setting
 geckobridge config launch allow    # open on demand
 geckobridge config launch ask      # ask first
 geckobridge config launch deny     # never open
-geckobridge config launch default  # follow the permission mode
 ```
 
-An explicit preference applies in every mode, but a custom `deny` always wins. Codex starts
+Older `browser.launch` rules in `permissions.jsonc` are ignored. Codex starts
 MCP servers without display variables; see
 [starting a visible browser from Codex](codex.md#starting-a-visible-browser-from-codex).

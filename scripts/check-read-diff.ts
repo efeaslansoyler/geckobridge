@@ -1,8 +1,6 @@
 // why: Use auto mode and test-owned tabs so diff tests need no changes to user settings.
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { readConfig } from "../src/config-file.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
@@ -45,11 +43,7 @@ async function connect(name: string) {
   return client;
 }
 try {
-  const configFile = path.join(
-    process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "geckobridge/config.json",
-  );
-  const config = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
+  const config = readConfig();
   assert(config.mode !== "ask", "Requires your existing auto mode; no settings changed.");
   const before = await chrome("({version:h.version,paused:h.state.paused})");
   assert(!before.paused, "Resume browser automation before testing.");

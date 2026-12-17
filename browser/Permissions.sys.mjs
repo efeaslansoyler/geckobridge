@@ -126,8 +126,8 @@ export function permissions(ctx) {
   const deniedMessage = (key) =>
     `Your permission settings don't allow this (${key}); nothing was done. Don't try to reach the same result another way: tell the user what you need.`;
 
-  function gate(key) {
-    const rule = ctx.rule(key);
+  function gate(key, browser) {
+    const rule = ctx.rule(key, browser);
     if (rule === "deny") throw new Error(deniedMessage(key));
     return rule === "allow";
   }
@@ -188,10 +188,10 @@ export function permissions(ctx) {
     const key = ctx.policy.operationOf(tool, args);
     if (!key || OWN_PROMPT.has(key)) return { key, rule: "allow" };
     const { strictest } = ctx.policy;
-    let rule = ctx.rule(key);
+    let rule = ctx.rule(key, browser);
     if (rule === "deny" || !browser) return { key, rule };
-    const submit = ctx.rule("submit");
-    const secret = ctx.rule("secret_field");
+    const submit = ctx.rule("submit", browser);
+    const secret = ctx.rule("secret_field", browser);
     // why: Skip the risk query when submit and secret rules would not change the decision.
     if (strictest(rule, submit, secret) === rule) return { key, rule };
     const risk = await riskOf(tool, args, browser);
@@ -209,7 +209,7 @@ export function permissions(ctx) {
       policy: JSON.stringify([
         settings.mode,
         settings.sites,
-        settings.mode === "custom" ? ctx.readPermissions() : null,
+        ctx.permissionMode(browser, settings) === "custom" ? ctx.readPermissions() : null,
       ]),
       ownerVersion: ctx.access.version(browser.browserId),
     };
@@ -271,10 +271,10 @@ export function permissions(ctx) {
     throw new Error("The page kept changing while permission was asked; nothing more was done. Read it again.");
   }
 
-  async function requireToolPermission(call, tool, args) {
+  async function requireToolPermission(call, tool, args, browser) {
     const key = ctx.policy.operationOf(tool, args);
     if (!key || OWN_PROMPT.has(key)) return;
-    const rule = ctx.rule(key);
+    const rule = ctx.rule(key, browser);
     if (rule === "deny") throw new Error(deniedMessage(key));
     if (rule !== "ask") return;
     const agent = call.agent.name;

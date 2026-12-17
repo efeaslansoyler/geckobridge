@@ -52,7 +52,7 @@ export function control(ctx) {
     ctx.island?.resumed();
   }
 
-  function askIsland(call, browser, text, message, labels, timeout = 120) {
+  function askIsland(call, browser, text, message, labels, timeout = ctx.readConfig().timeouts.approvalSeconds) {
     return showQuestion(call, browser, text, message, labels, timeout);
   }
 
@@ -123,8 +123,14 @@ export function control(ctx) {
   }
 
   function notifyAsk(browser, message, agent) {
+    const { enabled, when } = ctx.readConfig().notifications;
+    if (!enabled) return false;
     const win = browser ? browser.ownerDocument.defaultView : Services.wm.getMostRecentWindow("navigator:browser");
-    if (!win || (browser ? Services.focus.activeWindow === win : Services.focus.activeWindow)) return false;
+    if (
+      !win ||
+      (when === "background" && (browser ? Services.focus.activeWindow === win : Services.focus.activeWindow))
+    )
+      return false;
     try {
       const { L } = ctx;
       const AlertNotification = Components.Constructor(

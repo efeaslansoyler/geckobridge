@@ -65,7 +65,7 @@ GeckoBridge, `zen-browser-mcp` projesinin yeni adıdır (0.5.0). Geçiş tek sef
 2. Yenisini kurun ve yükleyiciyi değiştirin: `npm install -g geckobridge`, ardından `geckobridge install`. Bu komut her tarayıcıdan eski `zen-mcp` yükleyicisini kaldırır, böylece iki köprü birlikte başlamaz. Tarayıcıyı yeniden başlatın.
 3. Eski komut kalmadığı için istemci kaydını değiştirin: `claude mcp remove zen && claude mcp add --scope user geckobridge -- geckobridge` ve `codex mcp remove zen && codex mcp add geckobridge -- geckobridge`. Claude Code'u `server:zen` yerine `--dangerously-load-development-channels server:geckobridge` ile başlatın.
 4. `geckobridge hooks install` (eski hook'ları ve OpenCode plugin'ini değiştirir) ve `geckobridge skill install` (`zen-browser` skill'inin yerine geçer) komutlarını çalıştırın.
-5. Ayarlarınız taşınmaz. İstediklerinizi `~/.config/zen-mcp` (`config.json`, `permissions.jsonc`) klasöründen `~/.config/geckobridge` içine, `~/.local/state/zen-mcp/recipes` klasörünü de `~/.local/state/geckobridge/recipes` içine kopyalayın. Windows'ta bu klasörler `%APPDATA%` ve `%LOCALAPPDATA%` altındadır.
+5. `~/.config/zen-mcp/config.json` içindeki istediğiniz ayarları [`~/.config/geckobridge/config.jsonc`](docs/installation.md#settings) dosyasına aktarın. `permissions.jsonc` dosyasını da yanına kopyalayın. Eski `browser.launch` kuralını `config.jsonc` içinde `launch` olarak ayarlayın (varsayılan `ask`). `~/.local/state/zen-mcp/recipes` klasörünü `~/.local/state/geckobridge/recipes` içine kopyalayın. Windows'ta bu klasörler `%APPDATA%` ve `%LOCALAPPDATA%` altındadır.
 
 `geckobridge doctor`, eski sürümden kalanları ve düzelten komutu listeler.
 

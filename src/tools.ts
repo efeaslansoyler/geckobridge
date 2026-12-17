@@ -5,26 +5,32 @@ export type ToolDef = {
   name: string;
   description: string;
   inputSchema: z.ZodRawShape;
-  timeout?: (args: any) => number;
+  timeout?: (args: any, approvalSeconds: number) => number;
 };
 
 export const TOOLS: ToolDef[] = [];
-const tool = (name: string, description: string, inputSchema: z.ZodRawShape, timeout?: (args: any) => number) => {
+const tool = (
+  name: string,
+  description: string,
+  inputSchema: z.ZodRawShape,
+  timeout?: (args: any, approvalSeconds: number) => number,
+) => {
   TOOLS.push({ name, description, inputSchema, timeout });
 };
 
 // why: Allow the full consent window for operations that need clipboard or attention prompts.
-function consentTimeout(name: string, args: any): number | undefined {
+function consentTimeout(name: string, args: any, approvalSeconds: number): number | undefined {
+  const windowMs = (approvalSeconds + 15) * 1000;
   if (
     ((name === "computer" && args.action === "type") ||
       (name === "extensions" && args.action === "computer" && args.computerAction === "type")) &&
     args.typing === "human"
   ) {
-    return Math.min(600000, 10000 + [...String(args.text || "")].length * (args.delay_ms ?? 65) * 3.5) + 135000;
+    return Math.min(600000, 10000 + [...String(args.text || "")].length * (args.delay_ms ?? 65) * 3.5) + windowMs;
   }
   if (name === "browser_settings") return 150000;
   if (name === "clipboard") return 135000;
-  if (name === "extensions" && args.action === "open") return 270000;
+  if (name === "extensions" && args.action === "open") return 2 * windowMs;
   if (
     (name === "computer" && args.action === "key") ||
     (name === "extensions" && args.action === "computer" && args.computerAction === "key")
@@ -32,7 +38,7 @@ function consentTimeout(name: string, args: any): number | undefined {
     const keys = String(args.text || "")
       .trim()
       .split(/\s+/).length;
-    return (keys * Math.max(1, Math.ceil(args.repeat ?? 1)) + 1) * 135000;
+    return (keys * Math.max(1, Math.ceil(args.repeat ?? 1)) + 1) * windowMs;
   }
   return undefined;
 }
@@ -605,9 +611,9 @@ tool(
       .min(1)
       .max(2000)
       .describe('Why you need the tab, e.g. "I want to see the button\'s hover state live."'),
-    timeout: z.number().optional().describe("Seconds to wait (default 120)."),
+    timeout: z.number().optional().describe("Seconds to wait (defaults to timeouts.approvalSeconds, normally 120)."),
   },
-  (args) => ((args.timeout ?? 120) + 20) * 1000,
+  (args, approvalSeconds) => ((args.timeout ?? approvalSeconds) + 20) * 1000,
 );
 
 tool(
@@ -819,9 +825,9 @@ tool(
       )
       .min(1),
   },
-  (args) =>
+  (args, approvalSeconds) =>
     (args.actions ?? []).reduce(
-      (sum: number, step: any) => sum + (callTimeout(step.name, step.input ?? {}) ?? 60_000),
+      (sum: number, step: any) => sum + (callTimeout(step.name, step.input ?? {}, approvalSeconds) ?? 60_000),
       0,
     ),
 );
@@ -829,7 +835,11 @@ tool(
 // why: A call on a tab the user took over waits for it first (WAIT_MS in browser/Takeover.sys.mjs).
 const TAKEOVER_WAIT = 45_000;
 
-export function callTimeout(name: string, args: any): number | undefined {
-  const own = TOOLS.find((t) => t.name === name)?.timeout?.(args) ?? consentTimeout(name, args);
+export function callTimeout(name: string, args: any, approvalSeconds = 120): number | undefined {
+  let own =
+    TOOLS.find((t) => t.name === name)?.timeout?.(args, approvalSeconds) ?? consentTimeout(name, args, approvalSeconds);
+  // why: A long island approval must not outlive the MCP server's socket deadline.
+  if (approvalSeconds > 120 && name !== "request_tab" && name !== "browser_batch")
+    own = Math.max(own ?? 0, (approvalSeconds + 15) * 1000);
   return args.tabId == null ? own : (own ?? 60_000) + TAKEOVER_WAIT;
 }

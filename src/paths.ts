@@ -33,13 +33,13 @@ const stateDirFor = (name: string) =>
       : path.join(home, ".local/state", name);
 
 export const DATA_DIR = dataDirFor(NAME);
-export const CONFIG_FILE = path.join(configDirFor(NAME), "config.json");
+export const CONFIG_FILE = path.join(configDirFor(NAME), "config.jsonc");
 export const LEGACY_DIRS = {
   data: dataDirFor(LEGACY_NAME),
   config: configDirFor(LEGACY_NAME),
   state: stateDirFor(LEGACY_NAME),
 };
-// why: The browser rewrites config.json and must leave the user's custom policy file alone.
+// why: The browser rewrites config.jsonc and must leave the user's custom policy file alone.
 export const PERMISSIONS_FILE = path.join(path.dirname(CONFIG_FILE), "permissions.jsonc");
 export const STATE_DIR = stateDirFor(NAME);
 // why: Installations replace DATA_DIR, so keep recipes elsewhere.

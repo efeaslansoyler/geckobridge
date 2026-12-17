@@ -205,6 +205,7 @@ export function pageQueries(ctx) {
           actor.sendQuery(name, {
             ...data,
             agent: scope?.agent ?? ctx.lastAgent,
+            language: ctx.currentConfig().language,
             session: scope?.session,
             documentNumber: documentNumber(wg),
             requestId,

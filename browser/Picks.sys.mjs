@@ -68,6 +68,7 @@ export class Picks {
     try {
       const info = await this.pageQuery(browser, "pick_start", {
         fromContext,
+        language: this.env.readConfig?.().language,
         agent: current.agent,
         continuous: true,
       });
@@ -392,12 +393,14 @@ export class Picks {
     item.id = PAGE_MENU_ID;
     item.className = "menuitem-iconic";
     this.env.paintIcon(item, this.env.menuAgent());
-    item.setAttribute("label", L("Show to agent…", "Ajana göster…"));
     const anchor = doc.getElementById("inspect-separator");
     menu.insertBefore(item, anchor?.parentNode === menu ? anchor : null);
     let browser = null;
     const onShowing = (event) => {
       if (event.target !== menu) return;
+      const shortcut = this.env.readConfig?.().shortcuts.pick;
+      item.setAttribute("label", L("Show to agent…", "Ajana göster…"));
+      item.setAttribute("acceltext", shortcut ?? "");
       this.env.paintIcon(item, this.env.menuAgent());
       const context = win.gContextMenu;
       browser = context?.browser ?? null;

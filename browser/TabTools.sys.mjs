@@ -254,7 +254,7 @@ export function tabTools(ctx) {
       return waitForUser(call, "hand_to_user", { tabId, ref, coordinate, screenshot, message, wait, timeout });
     },
 
-    async request_tab({ tabId, reason, timeout = 120 }, call) {
+    async request_tab({ tabId, reason, timeout = ctx.readConfig().timeouts.approvalSeconds }, call) {
       const { access } = ctx;
       const { session, agent } = call;
       if (typeof reason !== "string" || !reason.trim() || reason.length > 2000)
@@ -265,9 +265,10 @@ export function tabTools(ctx) {
         return text({ ...ctx.describeTab(tab), note: "This session already works in the tab." });
       const agentTab = access.shared(tabId);
       const browser = tab.linkedBrowser;
+      ctx.assertSiteAccess(browser);
       const version = access.version(tabId);
       call.tabs.add(tabId);
-      const result = ctx.gate(agentTab ? "request_tab.agent_tab" : "request_tab")
+      const result = ctx.gate(agentTab ? "request_tab.agent_tab" : "request_tab", browser)
         ? "done"
         : await ctx.askIsland(
             call,
@@ -291,6 +292,7 @@ export function tabTools(ctx) {
       if (!tab.isConnected) throw new Error("The tab was closed meanwhile.");
       if (access.version(tabId) !== version || access.shared(tabId) !== agentTab)
         throw new Error("The tab's access changed while permission was pending. Request it again.");
+      ctx.assertSiteAccess(browser);
       ctx.mark(tab, agentTab ? "true" : "user", session);
       call.tabVersions.set(tabId, access.ticket([tabId], session)[0][1]);
       const status = ctx.tabStatus(tabId, session);

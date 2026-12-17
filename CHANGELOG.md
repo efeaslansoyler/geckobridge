@@ -7,6 +7,13 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
+### Changed
+
+- Manage per-site permissions, language, notifications, shortcuts, approval timeouts and activity
+  logging in commented `config.jsonc` with an editor schema, new CLI commands and tab menu controls.
+  Existing `config.json` is read until the first write. Startup now defaults to asking in every mode.
+  Move `browser.launch` from `permissions.jsonc` to `launch` in `config.jsonc`.
+
 ## [0.5.0] - 2026-12-17
 
 ### Changed

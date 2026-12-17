@@ -1,51 +1,81 @@
 export function config(ctx) {
   const DEFAULT = ctx.normalizeConfig({});
-  let current = { ...DEFAULT };
+  let current = DEFAULT;
+  let raw = {};
+  let source;
   let modified = -1;
   let size = -1;
   let error = null;
 
+  function apply(next) {
+    const previous = current;
+    current = next;
+    if (current.language !== previous.language) {
+      ctx.island?.localize();
+      ctx.pip?.localize();
+    }
+    ctx.island?.setMode(current.mode);
+    if (
+      current.language !== previous.language ||
+      current.shortcuts.stop !== previous.shortcuts.stop ||
+      current.shortcuts.pick !== previous.shortcuts.pick
+    )
+      ctx.island?.refresh();
+  }
+
   function readConfig() {
-    const file = ctx.localFile(ctx.configPath);
+    let file = ctx.localFile(ctx.configPath);
+    if (!file.exists()) file = ctx.localFile(ctx.legacyConfigPath);
     if (!file.exists()) {
-      current = { ...DEFAULT };
-      modified = 0;
-      size = 0;
-      error = null;
+      if (source) {
+        source = null;
+        raw = {};
+        error = null;
+        apply(DEFAULT);
+      }
       return current;
     }
     // why: Windows NTFS timestamps can stay identical across rapid writes within one tick; check fileSize too.
-    if (file.lastModifiedTime === modified && file.fileSize === size) {
+    if (source === file.path && file.lastModifiedTime === modified && file.fileSize === size) {
       if (error) throw error;
       return current;
     }
+    source = file.path;
     modified = file.lastModifiedTime;
     size = file.fileSize;
+    let next;
     try {
-      current = ctx.normalizeConfig(JSON.parse(ctx.readTextFile(file)));
+      raw = ctx.policy.parseConfig(ctx.readTextFile(file));
+      next = ctx.normalizeConfig(raw);
       error = null;
-      ctx.island?.setMode(current.mode);
     } catch (e) {
       error = e;
       ctx.logError("config", e);
       throw e;
     }
+    apply(next);
     return current;
   }
 
   function writeConfig(changes) {
-    const next = { ...readConfig(), ...changes };
+    const next = ctx.normalizeConfig({ ...readConfig(), ...changes });
     const file = ctx.localFile(ctx.configPath);
-    ctx.writeTextFile(file, JSON.stringify(next, null, 2) + "\n");
-    current = next;
+    ctx.writeTextFile(file, ctx.renderConfig(next, raw), { atomic: true });
+    apply(next);
+    source = file.path;
     modified = file.lastModifiedTime;
     size = file.fileSize;
+  }
+
+  function showConfig() {
+    const file = ctx.localFile(ctx.configPath);
+    if (!file.exists()) writeConfig({});
+    file.reveal();
   }
 
   function toggleMode() {
     const modes = ctx.localFile(ctx.permissionsPath).exists() ? ["ask", "auto", "custom"] : ["ask", "auto"];
     writeConfig({ mode: modes[(modes.indexOf(readConfig().mode) + 1) % modes.length] });
-    ctx.island?.setMode(current.mode);
   }
 
   // why: Fail closed when custom permissions are missing or invalid.
@@ -74,8 +104,14 @@ export function config(ctx) {
     return custom;
   }
 
-  function rule(key) {
-    const { mode } = ctx.readConfig();
+  function permissionMode(browser, settings = ctx.readConfig()) {
+    if (!browser) return settings.mode;
+    const host = ctx.hostOf(ctx.controlledSource(browser));
+    return ctx.siteOverride(host, settings.sites)?.mode ?? settings.mode;
+  }
+
+  function rule(key, browser) {
+    const mode = permissionMode(browser);
     const rule = ctx.policy.ruleOf(key, mode, mode === "custom" ? ctx.readPermissions() : null);
     return ctx.autonomous ? ctx.policy.autonomousRule(key, rule) : rule;
   }
@@ -138,6 +174,9 @@ export function config(ctx) {
   return {
     assertAgentURL,
     readConfig,
+    currentConfig: () => current,
+    showConfig,
+    permissionMode,
     writeConfig,
     toggleMode,
     readPermissions,

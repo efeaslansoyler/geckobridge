@@ -6,7 +6,7 @@ const { renderReview, REVIEW_CSS } = ChromeUtils.importESModule(
 );
 
 const XHTML = "http://www.w3.org/1999/xhtml";
-const L = (en, tr) => (Services.locale.appLocaleAsBCP47.startsWith("tr") ? tr : en);
+
 const ID = "geckobridge-island";
 const HIDE_AFTER = 4000;
 const PREVIEW_WIDTH = 340;
@@ -710,10 +710,6 @@ ${REVIEW_CSS}
   }
 `;
 
-const isStopKey = (event) =>
-  event.key === "Escape" && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
-const isPickKey = (event) =>
-  event.key?.toLowerCase() === "f" && event.ctrlKey && event.shiftKey && !event.altKey && !event.metaKey;
 const SENT_FOR = 2500;
 
 export class Island {
@@ -750,16 +746,19 @@ export class Island {
   #review = null;
   #mode = "auto";
   #actions;
+  #L;
   #setTimeout;
   #clearTimeout;
 
   constructor(actions, { setTimeout, clearTimeout }) {
     this.#actions = actions;
+    this.#L = actions.L ?? ((en) => en);
     this.#setTimeout = setTimeout;
     this.#clearTimeout = clearTimeout;
   }
 
   attach(win) {
+    const L = this.#L;
     if (this.#windows.has(win) || !win.gBrowser) return;
     const doc = win.document;
     win.windowUtils.loadSheet(this.#sheet, win.windowUtils.AUTHOR_SHEET);
@@ -786,9 +785,8 @@ export class Island {
     const stop = node("button", "stop");
     // why: Keep recording controls reachable without expanding the island.
     const reviewFold = node("button", "review-fold", "▲");
-    reviewFold.title = L("Fold or unfold", "Katla ya da aç");
-    const recCancel = node("button", "rec-button", L("Cancel", "Vazgeç"));
-    const recFinish = node("button", "rec-button primary", L("Finish", "Bitir"));
+    const recCancel = node("button", "rec-button");
+    const recFinish = node("button", "rec-button primary");
     const cardPager = node("span", "pager");
     const cardPrev = node("button", "arr", "◀");
     const cardCount = node("span", "count");
@@ -796,19 +794,19 @@ export class Island {
     cardPager.append(cardPrev, cardCount, cardNext);
     const pickToggle = node("button", "pick-toggle");
     const pickCancel = node("button", "pick-cancel", "×");
-    pickCancel.title = L("Cancel", "Vazgeç");
+
     row.append(recdot, spark, info, cardPager, recCancel, recFinish, reviewFold, pickToggle, pickCancel, stop);
     const detail = node("div", "detail");
     const message = node("div", "message");
     const buttons = node("div", "buttons");
     const cancel = node("button", "cancel", L("Cancel", "Vazgeç"));
-    const goto = node("button", "goto", L("Go to tab", "Sekmeye git"));
+    const goto = node("button", "goto");
     const ok = node("button", "ok primary", L("OK", "Tamam"));
     buttons.append(cancel, goto, ok);
     const answerNote = node("textarea", "answer-note");
-    answerNote.placeholder = L("Note for the agent (optional)", "Ajana not (isteğe bağlı)");
+
     answerNote.rows = 1;
-    answerNote.setAttribute("aria-label", answerNote.placeholder);
+
     answerNote.maxLength = 2000;
     const choices = node("div", "choices");
     const footer = node("div", "card-footer");
@@ -840,34 +838,34 @@ export class Island {
     workers.append(wIcon, wInfo, lock, pager, mode, take, wStop);
     const backNote = node("div", "back-note");
     const backField = node("textarea", "back-field");
-    backField.placeholder = L("Note for the agent (optional)", "Ajana not (isteğe bağlı)");
+
     backField.rows = 1;
     backField.maxLength = 2000;
-    backField.setAttribute("aria-label", backField.placeholder);
+
     backNote.append(backField);
     const holdline = node("div", "holdline");
     const holdText = node("span");
-    const removeHold = node("button", "", L("Remove hold", "Tutmayı kaldır"));
+    const removeHold = node("button", "");
     holdline.append(holdText, removeHold);
     const preview = node("div", "preview");
-    preview.title = L("Go to tab", "Sekmeye git");
+
     const canvas = node("canvas");
-    const popout = node("button", "popout", L("⧉ Pop out", "⧉ Ayır"));
-    popout.title = L("Watch this tab in a floating pop-out view", "Bu sekmeyi yüzen pop-out pencerede izle");
+    const popout = node("button", "popout");
+
     preview.append(canvas, popout);
     const timeline = node("div", "timeline");
     const tlHead = node("div", "tl-head");
     const tlToggle = node("button", "tl-toggle", L("▸ Recent steps", "▸ Son adımlar"));
-    tlToggle.title = L("Show or hide recent steps", "Son adımları göster veya gizle");
-    const tlHistory = node("button", "tl-history", L("History ↗", "Geçmiş ↗"));
-    tlHistory.title = L("Open full agent history", "Tüm ajan geçmişini aç");
+
+    const tlHistory = node("button", "tl-history");
+
     tlHistory.hidden = !this.#actions.openHistory;
     tlHead.append(tlToggle, tlHistory);
     const tlList = node("div", "tl-list");
     timeline.append(tlHead, tlList);
     const bridge = node("div", "bridge-status");
     const status = node("span", "bridge-version");
-    const reload = node("button", "bridge-reload", L("Reload bridge", "Köprüyü yenile"));
+    const reload = node("button", "bridge-reload");
     bridge.append(status, reload);
     bridge.hidden = true;
     const showBridge = () => {
@@ -898,10 +896,10 @@ export class Island {
     });
     const compose = node("div", "compose");
     const note = node("textarea");
-    note.placeholder = L("What should the agent do?", "Ne yapılsın?");
+
     const composeFooter = node("div", "compose-footer");
     const target = node("select", "target");
-    target.setAttribute("aria-label", L("Destination session", "Hedef oturum"));
+
     target.addEventListener("change", () => {
       if (this.#pick?.mode !== "compose" || this.#pick.sending) return;
       this.#pick.targetId = target.value;
@@ -910,7 +908,7 @@ export class Island {
       this.#actions.selectTarget?.(selected);
       this.#render();
     });
-    const discard = node("button", "", L("Cancel", "Vazgeç"));
+    const discard = node("button", "");
     const send = node("button", "primary", L("Send", "Gönder"));
     composeFooter.append(target, discard, send);
     const elementNotes = node("div", "element-notes");
@@ -1100,16 +1098,19 @@ export class Island {
     wStop.addEventListener("click", onStop);
     // why: Listen in browser chrome so Stop works while the page has focus.
     const onKey = (event) => {
-      if (isPickKey(event)) {
-        event.preventDefault();
-        event.stopPropagation();
-        this.#actions.pick(win);
-        return;
+      if (!event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) return;
+      try {
+        this.#actions.readConfig();
+      } catch {
+        // why: Keep Stop available with the last valid shortcut while config edits are incomplete.
       }
-      if (!isStopKey(event) || this.#state === "stopped") return;
+      const { stop, pick } = this.#actions.shortcuts();
+      const stopping = this.#actions.matchesShortcut(event, stop);
+      if (stopping ? this.#state === "stopped" : !this.#actions.matchesShortcut(event, pick)) return;
       event.preventDefault();
       event.stopPropagation();
-      this.#actions.stop();
+      if (stopping) this.#actions.stop();
+      else this.#actions.pick(win);
     };
     win.addEventListener("keydown", onKey, true);
     const onResize = () => this.#place(win);
@@ -1119,7 +1120,30 @@ export class Island {
     win.addEventListener("activate", onTabSelect);
     win.addEventListener("deactivate", onTabSelect);
 
+    const localize = () => {
+      reviewFold.title = L("Fold or unfold", "Katla ya da aç");
+      recCancel.textContent = L("Cancel", "Vazgeç");
+      recFinish.textContent = L("Finish", "Bitir");
+      goto.textContent = L("Go to tab", "Sekmeye git");
+      answerNote.placeholder = L("Note for the agent (optional)", "Ajana not (isteğe bağlı)");
+      answerNote.setAttribute("aria-label", answerNote.placeholder);
+      backField.placeholder = L("Note for the agent (optional)", "Ajana not (isteğe bağlı)");
+      backField.setAttribute("aria-label", backField.placeholder);
+      removeHold.textContent = L("Remove hold", "Tutmayı kaldır");
+      preview.title = L("Go to tab", "Sekmeye git");
+      popout.textContent = L("⧉ Pop out", "⧉ Ayır");
+      popout.title = L("Watch this tab in a floating pop-out view", "Bu sekmeyi yüzen pop-out pencerede izle");
+      tlToggle.title = L("Show or hide recent steps", "Son adımları göster veya gizle");
+      tlHistory.textContent = L("History ↗", "Geçmiş ↗");
+      tlHistory.title = L("Open full agent history", "Tüm ajan geçmişini aç");
+      reload.textContent = L("Reload bridge", "Köprüyü yenile");
+      note.placeholder = L("What should the agent do?", "Ne yapılsın?");
+      target.setAttribute("aria-label", L("Destination session", "Hedef oturum"));
+      discard.textContent = L("Cancel", "Vazgeç");
+    };
+    localize();
     this.#windows.set(win, {
+      localize,
       el,
       row,
       footer,
@@ -1192,6 +1216,10 @@ export class Island {
       reviewVersion: -1,
     });
     this.#render();
+  }
+
+  localize() {
+    for (const parts of this.#windows.values()) parts.localize();
   }
 
   detach(win) {
@@ -1269,6 +1297,7 @@ export class Island {
 
   // why: The row of the tab the user looks at, also while its agent thinks, so that taking over stays in reach.
   #here(win) {
+    const L = this.#L;
     const browser = win?.gBrowser?.selectedBrowser;
     const state = browser && this.#actions.takeover?.(browser);
     if (!state) return null;
@@ -1584,6 +1613,7 @@ export class Island {
   }
 
   compose(browser, label, targets = [], targetId = "", count = 1, options = {}) {
+    const L = this.#L;
     const { items = null, activeIndex = -1, preserveDraft = false, autoFocus = true } = options;
     this.#clearTimeout(this.#pickTimer);
     const keep = preserveDraft && this.#pick?.mode === "compose" && this.#pick.browser?.deref() === browser;
@@ -1877,8 +1907,15 @@ export class Island {
     return this.#stateNow() === "working" ? this.#worker()?.browser.deref() : this.#browser?.deref();
   }
 
+  #shortcutTitle(action) {
+    const label = action === "stop" ? this.#L("Stop all agents", "Tüm ajanları durdur") : this.#L("Cancel", "Vazgeç");
+    const shortcut = this.#actions.shortcuts?.()[action];
+    return label + (shortcut ? ` (${shortcut})` : "");
+  }
+
   // why: Stop and tab-less questions need to remain actionable in every window.
   #render() {
+    const L = this.#L;
     const pick = this.#pick;
     const state = pick ? pick.mode : this.#stateNow();
     const stopped = state === "stopped";
@@ -1990,7 +2027,8 @@ export class Island {
       if (icon && !stopped) favicon.src = icon;
       else favicon.removeAttribute("src");
       stop.textContent = stopped ? L("Resume", "Devam et") : "";
-      stop.title = stopped ? "" : L("Stop all agents (Ctrl+Shift+Esc)", "Tüm ajanları durdur (Ctrl+Shift+Esc)");
+      parts.pickCancel.title = this.#shortcutTitle("pick");
+      stop.title = stopped ? "" : this.#shortcutTitle("stop");
 
       parts.cardPager.hidden = !card || this.#cards.length < 2;
       if (card) {
@@ -2043,6 +2081,7 @@ export class Island {
   }
 
   #renderWorkers(win, parts, worker, hold, workers, now) {
+    const L = this.#L;
     const { workers: row, wIcon, wFavicon, wHost, wText, wStop, lock, pager, icons, holdline, holdText } = parts;
     row.toggleAttribute("others", !!worker);
     if (!worker) return;
@@ -2097,10 +2136,11 @@ export class Island {
       }
       icons.replaceChildren(...buttons);
     }
-    wStop.title = L("Stop all agents (Ctrl+Shift+Esc)", "Tüm ajanları durdur (Ctrl+Shift+Esc)");
+    wStop.title = this.#shortcutTitle("stop");
   }
 
   #renderTake(win, parts, worker, state) {
+    const L = this.#L;
     const browser = win.gBrowser.selectedBrowser;
     const here = !!browser && worker?.browser.deref() === browser;
     const takeover = here ? this.#actions.takeover?.(browser) : null;
@@ -2121,6 +2161,7 @@ export class Island {
   }
 
   #renderTimeline(win, parts, worker, state) {
+    const L = this.#L;
     const { el, timeline, tlToggle, tlHistory, tlList } = parts;
     const browser = state === "working" ? worker?.browser?.deref() : null;
     const steps = browser ? (this.#steps.get(browser) ?? []) : [];
@@ -2175,6 +2216,7 @@ export class Island {
   }
 
   #renderMode(mode) {
+    const L = this.#L;
     mode.setAttribute("mode", this.#mode);
     mode.textContent = { ask: L("ask", "onaylı"), auto: L("auto", "otomatik"), custom: L("custom", "özel") }[
       this.#mode

@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { BROWSER_MODES, isTemporaryMode, parseBrowserMode, type BrowserMode } from "../browser/SiteRules.sys.mjs";
 import { agentProfile, alive, isManagedProfile, profileOwner } from "./profiles.ts";
-import { readConfig } from "./config.ts";
+import { readConfig, activeConfigPath } from "./config-file.ts";
 import {
   INSTANCES_DIR,
   IS_WINDOWS,
@@ -245,7 +245,7 @@ export class BrowserResolver {
     legacy: string;
     override?: string;
     env: NodeJS.ProcessEnv;
-    config: () => BrowserChoice;
+    config: () => { browser?: string | null; profile?: string | null; browserMode?: BrowserMode };
   };
 
   constructor(
@@ -289,11 +289,11 @@ export class BrowserResolver {
     const overridden = browser || (browserMode === "together" && profile);
     return {
       choice: {
-        browser: overridden ? browser : settings.browser,
-        profile: browserMode === "together" ? (overridden ? profile : settings.profile) : undefined,
+        browser: overridden ? browser : (settings.browser ?? undefined),
+        profile: browserMode === "together" ? (overridden ? profile : (settings.profile ?? undefined)) : undefined,
         browserMode,
       },
-      source: overridden ? "MCP client override" : "config.json",
+      source: overridden ? "MCP client override" : path.basename(activeConfigPath()),
     };
   }
 

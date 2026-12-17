@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
 import { childGenerations, childRoot, legacyChildRoot, stageMacChild } from "./mac-child.ts";
+import { installConfig } from "./config-file.ts";
 import { L } from "./i18n.ts";
 import { DATA_DIR, IS_WINDOWS, LEGACY_NAME, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
 import { compareVersions } from "./skill.ts";
@@ -689,6 +690,7 @@ export async function install(args: string[]) {
     }[plan.status];
     console.log(`✓ ${browser.name}: ${what}`);
   }
+  installConfig();
   if (isDevLink()) {
     if (process.platform === "darwin") stageMacChild(DATA_DIR, "dev");
     console.log(

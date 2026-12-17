@@ -1,9 +1,8 @@
 // why: Require auto mode and use only the fixture tab.
 import assert from "node:assert/strict";
+import { readConfig } from "../src/config-file.ts";
 import fs from "node:fs";
 import http from "node:http";
-import os from "node:os";
-import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import "./support/require-sandbox.ts";
@@ -51,11 +50,7 @@ await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 const port = (server.address() as { port: number }).port;
 
 try {
-  const configFile = path.join(
-    process.env.XDG_CONFIG_HOME || path.join(os.homedir(), ".config"),
-    "geckobridge/config.json",
-  );
-  const config = fs.existsSync(configFile) ? JSON.parse(fs.readFileSync(configFile, "utf8")) : {};
+  const config = readConfig();
   assert(config.mode !== "ask", "Requires your existing auto mode; no settings changed.");
   const env = Object.fromEntries(
     Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined),
