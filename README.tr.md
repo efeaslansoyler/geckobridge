@@ -23,10 +23,11 @@ Claude Code, Codex ve diğer MCP ajanları hâlihazırda kullandığınız taray
 
 Node.js 22 veya üzeri, Linux, Windows ya da macOS ve yazma izninizin olduğu bir klasöre kurulmuş Zen veya Firefox tabanlı bir tarayıcı gerekir (gerekirse `sudo` veya Windows yönetici onayı ile).
 
-> [!WARNING]
-> **macOS test edilmedi, kullanım riski size aittir.** Kodda macOS desteği var ancak şimdiye
-> kadarki tüm testler Linux'ta yapıldı. Neyin çalışıp neyin çalışmadığına dair geri bildirimlere
-> açığız.
+> [!NOTE]
+> [Haftalık headless testler](docs/browser-compatibility.md#automated-weekly-checks)
+> Linux, Windows ve macOS’ta Zen, Firefox, Firefox ESR, LibreWolf, Floorp ve Waterfox’u kapsıyor.
+> macOS testleri yalnızca Apple Silicon Mac’lerde çalışıyor. Intel Mac’ler ve tarayıcının
+> grafik arayüzü bu testlerin kapsamı dışında.
 
 ```sh
 npm install -g zen-browser-mcp
