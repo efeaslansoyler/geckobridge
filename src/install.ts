@@ -3,58 +3,17 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
+import { removeMacChildren, stageMacChild } from "./mac-child.ts";
 import { L } from "./i18n.ts";
 import { DATA_DIR, IS_WINDOWS, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
+import { compareVersions } from "./skill.ts";
 import { call } from "./zen.ts";
 
 const BEGIN = `// BEGIN ${NAME}`;
 const END = `// END ${NAME}`;
 // why: Recognize unmarked loaders from older development installs.
 const LEGACY = "resource://zenmcp/main.js";
-
-// why: macOS Seatbelt ignores read_path_whitelist and only allows content processes to read inside the app bundle.
-export const MACOS_CHILD_FILES = [
-  "actors/ZenMcpChild.sys.mjs",
-  "actors/PageReader.sys.mjs",
-  "actors/ElementInfo.sys.mjs",
-  "actors/Overlays.sys.mjs",
-  "actors/Picker.sys.mjs",
-  "actors/Recorder.sys.mjs",
-  "actors/WebVitals.sys.mjs",
-  "actors/InputDriver.sys.mjs",
-  "Agent.sys.mjs",
-  "InputMotion.sys.mjs",
-  "Cancellation.sys.mjs",
-  "ReactInspect.sys.mjs",
-  "vendor/axe.min.js",
-] as const;
-
-export const childActorDir = (browserDir: string) => path.join(browserDir, `${NAME}-child`);
-
-export function planMacChildFiles(
-  browserDir: string,
-  sourceDir = path.join(PACKAGE_DIR, "browser"),
-  version = VERSION,
-): { file: string; content: string }[] {
-  const dest = childActorDir(browserDir);
-  const writes = MACOS_CHILD_FILES.map((rel) => ({
-    file: path.join(dest, ...rel.split("/")),
-    content: fs.readFileSync(path.join(sourceDir, ...rel.split("/")), "utf8"),
-  }));
-  writes.push({ file: path.join(dest, ".version"), content: version + "\n" });
-  return writes;
-}
-
-export function childActorStatus(browserDir: string, expected = VERSION): "current" | "outdated" | "missing" {
-  const dest = childActorDir(browserDir);
-  if (!fs.existsSync(path.join(dest, "actors", "ZenMcpChild.sys.mjs"))) return "missing";
-  try {
-    const found = fs.readFileSync(path.join(dest, ".version"), "utf8").trim();
-    return found === expected ? "current" : "outdated";
-  } catch {
-    return "outdated";
-  }
-}
 
 export type Browser = { name: string; dir: string };
 
@@ -500,20 +459,6 @@ function removeFiles(root: string, planned: string[]) {
     );
 }
 
-function removeDir(root: string, target: string) {
-  if (!fs.existsSync(target) && !fs.lstatSync(target, { throwIfNoEntry: false })) return;
-  const resolved = assertInside(root, target);
-  try {
-    fs.rmSync(resolved, { recursive: true, force: true });
-  } catch (e) {
-    if ((e as NodeJS.ErrnoException).code === "ENOENT") return;
-    if (IS_WINDOWS) throw e;
-    assertRootChain(resolved);
-    if (spawnSync("sudo", ["rm", "-rf", resolved], { stdio: "inherit" }).status !== 0)
-      throw new Error(L(`Could not remove ${resolved}.`, `${resolved} silinemedi.`), { cause: e });
-  }
-}
-
 // why: A symlinked data directory is a live development checkout and must not be replaced.
 const isDevLink = () => {
   try {
@@ -532,42 +477,31 @@ export function installedVersion(): string | null {
   }
 }
 
-// why: Refresh macOS app-bundle child actors when writable without prompting for sudo during MCP startup.
-export function syncMacChildActors({
-  platform = process.platform,
-  browsers = findBrowsers(),
-  sourceDir = path.join(PACKAGE_DIR, "browser"),
-  version = VERSION,
-} = {}) {
-  if (platform !== "darwin") return 0;
-  let updated = 0;
-  for (const browser of browsers) {
-    if (loaderStatus(browser.dir) === "missing") continue;
-    try {
-      const writes = planMacChildFiles(browser.dir, sourceDir, version).map((w) => ({
-        ...w,
-        file: assertInside(browser.dir, w.file),
-      }));
-      for (const w of writes) {
-        fs.mkdirSync(path.dirname(w.file), { recursive: true });
-        fs.writeFileSync(w.file, w.content);
-      }
-      updated++;
-    } catch {}
-  }
-  return updated;
-}
-
-function copyBrowserFiles() {
+function copyBrowserFiles(expected?: string) {
   if (isDevLink()) return;
   fs.mkdirSync(path.dirname(DATA_DIR), { recursive: true });
-  const tmp = `${DATA_DIR}.new`;
-  fs.rmSync(tmp, { recursive: true, force: true });
-  fs.cpSync(path.join(PACKAGE_DIR, "browser"), tmp, { recursive: true });
-  fs.writeFileSync(path.join(tmp, ".version"), VERSION + "\n");
-  fs.rmSync(DATA_DIR, { recursive: true, force: true });
-  fs.renameSync(tmp, DATA_DIR);
-  syncMacChildActors();
+  const tmp = fs.mkdtempSync(`${DATA_DIR}.new-`);
+  const next = path.join(tmp, "next");
+  const old = path.join(tmp, "old");
+  try {
+    fs.cpSync(path.join(PACKAGE_DIR, "browser"), next, { recursive: true });
+    fs.writeFileSync(path.join(next, ".version"), VERSION + "\n");
+    if (process.platform === "darwin") stageMacChild(next, VERSION);
+    if (expected || fs.existsSync(DATA_DIR)) fs.renameSync(DATA_DIR, old);
+    try {
+      // why: Another server may have upgraded the installation while we staged this copy.
+      if (expected && fs.readFileSync(path.join(old, ".version"), "utf8").trim() !== expected) {
+        fs.renameSync(old, DATA_DIR);
+        return;
+      }
+      fs.renameSync(next, DATA_DIR);
+    } catch (error) {
+      if (!fs.existsSync(DATA_DIR) && fs.existsSync(old)) fs.renameSync(old, DATA_DIR);
+      throw error;
+    }
+  } finally {
+    if (fs.existsSync(DATA_DIR) || !fs.existsSync(old)) fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 // why: MCP startup can activate newer package files without modifying the privileged loader.
@@ -578,11 +512,34 @@ export async function syncBrowserFiles({
   request = call,
 } = {}) {
   if (!installed || installed === "dev") return;
-  if (installed !== VERSION) copy();
-  const running = await request("ping", {}, 2_000)
-    .then((content) => JSON.parse((content[0] as { text: string }).text).version as string)
-    .catch(() => null);
-  if (running && running !== VERSION) await request("reload", {}, 10_000).catch(() => {});
+  if (compareVersions(installed, VERSION) > 0) return;
+  if (installed !== VERSION) copy(installed);
+  // why: Older bridges ignore sync and would cancel all calls on a direct reload.
+  await request("ping", { sync: VERSION }, 2_000).catch(() => {});
+}
+
+export function updateNotice(info: {
+  version?: string;
+  onDisk?: string;
+  safeReload?: boolean;
+  updatePending?: boolean;
+  startError?: string;
+}) {
+  const { version, onDisk } = info;
+  if (!version || !onDisk || onDisk === "?" || onDisk === "dev") return;
+  if (version === onDisk) {
+    if (compareVersions(onDisk, VERSION) > 0)
+      return `Browser bridge ${version} is newer than MCP server ${VERSION}. Reconnect with the matching package. For an intentional downgrade, ask the user to run ${PACKAGE} install.`;
+    return;
+  }
+  const versions = `Browser bridge ${version}, installed files ${onDisk}.`;
+  if (info.startError)
+    return `${versions} Reload failed. The previous bridge is running. Ask the user to check ${PACKAGE} doctor before retrying.`;
+  if (!info.safeReload)
+    return `${versions} Ask the user to restart the browser once when their work is finished to activate this update.`;
+  if (info.updatePending)
+    return `${versions} Update pending until browser operations finish. Do not repeat actions without checking the tab.`;
+  return `${versions} Reconnect the MCP client to request a safe reload.`;
 }
 
 function chooseBrowsers(args: string[]): Browser[] {
@@ -621,11 +578,9 @@ function chooseBrowsers(args: string[]): Browser[] {
 
 export async function install(args: string[]) {
   const browsers = chooseBrowsers(args);
-  const childSource = isDevLink() ? fs.realpathSync(DATA_DIR) : path.join(PACKAGE_DIR, "browser");
   for (const browser of browsers) {
     const plan = planInstall(browser.dir);
-    const childWrites = process.platform === "darwin" ? planMacChildFiles(browser.dir, childSource) : [];
-    writeFiles(browser.dir, [...plan.writes, ...childWrites]);
+    writeFiles(browser.dir, plan.writes);
     const what = {
       new: L("added an autoconfig loader", "autoconfig yükleyicisi eklendi"),
       append: L("added a block to the existing autoconfig", "mevcut autoconfig'e blok eklendi"),
@@ -637,14 +592,15 @@ export async function install(args: string[]) {
     }[plan.status];
     console.log(`✓ ${browser.name}: ${what}`);
   }
-  if (isDevLink())
+  if (isDevLink()) {
+    if (process.platform === "darwin") stageMacChild(DATA_DIR, "dev");
     console.log(
       L(
         `✓ ${DATA_DIR} is a symlink (development setup), not touched`,
         `✓ ${DATA_DIR} bir bağ (geliştirme kurulumu), dokunulmadı`,
       ),
     );
-  else {
+  } else {
     copyBrowserFiles();
     console.log(L(`✓ browser files copied to ${DATA_DIR}`, `✓ tarayıcı dosyaları ${DATA_DIR} klasörüne kopyalandı`));
   }
@@ -674,18 +630,37 @@ Hepsini kontrol etmek için: ${PACKAGE} doctor`,
   );
 }
 
+export function removeLegacyChild(dir: string) {
+  const root = path.join(dir, NAME + "-child");
+  if (loaderStatus(dir) !== "installed" || !fs.lstatSync(root, { throwIfNoEntry: false })?.isDirectory()) return;
+  const marker = path.join(root, ".version");
+  if (!fs.lstatSync(marker, { throwIfNoEntry: false })?.isFile()) return;
+  const files = MACOS_CHILD_FILES.map((rel) => path.join(root, rel)).filter((file) => fs.existsSync(file));
+  removeFiles(root, [...files, marker]);
+  for (const folder of [path.join(root, "actors"), path.join(root, "vendor"), root]) {
+    if (!fs.lstatSync(folder, { throwIfNoEntry: false })?.isDirectory() || fs.readdirSync(folder).length) continue;
+    try {
+      fs.rmdirSync(folder);
+    } catch (error) {
+      if (!["EACCES", "EPERM"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      assertRootChain(folder);
+      if (spawnSync("sudo", ["rmdir", folder], { stdio: "inherit" }).status !== 0) throw error;
+    }
+  }
+}
+
 export async function uninstall(args: string[]) {
   const browsers = args.includes("--browser") ? chooseBrowsers(args) : findBrowsers();
   for (const browser of browsers) {
+    if (process.platform === "darwin") removeLegacyChild(browser.dir);
     const plan = planUninstall(browser.dir);
-    if (plan.length) {
-      if (typeof plan[0] === "string") removeFiles(browser.dir, plan as string[]);
-      else writeFiles(browser.dir, plan as { file: string; content: string }[]);
-      console.log(L(`✓ ${browser.name}: loader removed`, `✓ ${browser.name}: yükleyici kaldırıldı`));
-    }
-    if (process.platform === "darwin") removeDir(browser.dir, childActorDir(browser.dir));
+    if (!plan.length) continue;
+    if (typeof plan[0] === "string") removeFiles(browser.dir, plan as string[]);
+    else writeFiles(browser.dir, plan as { file: string; content: string }[]);
+    console.log(L(`✓ ${browser.name}: loader removed`, `✓ ${browser.name}: yükleyici kaldırıldı`));
   }
-  if (!isDevLink()) {
+  if (process.platform === "darwin") removeMacChildren();
+  if (!isDevLink() && installedVersion()) {
     fs.rmSync(DATA_DIR, { recursive: true, force: true });
     console.log(L(`✓ ${DATA_DIR} removed`, `✓ ${DATA_DIR} silindi`));
   }

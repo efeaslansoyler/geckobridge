@@ -28,6 +28,10 @@ export function networkRule({ action, urlPattern, body, content_type = "text/pla
 }
 
 export class NetworkControl {
+  get busy() {
+    return this.#tabs.size > 0;
+  }
+
   #tabs = new Map();
 
   has(tabId) {

@@ -3,282 +3,169 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import vm from "node:vm";
-import { pathToFileURL } from "node:url";
-import {
-  MACOS_CHILD_FILES,
-  childActorDir,
-  childActorStatus,
-  planMacChildFiles,
-  syncMacChildActors,
-} from "../dist/install.js";
+import { spawnSync } from "node:child_process";
+import { MACOS_CHILD_FILES, macChildDirectory } from "../browser/MacChild.sys.mjs";
+import { removeLegacyChild, syncBrowserFiles } from "../dist/install.js";
+import { childActorStatus, stageMacChild, removeMacChildren } from "../dist/mac-child.js";
+import { VERSION } from "../dist/paths.js";
 
-const BROWSER_DIR = path.resolve("browser");
-
-test("every module imported by browser/actors/*.mjs is listed in MACOS_CHILD_FILES in both install.ts and main.js", () => {
-  const actorDir = path.join(BROWSER_DIR, "actors");
-  const expected = new Set(["actors/ZenMcpChild.sys.mjs"]);
-  for (const file of fs.readdirSync(actorDir)) {
-    if (!file.endsWith(".mjs")) continue;
-    const text = fs.readFileSync(path.join(actorDir, file), "utf8");
-    for (const match of text.matchAll(/(?:load|new URL)\(\s*["'](\.[^"']+)["']/g)) {
-      const resolved = path.posix.normalize(path.posix.join("actors", match[1]));
-      if (!resolved.startsWith("..")) expected.add(resolved);
-    }
-  }
-  const installSet = new Set(MACOS_CHILD_FILES);
-  for (const rel of expected) {
-    assert.ok(installSet.has(rel), `missing ${rel} from MACOS_CHILD_FILES in src/install.ts`);
-    assert.ok(fs.existsSync(path.join(BROWSER_DIR, ...rel.split("/"))), `${rel} does not exist on disk`);
-  }
-
-  // why: Keep main.js's runtime sync list identical to install.ts's staged manifest.
-  const mainSource = fs.readFileSync(path.join(BROWSER_DIR, "main.js"), "utf8");
-  const listMatch = /const MACOS_CHILD_FILES = \[([\s\S]*?)\];/.exec(mainSource);
-  assert.ok(listMatch, "MACOS_CHILD_FILES not found in browser/main.js");
-  const mainList = [...listMatch[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(mainList, [...MACOS_CHILD_FILES]);
-});
-
-test("macOS child actor staging writes real files, tracks version status, and syncs writable installs", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zen-mcp-macos-"));
-  try {
-    const browserDir = path.join(tmp, "Zen.app", "Contents", "Resources");
-    fs.mkdirSync(path.join(browserDir, "defaults", "pref"), { recursive: true });
-    fs.writeFileSync(path.join(browserDir, "application.ini"), "[App]\nName=Zen\n");
+function fixture(t) {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "mac-child-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const source = path.join(home, "data", "zen-mcp");
+  const root = path.join(home, "Library", "Application Support", "zen-mcp", "Extensions", "child");
+  const browser = path.join(home, "Custom.app", "Contents", "Resources");
+  fs.mkdirSync(path.join(browser, "defaults", "pref"), { recursive: true });
+  fs.writeFileSync(path.join(browser, "application.ini"), "[App]\nName=Custom\n");
+  function loader() {
     fs.writeFileSync(
-      path.join(browserDir, "defaults", "pref", "zen-mcp-prefs.js"),
+      path.join(browser, "defaults", "pref", "zen-mcp-prefs.js"),
       'pref("general.config.filename", "zen-mcp.cfg");\n',
     );
-    fs.writeFileSync(path.join(browserDir, "zen-mcp.cfg"), "// skip\n// BEGIN zen-mcp\n// END zen-mcp\n");
-
-    assert.equal(childActorStatus(browserDir, "0.3.0"), "missing");
-    assert.equal(
-      syncMacChildActors({ platform: "linux", browsers: [{ name: "Zen", dir: browserDir }], version: "0.3.0" }),
-      0,
-    );
-    assert.equal(childActorStatus(browserDir, "0.3.0"), "missing");
-
-    const updated = syncMacChildActors({
-      platform: "darwin",
-      browsers: [{ name: "Zen", dir: browserDir }],
-      sourceDir: BROWSER_DIR,
-      version: "0.3.0",
-    });
-    assert.equal(updated, 1);
-    assert.equal(childActorStatus(browserDir, "0.3.0"), "current");
-    assert.equal(childActorStatus(browserDir, "0.4.0"), "outdated");
-
-    const staged = childActorDir(browserDir);
-    for (const rel of MACOS_CHILD_FILES) {
-      const full = path.join(staged, ...rel.split("/"));
-      const stat = fs.lstatSync(full);
-      assert.ok(stat.isFile() && !stat.isSymbolicLink(), `${rel} must be a real file inside the app bundle`);
-    }
-    const planned = planMacChildFiles(browserDir, BROWSER_DIR, "0.3.0");
-    assert.equal(planned.length, MACOS_CHILD_FILES.length + 1);
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    fs.writeFileSync(path.join(browser, "zen-mcp.cfg"), "// skip\n// BEGIN zen-mcp\n// END zen-mcp\n");
   }
+  for (const file of MACOS_CHILD_FILES) {
+    fs.mkdirSync(path.dirname(path.join(source, file)), { recursive: true });
+    fs.writeFileSync(path.join(source, file), file);
+  }
+  fs.writeFileSync(path.join(source, ".version"), "0.0.1\n");
+  return { home, root, source, browser, loader };
+}
+
+test("the shared manifest contains the entire child import closure, including lazy React and axe", () => {
+  const files = new Set(["actors/ZenMcpChild.sys.mjs"]);
+  for (const file of files) {
+    if (!file.endsWith(".mjs")) continue;
+    const text = fs.readFileSync(path.join("browser", file), "utf8");
+    for (const match of text.matchAll(/(?:load\(|new URL\(|from )\s*["'](\.[^"']+)["']/g))
+      files.add(path.posix.join(path.posix.dirname(file), match[1]));
+  }
+  assert.equal(files.size, 13);
+  assert.deepEqual([...MACOS_CHILD_FILES].sort(), [...files].sort());
 });
 
-test("main.js maps resource://zenmcp-child/ to GreD/zen-mcp-child on Darwin and dirURI elsewhere", async () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zen-mcp-main-darwin-"));
-  try {
-    const grePath = path.join(tmp, "Zen.app", "Contents", "Resources");
-    const stagedChild = path.join(grePath, "zen-mcp-child");
-    fs.mkdirSync(path.join(stagedChild, "actors"), { recursive: true });
-    fs.writeFileSync(path.join(stagedChild, "actors", "ZenMcpChild.sys.mjs"), "// staged\n");
+test("missing helpers and same-size edits require complete new generations", (t) => {
+  const { source, root } = fixture(t);
+  const status = () => childActorStatus(source, "dev", root);
+  assert.equal(status(), "missing");
+  stageMacChild(source, "dev", root);
+  const original = path.join(root, fs.readdirSync(root)[0]);
+  for (const file of MACOS_CHILD_FILES) assert(fs.lstatSync(path.join(original, file)).isFile());
+  assert.equal(status(), "current");
+  assert.equal(childActorStatus(source, "0.0.1", root), "outdated");
+  const helper = "actors/PageReader.sys.mjs";
+  const file = path.join(source, helper);
+  const { mtime } = fs.statSync(file);
+  fs.writeFileSync(file, helper.toUpperCase());
+  fs.utimesSync(file, mtime, mtime);
+  assert.equal(status(), "outdated");
+  stageMacChild(source, "dev", root);
+  assert.equal(status(), "current");
+  assert.equal(fs.readFileSync(path.join(original, helper), "utf8"), helper);
+  const updated = fs
+    .readdirSync(root)
+    .map((name) => path.join(root, name))
+    .find((dir) => dir !== original);
+  fs.unlinkSync(path.join(updated, helper));
+  assert.equal(status(), "outdated");
+  fs.unlinkSync(path.join(source, "vendor/axe.min.js"));
+  assert.throws(() => stageMacChild(source, "next", root), /axe.min.js/);
+  assert.equal(fs.readdirSync(root).length, 2);
+  assert.equal(fs.readFileSync(path.join(original, ".version"), "utf8"), "dev\n");
+});
 
-    const makeFile = (p) => ({
-      path: p,
-      get leafName() {
-        return path.basename(this.path);
-      },
-      get parent() {
-        return makeFile(path.dirname(this.path));
-      },
-      get lastModifiedTime() {
-        return fs.existsSync(this.path) ? fs.statSync(this.path).mtimeMs : 0;
-      },
-      get fileSize() {
-        return fs.existsSync(this.path) ? fs.statSync(this.path).size : 0;
-      },
-      clone() {
-        return makeFile(this.path);
-      },
-      append(part) {
-        this.path = path.join(this.path, part);
-      },
-      exists() {
-        return typeof this.path === "string" && this.path.length > 0 && fs.existsSync(this.path);
-      },
-      normalize() {},
-      create() {
-        fs.mkdirSync(this.path, { recursive: true });
-      },
-      remove() {
-        fs.rmSync(this.path, { force: true });
-      },
-      copyTo(parentDir, name) {
-        fs.copyFileSync(this.path, path.join(parentDir.path, name));
-      },
-    });
+test("pending sync leaves the active generation intact for new content processes and rollback", async (t) => {
+  const { source, root } = fixture(t);
+  stageMacChild(source, "0.0.1", root);
+  const localFile = (file) => ({
+    path: file,
+    leafName: path.basename(file),
+    exists: () => fs.existsSync(file),
+    isFile: () => fs.lstatSync(file).isFile(),
+    isDirectory: () => fs.lstatSync(file).isDirectory(),
+    isSymlink: () => fs.lstatSync(file).isSymbolicLink(),
+    get directoryEntries() {
+      return fs.readdirSync(file).map((name) => localFile(path.join(file, name)));
+    },
+  });
+  const readTextFile = (file) => fs.readFileSync(file.path, "utf8");
+  const activate = (version) => macChildDirectory({ root, dir: source, version, localFile, readTextFile });
+  const active = activate("0.0.1");
+  const helper = "ReactInspect.sys.mjs";
+  await syncBrowserFiles({
+    installed: "0.0.1",
+    copy: () => {
+      fs.writeFileSync(path.join(source, helper), "updated");
+      stageMacChild(source, VERSION, root);
+    },
+    request: async (tool, args) => {
+      assert.equal(tool, "ping");
+      assert.equal(args.sync, VERSION);
+      assert.equal(fs.readFileSync(path.join(active.path, helper), "utf8"), helper);
+      return [];
+    },
+  });
+  const next = activate(VERSION);
+  assert.notEqual(next.path, active.path);
+  assert.equal(fs.readFileSync(path.join(next.path, helper), "utf8"), "updated");
+  assert.equal(fs.readFileSync(path.join(active.path, helper), "utf8"), helper);
+});
 
-    const stub = () =>
-      new Proxy(function () {}, {
-        get(_t, key) {
-          if (key === Symbol.toPrimitive) return () => "";
-          if (key === Symbol.iterator) return function* () {};
-          if (key === "then") return undefined;
-          if (key === "exists") return () => false;
-          return stub();
+test("doctor checks a custom browser only with its loader and compares the installed version", (t) => {
+  const { home, browser, loader, source, root } = fixture(t);
+  function doctor() {
+    const run = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import { doctor } from "./dist/doctor.js";
+      import { browserResolver } from "./dist/instances.js";
+      Object.defineProperty(process,"platform",{value:"darwin"});
+      browserResolver.flags = {browser:process.env.TEST_BROWSER};
+      await doctor();
+    `,
+      ],
+      {
+        encoding: "utf8",
+        env: {
+          ...process.env,
+          HOME: home,
+          USERPROFILE: home,
+          LANG: "en_US.UTF-8",
+          XDG_DATA_HOME: path.dirname(source),
+          XDG_CONFIG_HOME: home,
+          XDG_RUNTIME_DIR: home,
+          ZEN_MCP_SOCKET: path.join(home, "missing.sock"),
+          TEST_BROWSER: browser,
         },
-        apply: () => stub(),
-        construct: () => stub(),
-      });
-
-    // why: Some browser modules read Gecko globals at import time; install permissive stubs around loading them.
-    const savedGlobals = {
-      Services: globalThis.Services,
-      ChromeUtils: globalThis.ChromeUtils,
-      Components: globalThis.Components,
-      Cc: globalThis.Cc,
-      Ci: globalThis.Ci,
-      Cu: globalThis.Cu,
-      Cr: globalThis.Cr,
-    };
-    const modules = new Map();
-    globalThis.Services = stub();
-    globalThis.ChromeUtils = stub();
-    globalThis.Components = stub();
-    globalThis.Cc = stub();
-    globalThis.Ci = stub();
-    globalThis.Cu = stub();
-    globalThis.Cr = stub();
-    try {
-      for (const name of fs.readdirSync(BROWSER_DIR)) {
-        if (name.endsWith(".sys.mjs"))
-          modules.set(name, await import(pathToFileURL(path.join(BROWSER_DIR, name)).href));
-      }
-    } finally {
-      Object.assign(globalThis, savedGlobals);
-    }
-
-    const runForOs = (osName) => {
-      const substitutions = new Map();
-      const prefsWritten = new Map();
-      let registeredActor = null;
-      const resHandler = {
-        QueryInterface: () => resHandler,
-        setSubstitution: (name, uri) => substitutions.set(name, uri.spec ?? String(uri)),
-      };
-      const Services = new Proxy(
-        {},
-        {
-          get(_t, key) {
-            if (key === "appinfo") return { OS: osName, platformVersion: "136.0", name: "Zen", version: "1.26b" };
-            if (key === "io")
-              return {
-                getProtocolHandler: () => resHandler,
-                newURI: (spec) => ({ spec }),
-                newFileURI: (file) => ({ spec: pathToFileURL(file.path).href }),
-              };
-            if (key === "dirsvc") return { get: () => makeFile(grePath) };
-            if (key === "prefs")
-              return {
-                getStringPref: () => "",
-                getDefaultBranch: () => ({ setStringPref: (k, v) => prefsWritten.set(k, v) }),
-              };
-            if (key === "wm") return { getEnumerator: () => [], getMostRecentWindow: () => null };
-            if (key === "obs") return { addObserver() {}, removeObserver() {}, notifyObservers() {} };
-            return stub();
-          },
-        },
-      );
-      const Cc = new Proxy(
-        {},
-        {
-          get(_t, key) {
-            if (key === "@mozilla.org/file/local;1") {
-              return {
-                createInstance: () => {
-                  const f = makeFile("");
-                  return Object.assign(f, { initWithPath: (p) => (f.path = p) });
-                },
-              };
-            }
-            return stub();
-          },
-        },
-      );
-      const ChromeUtils = new Proxy(
-        {},
-        {
-          get(_t, key) {
-            if (key === "importESModule") {
-              return (url) => {
-                const name = url.match(/^resource:\/\/zenmcp\/(.+?\.sys\.mjs)/)?.[1];
-                return name && modules.has(name) ? modules.get(name) : stub();
-              };
-            }
-            if (key === "registerWindowActor") {
-              return (name, options) => {
-                registeredActor = { name, options };
-              };
-            }
-            return stub();
-          },
-        },
-      );
-      globalThis.Services = Services;
-      globalThis.ChromeUtils = ChromeUtils;
-      globalThis.Components = { classes: Cc, interfaces: stub(), utils: stub(), results: stub() };
-      globalThis.Cc = Cc;
-      globalThis.Ci = stub();
-      globalThis.Cu = stub();
-      globalThis.Cr = stub();
-      try {
-        const context = vm.createContext({
-          Components: globalThis.Components,
-          Cc,
-          Ci: globalThis.Ci,
-          Cu: globalThis.Cu,
-          Cr: globalThis.Cr,
-          Services,
-          ChromeUtils,
-          zenMcpDir: path.join(tmp, "data"),
-          zenMcpName: "zen-mcp",
-          zenMcpRunning: 1,
-          zenMcpStop() {},
-          console,
-        });
-        vm.runInContext(fs.readFileSync(path.join(BROWSER_DIR, "main.js"), "utf8"), context, { filename: "main.js" });
-        context.zenMcpStop?.();
-        return { substitutions, prefsWritten, registeredActor, error: context.zenMcpStartError };
-      } finally {
-        Object.assign(globalThis, savedGlobals);
-      }
-    };
-
-    const darwin = runForOs("Darwin");
-    assert.equal(darwin.error, undefined);
-    assert.equal(darwin.substitutions.get("zenmcp-child"), pathToFileURL(stagedChild).href);
-    assert.equal(darwin.prefsWritten.has("security.sandbox.content.read_path_whitelist"), false);
-    assert.match(
-      darwin.registeredActor.options.child.esModuleURI,
-      /^resource:\/\/zenmcp-child\/actors\/ZenMcpChild\.sys\.mjs\?v=/,
+      },
     );
-    assert.match(
-      darwin.registeredActor.options.parent.esModuleURI,
-      /^resource:\/\/zenmcp\/actors\/ZenMcpParent\.sys\.mjs\?v=/,
-    );
-
-    const linux = runForOs("Linux");
-    assert.equal(linux.error, undefined);
-    assert.equal(linux.substitutions.get("zenmcp-child"), linux.substitutions.get("zenmcp"));
-    assert.equal(linux.prefsWritten.has("security.sandbox.content.read_path_whitelist"), true);
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
+    assert.match(run.stdout, /Custom/, run.stderr);
+    return run.stdout;
   }
+  assert.doesNotMatch(doctor(), /macOS content actor/);
+  loader();
+  assert.match(doctor(), /macOS content actor.*0\.0\.1/);
+  stageMacChild(source, "0.0.1", root);
+  assert.doesNotMatch(doctor(), /macOS content actor/);
+  fs.unlinkSync(path.join(root, fs.readdirSync(root)[0], "vendor", "axe.min.js"));
+  assert.match(doctor(), /macOS content actor/);
+});
+
+test("uninstall leaves unrelated files and legacy directories without an owned loader alone", (t) => {
+  const { root, source, browser, loader } = fixture(t);
+  stageMacChild(source, "dev", root);
+  fs.mkdirSync(path.join(root, "unrelated"));
+  removeMacChildren(root);
+  assert.deepEqual(fs.readdirSync(root), ["unrelated"]);
+  const legacy = path.join(browser, "zen-mcp-child");
+  fs.cpSync(source, legacy, { recursive: true });
+  fs.writeFileSync(path.join(legacy, "keep"), "unrelated");
+  removeLegacyChild(browser);
+  assert(fs.existsSync(path.join(legacy, ".version")));
+  loader();
+  removeLegacyChild(browser);
+  assert.deepEqual(fs.readdirSync(legacy), ["keep"]);
 });

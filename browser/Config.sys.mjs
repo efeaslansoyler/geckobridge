@@ -2,6 +2,7 @@ export function config(ctx) {
   const DEFAULT = ctx.normalizeConfig({});
   let current = { ...DEFAULT };
   let modified = -1;
+  let size = -1;
   let error = null;
 
   function readConfig() {
@@ -9,14 +10,17 @@ export function config(ctx) {
     if (!file.exists()) {
       current = { ...DEFAULT };
       modified = 0;
+      size = 0;
       error = null;
       return current;
     }
-    if (file.lastModifiedTime === modified) {
+    // why: Windows NTFS timestamps can stay identical across rapid writes within one tick; check fileSize too.
+    if (file.lastModifiedTime === modified && file.fileSize === size) {
       if (error) throw error;
       return current;
     }
     modified = file.lastModifiedTime;
+    size = file.fileSize;
     try {
       current = ctx.normalizeConfig(JSON.parse(ctx.readTextFile(file)));
       error = null;
@@ -35,6 +39,7 @@ export function config(ctx) {
     ctx.writeTextFile(file, JSON.stringify(next, null, 2) + "\n");
     current = next;
     modified = file.lastModifiedTime;
+    size = file.fileSize;
   }
 
   function toggleMode() {

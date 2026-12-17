@@ -1,0 +1,67 @@
+name: macOS content sandbox
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/macos-sandbox.yml"
+      - "browser/MacChild.sys.*"
+      - "browser/main.js"
+      - "browser/actors/**"
+      - "src/install.ts"
+      - "src/mac-child.ts"
+      - "scripts/sandbox.ts"
+      - "scripts/check-macos-sandbox.ts"
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Zen, Firefox]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Mount browser and start a disposable copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          url='https://github.com/zen-browser/desktop/releases/latest/download/zen.macos-universal.dmg'
+          if [[ '${{ matrix.browser }}' == Firefox ]]; then
+            url='https://download.mozilla.org/?product=firefox-latest-ssl&os=osx&lang=en-US'
+          fi
+          curl --retry 3 -fsSL "$url" -o "$RUNNER_TEMP/browser.dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$RUNNER_TEMP/dmg" "$RUNNER_TEMP/browser.dmg"
+          node --input-type=module - "$RUNNER_TEMP/dmg/${{ matrix.browser }}.app" <<'JS'
+          import { startSandbox } from "./scripts/sandbox.ts";
+          import { appendFileSync } from "node:fs";
+          const { env } = await startSandbox(process.argv[2]);
+          for (const [key, value] of Object.entries(env)) appendFileSync(process.env.GITHUB_ENV, key + "=" + value + "\n");
+          JS
+      - name: Reproduce issue 102 under Seatbelt
+        run: node scripts/check-macos-sandbox.ts --baseline
+      - name: Verify the staged actor after reload
+        if: ${{ !cancelled() && env.ZEN_MCP_SOCKET }}
+        run: |
+          node scripts/zenctl.ts reload
+          node scripts/check-macos-sandbox.ts
+          node scripts/check-compat.ts
+          node scripts/check-clickables.ts
+          node scripts/check-read-diff.ts
+          node scripts/check-inspection.ts
+      - name: Stop the sandbox
+        if: ${{ always() && env.ZEN_MCP_SOCKET }}
+        run: |
+          if [[ -f "$XDG_RUNTIME_DIR/zen-mcp.log" ]]; then cat "$XDG_RUNTIME_DIR/zen-mcp.log"; fi
+          node scripts/sandbox.ts down "$XDG_RUNTIME_DIR"

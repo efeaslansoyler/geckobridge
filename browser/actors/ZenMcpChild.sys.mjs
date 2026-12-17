@@ -591,9 +591,32 @@ export class ZenMcpChild extends JSWindowActorChild {
     const r = reader.clickRectOf(el);
     if (!r.width && !r.height) throw new Error(`${ref} is not visible (no size).`);
     // why: Use the visible portion so large elements do not target a point outside the viewport.
-    const x = (Math.max(0, r.left) + Math.min(win.innerWidth, r.right)) / 2;
-    const y = (Math.max(0, r.top) + Math.min(win.innerHeight, r.bottom)) / 2;
-    if (forClick) this.#input.assertHit(el, x, y, ref);
+    const left = Math.max(0, r.left);
+    const right = Math.min(win.innerWidth, r.right);
+    const top = Math.max(0, r.top);
+    const bottom = Math.min(win.innerHeight, r.bottom);
+    let x = (left + right) / 2;
+    let y = (top + bottom) / 2;
+    if (forClick) {
+      const hit = reader.hitAt(this.document, x, y);
+      // why: On Windows, an ancestor container's overlay scrollbar can cover the lower/right half of a short button.
+      if (hit && !reader.contains(el, hit) && reader.contains(hit, el)) {
+        const w = Math.max(0, right - left);
+        const h = Math.max(0, bottom - top);
+        for (const [px, py] of [
+          [x, top + h * 0.2],
+          [left + w * 0.2, y],
+          [left + w * 0.2, top + h * 0.2],
+        ]) {
+          if (reader.contains(el, reader.hitAt(this.document, px, py))) {
+            x = px;
+            y = py;
+            break;
+          }
+        }
+      }
+      this.#input.assertHit(el, x, y, ref);
+    }
     return { x, y, size: this.#size() };
   }
 

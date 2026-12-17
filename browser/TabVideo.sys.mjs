@@ -4,6 +4,10 @@ const MAX_DURATION = 30;
 const INTERVAL = 1000 / FPS;
 
 export class TabVideo {
+  get busy() {
+    return this.#tabs.size > 0 || this.#active.size > 0;
+  }
+
   #tabs = new Map();
   #active = new Set();
 

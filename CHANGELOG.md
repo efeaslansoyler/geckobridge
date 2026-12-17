@@ -9,6 +9,18 @@ change tool names, parameters or results.
 
 ### Added
 
+- Opt into nightly releases with `npm install -g zen-browser-mcp@nightly`. Updates are manual.
+  See [Nightly](docs/installation.md#nightly) for returning to stable.
+
+### Fixed
+
+- On macOS, web pages can load the content actor under the default sandbox, so reads,
+  searches and clicks no longer time out (#102).
+
+## [0.4.0] - 2026-12-17
+
+### Added
+
 - **Island live mini timeline**: hovering over the island while an agent is working or waiting on
   a tab now includes a collapsible **Recent steps** toggle (collapsed by default) under the
   preview; click it to view a live feed of the last 6 steps (status indicator, action, target/URL
@@ -42,6 +54,11 @@ change tool names, parameters or results.
 
 ### Changed
 
+- **Breaking:** When upgrading from 0.3.0 or earlier, reconnect your MCP client and restart
+  the browser once when your work is done. Future updates wait for idle time. The island shows
+  the running bridge version and sync status, and agents receive guidance on pending or failed
+  updates. To downgrade, run `zen-browser-mcp install` after installing the older package.
+
 - The `computer` tool description and browser skill guide agents to verify the expected page
   change before retrying a click or reporting success.
 - A request on the island (a permission, a question, a hand-over or a page dialog) opens for a few
@@ -62,11 +79,13 @@ change tool names, parameters or results.
 
 ### Fixed
 
-- macOS content-actor timeouts under the default Seatbelt content sandbox (#102): `install` now
-  stages real copies of the content-process actor modules inside the browser bundle
-  (`<Contents/Resources>/zen-mcp-child/`), `main.js` maps `resource://zenmcp-child/` there on
-  macOS (keeping them synced on reload when writable), and `uninstall`/`doctor` manage and verify
-  them.
+- Click targeting on Windows when a short control sits inside an `overflow: auto` container whose
+  overlay scrollbar covers the control's midpoint: `#locate` now falls back to an unobstructed
+  visible point on the control when the midpoint hits its own ancestor container.
+- Rapid `config.json` updates within the same Windows NTFS timestamp tick are now detected via
+  `fileSize` alongside `lastModifiedTime`, and the Windows live check suite (`sandbox.ts`,
+  `check-multi-pick.ts`, `check-delivery-ack.ts`, `check-clipboard.ts`, `check-agent-tools.ts`,
+  `source-stack-server.ts`) works natively on Windows.
 - Slow iframes share one 30-second query budget per `get_page_text`, `read_page` or `find` call.
   Partial results flag unread frames. `wait_for` counts all frame checks and polling delays
   against the requested timeout.
@@ -389,7 +408,8 @@ the commit log.
 - Auto/ask modes, sensitive sites, the activity log, the CLI and package layout, README and
   MIT license.
 
-[Unreleased]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/efeaslansoyler/zen-browser-mcp/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/efeaslansoyler/zen-browser-mcp/releases/tag/v0.1.0

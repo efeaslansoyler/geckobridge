@@ -1,0 +1,293 @@
+name: Browser Compatibility
+
+on:
+  schedule:
+    # Monday 09:00 TRT (UTC+3)
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      publish_results:
+        description: "Publish results.json to the compat-data branch (main only)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compat-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  matrix:
+    name: ${{ matrix.browser }} (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: zen
+            os_label: linux
+            runner: ubuntu-latest
+          - browser: firefox
+            os_label: linux
+            runner: ubuntu-latest
+          - browser: firefox-esr
+            os_label: linux
+            runner: ubuntu-latest
+          - browser: librewolf
+            os_label: linux
+            runner: ubuntu-latest
+          - browser: floorp
+            os_label: linux
+            runner: ubuntu-latest
+          - browser: waterfox
+            os_label: linux
+            runner: ubuntu-latest
+          - browser: zen
+            os_label: windows
+            runner: windows-latest
+          - browser: firefox
+            os_label: windows
+            runner: windows-latest
+          - browser: firefox-esr
+            os_label: windows
+            runner: windows-latest
+          - browser: librewolf
+            os_label: windows
+            runner: windows-latest
+          - browser: floorp
+            os_label: windows
+            runner: windows-latest
+          - browser: waterfox
+            os_label: windows
+            runner: windows-latest
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      - name: Install browser (Linux)
+        if: matrix.os_label == 'linux'
+        id: install_linux
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libdbus-glib-1-2 libgtk-3-0t64 libxt6t64 libasound2t64 || \
+            sudo apt-get install -y --no-install-recommends libdbus-glib-1-2 libgtk-3-0 libxt6 libasound2
+
+          stage="$RUNNER_TEMP/browser-install"
+          rm -rf "$stage"
+          mkdir -p "$stage"
+
+          case "$BROWSER" in
+            zen)
+              curl -fsSL "https://github.com/zen-browser/desktop/releases/latest/download/zen.linux-x86_64.tar.xz" \
+                | tar -xJ -C "$stage"
+              ;;
+            firefox)
+              curl -fsSL "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US" -o "$RUNNER_TEMP/firefox.tar"
+              tar -xf "$RUNNER_TEMP/firefox.tar" -C "$stage"
+              ;;
+            firefox-esr)
+              curl -fsSL "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=linux64&lang=en-US" -o "$RUNNER_TEMP/firefox-esr.tar"
+              tar -xf "$RUNNER_TEMP/firefox-esr.tar" -C "$stage"
+              ;;
+            floorp)
+              curl -fsSL "https://github.com/Floorp-Projects/Floorp/releases/latest/download/floorp-linux-x86_64.tar.xz" \
+                | tar -xJ -C "$stage"
+              ;;
+            waterfox)
+              ver=$(gh api repos/BrowserWorks/waterfox/releases/latest --jq .tag_name)
+              curl -fsSL "https://cdn.waterfox.com/waterfox/releases/${ver}/Linux_x86_64/waterfox-${ver}.tar.bz2" \
+                | tar -xj -C "$stage"
+              ;;
+            librewolf)
+              deb_url=$(curl -fsSL "https://codeberg.org/api/v1/repos/librewolf/bsys6/releases?limit=1" \
+                | jq -r '.[0].assets[] | select(.name | test("linux-x86_64-deb\\.deb$")) | .browser_download_url' | head -n1)
+              test -n "$deb_url"
+              curl -fsSL "$deb_url" -o "$RUNNER_TEMP/librewolf.deb"
+              dpkg-deb -x "$RUNNER_TEMP/librewolf.deb" "$stage"
+              ;;
+            *)
+              echo "Unsupported browser: $BROWSER" >&2
+              exit 1
+              ;;
+          esac
+
+          ini=$(find "$stage" -maxdepth 5 -name application.ini -print -quit)
+          test -n "$ini"
+          dir=$(dirname "$ini")
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+          echo "Installed $BROWSER at $dir"
+
+      - name: Install browser (Windows)
+        if: matrix.os_label == 'windows'
+        id: install_windows
+        shell: pwsh
+        env:
+          BROWSER: ${{ matrix.browser }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:BROWSER -eq "firefox" -or $env:BROWSER -eq "firefox-esr") {
+            $product = if ($env:BROWSER -eq "firefox-esr") { "firefox-esr-latest-ssl" } else { "firefox-latest-ssl" }
+            $stage = Join-Path $env:RUNNER_TEMP "browser-install"
+            if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+            New-Item -ItemType Directory -Path $stage | Out-Null
+            $installer = Join-Path $env:RUNNER_TEMP "$($env:BROWSER)-setup.exe"
+            curl.exe -fsSL "https://download.mozilla.org/?product=$product&os=win64&lang=en-US" -o $installer
+            if ($LASTEXITCODE -ne 0) { throw "Failed to download $product" }
+            7z x $installer "-o$stage" -y | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "Failed to extract $installer" }
+            $ini = Get-ChildItem -Path $stage -Recurse -Filter "application.ini" | Select-Object -First 1
+            if (-not $ini) { throw "Could not find application.ini inside extracted $product" }
+            $dir = $ini.DirectoryName
+            "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host "Extracted $($env:BROWSER) at $dir"
+            exit 0
+          }
+
+          $map = @{
+            "zen"         = @{ id = "Zen-Team.Zen-Browser"; dirs = @("Zen Browser", "Zen") }
+            "librewolf"   = @{ id = "LibreWolf.LibreWolf";  dirs = @("LibreWolf") }
+            "floorp"      = @{ id = "Ablaze.Floorp";        dirs = @("Ablaze Floorp", "Floorp") }
+            "waterfox"    = @{ id = "Waterfox.Waterfox";    dirs = @("Waterfox") }
+          }
+          $entry = $map[$env:BROWSER]
+          if (-not $entry) { throw "Unsupported browser: $($env:BROWSER)" }
+
+          winget install --id $entry.id -e --force --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) {
+            throw "winget install failed for $($entry.id) with exit code $LASTEXITCODE"
+          }
+
+          $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA, (Join-Path $env:LOCALAPPDATA "Programs")) | Where-Object { $_ -and (Test-Path $_) }
+          $dir = $null
+          foreach ($root in $roots) {
+            foreach ($name in $entry.dirs) {
+              $candidate = Join-Path $root $name
+              if (Test-Path (Join-Path $candidate "application.ini")) {
+                $dir = $candidate
+                break
+              }
+            }
+            if ($dir) { break }
+          }
+          if (-not $dir) {
+            throw "Could not locate application.ini for $($env:BROWSER) after winget install."
+          }
+          "dir=$dir" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Installed $($env:BROWSER) at $dir"
+
+      - name: Run compatibility checks
+        id: run_checks
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+          OS_LABEL: ${{ matrix.os_label }}
+          BROWSER_DIR: ${{ steps.install_linux.outputs.dir || steps.install_windows.outputs.dir }}
+        run: |
+          node scripts/compat-ci.ts run \
+            --browser "$BROWSER" \
+            --os "$OS_LABEL" \
+            --dir "$BROWSER_DIR" \
+            --out "compat-result/${OS_LABEL}-${BROWSER}.json" \
+            --allow-fail
+
+      - name: Record setup failure
+        if: failure() && steps.run_checks.outcome != 'success'
+        shell: bash
+        env:
+          BROWSER: ${{ matrix.browser }}
+          OS_LABEL: ${{ matrix.os_label }}
+        run: |
+          if [ ! -f "compat-result/${OS_LABEL}-${BROWSER}.json" ]; then
+            node scripts/compat-ci.ts record-error \
+              --browser "$BROWSER" \
+              --os "$OS_LABEL" \
+              --out "compat-result/${OS_LABEL}-${BROWSER}.json" \
+              --error "Browser install or runner setup failed before checks could run."
+          fi
+
+      - name: Upload result artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-${{ matrix.os_label }}-${{ matrix.browser }}
+          path: compat-result/${{ matrix.os_label }}-${{ matrix.browser }}.json
+          if-no-files-found: warn
+          retention-days: 30
+
+  publish:
+    name: Summarize & publish matrix
+    needs: matrix
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: compat-*
+          path: compat-results
+          merge-multiple: true
+
+      - name: Merge results and write summary
+        id: merge
+        shell: bash
+        run: |
+          set +e
+          node scripts/compat-ci.ts merge \
+            --in compat-results \
+            --out results.json \
+            --summary "$GITHUB_STEP_SUMMARY" \
+            --commit "$GITHUB_SHA" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compat-matrix-json
+          path: results.json
+          retention-days: 90
+
+      - name: Publish results.json to compat-data branch
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.publish_results == true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$RUNNER_TEMP/compat-data"
+          rm -rf "$tmp"
+          mkdir -p "$tmp"
+          cd "$tmp"
+          git init -b compat-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$GITHUB_WORKSPACE/results.json" ./results.json
+          git add results.json
+          git commit -m "Update browser compatibility results ($(date -u +%Y-%m-%d))"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git"
+          git push --force origin compat-data:compat-data
+
+      - name: Enforce matrix pass
+        if: steps.merge.outputs.status != '0'
+        run: |
+          echo "One or more browser compatibility checks failed. See the job summary above." >&2
+          exit 1

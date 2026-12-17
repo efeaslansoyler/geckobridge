@@ -134,57 +134,21 @@ function logError(where, e) {
 
     const resProtocol = Services.io.getProtocolHandler("resource").QueryInterface(Ci.nsIResProtocolHandler);
     resProtocol.setSubstitution("zenmcp", Services.io.newURI(dirURI));
-
-    // why: macOS Seatbelt ignores read_path_whitelist and only allows content processes to read inside the app bundle.
-    const MACOS_CHILD_FILES = [
-      "actors/ZenMcpChild.sys.mjs",
-      "actors/PageReader.sys.mjs",
-      "actors/ElementInfo.sys.mjs",
-      "actors/Overlays.sys.mjs",
-      "actors/Picker.sys.mjs",
-      "actors/Recorder.sys.mjs",
-      "actors/WebVitals.sys.mjs",
-      "actors/InputDriver.sys.mjs",
-      "Agent.sys.mjs",
-      "InputMotion.sys.mjs",
-      "Cancellation.sys.mjs",
-      "ReactInspect.sys.mjs",
-      "vendor/axe.min.js",
-    ];
+    const load = (name) => ChromeUtils.importESModule(`resource://zenmcp/${name}.sys.mjs?v=${version}`);
+    const loadedVersion = fileVersion();
     let childURI = Services.io.newURI(dirURI);
     if (Services.appinfo.OS === "Darwin") {
-      try {
-        const childDir = Services.dirsvc.get("GreD", Ci.nsIFile).clone();
-        childDir.append(`${zenMcpApp}-child`);
-        // why: Keep staged child modules in sync on reload when the app bundle is writable (e.g. dev or user-owned Zen.app).
-        try {
-          for (const rel of MACOS_CHILD_FILES) {
-            const src = localFile(zenMcpJoin(dir, ...rel.split("/")));
-            if (!src.exists()) continue;
-            const dest = childDir.clone();
-            for (const part of rel.split("/")) dest.append(part);
-            if (!dest.exists() || dest.lastModifiedTime < src.lastModifiedTime || dest.fileSize !== src.fileSize) {
-              if (!dest.parent.exists()) dest.parent.create(Ci.nsIFile.DIRECTORY_TYPE, 0o755);
-              if (dest.exists()) dest.remove(false);
-              src.copyTo(dest.parent, dest.leafName);
-            }
-          }
-        } catch {}
-        const entry = childDir.clone();
-        entry.append("actors");
-        entry.append("ZenMcpChild.sys.mjs");
-        if (entry.exists()) {
-          childDir.normalize();
-          childURI = Services.io.newFileURI(childDir);
-        } else {
-          logError(
-            "macos sandbox",
-            `Child actor modules are missing from ${childDir.path}; run \`zen-browser-mcp install\` to stage them inside the browser bundle.`,
-          );
-        }
-      } catch (e) {
-        logError("macos sandbox", e);
-      }
+      const { macChildDirectory } = load("MacChild");
+      const root = zenMcpJoin(
+        Services.env.get("HOME"),
+        "Library",
+        "Application Support",
+        zenMcpApp,
+        "Extensions",
+        "child",
+      );
+      const snapshot = macChildDirectory({ root, dir, version: loadedVersion, localFile, readTextFile, writeTextFile });
+      childURI = Services.io.newFileURI(snapshot);
     } else {
       // why: The sandbox preference must be set before the first content process starts.
       // why: Windows content sandbox requires native backslashes with a trailing backslash.
@@ -196,9 +160,7 @@ function logError(where, e) {
         Services.prefs.getDefaultBranch("").setStringPref(pref, [...entries, entry].join(","));
       }
     }
-    resProtocol.setSubstitution("zenmcp-child", childURI);
 
-    const load = (name) => ChromeUtils.importESModule(`resource://zenmcp/${name}.sys.mjs?v=${version}`);
     globalThis.zenMcpBrowserStart ||= Date.now();
     const { instanceSocket, browserIdentity } = load("Instances");
     const { profileLifecycle } = load("ProfileLifecycle");
@@ -781,7 +743,34 @@ function logError(where, e) {
         return "?";
       }
     }
-    const loadedVersion = fileVersion();
+    const { bridgeUpdate } = load("BridgeUpdate");
+    const update = bridgeUpdate(ctx, () => {
+      const disk = fileVersion();
+      if (disk !== loadedVersion && disk !== "?" && disk !== "dev") reloadBridge();
+    });
+
+    function reloadBridge() {
+      stop();
+      delete globalThis.zenMcpStartError;
+      try {
+        Services.scriptloader.loadSubScript("resource://zenmcp/main.js?" + Date.now(), {
+          zenMcpDir: dir,
+          zenMcpName: zenMcpApp,
+        });
+      } catch (e) {
+        logError("reload", e);
+      }
+      // why: Recover the previous bridge after a failed reload so the browser remains reachable.
+      if (!(globalThis.zenMcpRunning > version)) {
+        logError("reload", new Error(`new version did not start, staying on v${version}`));
+        try {
+          globalThis.zenMcpStop?.();
+        } catch {}
+        start();
+        globalThis.zenMcpStop = stop;
+        globalThis.zenMcpRunning = version;
+      }
+    }
 
     // why: Keep development commands out of the MCP tool surface.
     Object.assign(ctx.commands, {
@@ -800,14 +789,18 @@ function logError(where, e) {
         }
         return ctx.text(session ? ctx.inboxText(ctx.inbox.take(session)) : "");
       },
-      ping() {
+      ping({ sync } = {}) {
+        const onDisk = fileVersion();
+        if (sync && sync === onDisk && loadedVersion !== onDisk && !globalThis.zenMcpStartError) update.schedule();
         return ctx.text({
           app: zenMcpApp,
           dir,
           version: loadedVersion,
           bridge: version,
           startError: globalThis.zenMcpStartError,
-          onDisk: fileVersion(),
+          onDisk,
+          safeReload: true,
+          updatePending: update.pending,
           browser: Services.appinfo.name,
           browserVersion: Services.appinfo.version,
         });
@@ -815,26 +808,7 @@ function logError(where, e) {
       reload() {
         // why: Reload closes this connection, so send the reply first.
         Services.tm.dispatchToMainThread(() => {
-          stop();
-          delete globalThis.zenMcpStartError;
-          try {
-            Services.scriptloader.loadSubScript("resource://zenmcp/main.js?" + Date.now(), {
-              zenMcpDir: dir,
-              zenMcpName: zenMcpApp,
-            });
-          } catch (e) {
-            logError("reload", e);
-          }
-          // why: Recover the previous bridge after a failed reload so the browser remains reachable.
-          if (!(globalThis.zenMcpRunning > version)) {
-            logError("reload", new Error(`new version did not start, staying on v${version}`));
-            try {
-              globalThis.zenMcpStop?.();
-            } catch {}
-            start();
-            globalThis.zenMcpStop = stop;
-            globalThis.zenMcpRunning = version;
-          }
+          if (!ctx.shuttingDown) reloadBridge();
         });
         return ctx.text(`v${version} stopping, reloading.`);
       },
@@ -930,7 +904,8 @@ function logError(where, e) {
               continue;
             }
             if (request?.tool !== "subscribe") {
-              ctx.handle(line, transport, output);
+              if (ctx.tools[request?.tool]) void update.handle(line, transport, output);
+              else ctx.handle(line, transport, output);
               return;
             }
             try {
@@ -1002,6 +977,13 @@ function logError(where, e) {
           cancelPick: () => ctx.picks.end(),
           removePick: (index) => ctx.picks.removeItem(index),
           stepPick: (index, direction) => ctx.picks.stepItem(index, direction),
+          bridgeStatus: () => ({
+            version: loadedVersion,
+            onDisk: fileVersion(),
+            failed: !!globalThis.zenMcpStartError,
+            pending: update.pending,
+          }),
+          reloadBridge: update.schedule,
           toggleMode: () => ctx.toggleMode(),
           holdOf: (browser) => {
             const hold = ctx.holdOf(browser.browserId);
@@ -1085,6 +1067,8 @@ function logError(where, e) {
       try {
         ChromeUtils.unregisterWindowActor("ZenMcp");
       } catch {}
+      // why: start() also restores this generation after a failed reload.
+      resProtocol.setSubstitution("zenmcp-child", childURI);
       ChromeUtils.registerWindowActor("ZenMcp", {
         parent: { esModuleURI: `resource://zenmcp/actors/ZenMcpParent.sys.mjs?v=${version}` },
         child: {
@@ -1152,6 +1136,7 @@ function logError(where, e) {
     }
 
     function stop() {
+      update.cancel();
       try {
         Services.obs.removeObserver(stop, "quit-application");
       } catch {}

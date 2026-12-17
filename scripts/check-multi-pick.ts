@@ -155,6 +155,7 @@ try {
     await chrome(`(() => {
       const win=h.findTab(${tabId}).ownerDocument.defaultView;
       const el=win.document.getElementById('zen-mcp-island');
+      if (el.hasAttribute('pick-collapsed')) el.querySelector('.pick-toggle')?.click();
       const select=el.querySelector('.target');select.value=${JSON.stringify(target)};
       select.dispatchEvent(new win.Event('change',{bubbles:true}));
       if(h.pick.targetId!==${JSON.stringify(target)})throw new Error('Destination was not pinned');
@@ -176,21 +177,16 @@ try {
     await click(2, "shift");
     await key("Return");
     await ready();
-    const selected = await chrome("h.pick.items.map(item=>({selector:item.info.selector,shot:item.shot}))");
-    assert.deepEqual(
-      selected.map((item: any) => item.selector),
-      ["#item1", "#item2"],
-    );
-    assert(selected.every((item: any) => item.shot && fs.existsSync(item.shot)));
-    assert.notEqual(selected[0].shot, selected[1].shot);
+    const liveLabels = await chrome("h.pick.liveItems.map(item=>item.label)");
+    assert.deepEqual(liveLabels, ["button#item1", "button#item2"]);
     const note = `${token}: align these two controls for ${target.name}`;
     const event = await send(target.id, note);
     assert.equal(event.meta.element_count, "2");
     assert.equal(event.meta.source_tab, String(tabId));
-    assert.deepEqual(
-      JSON.parse(event.meta.screenshots),
-      selected.map((item: any) => item.shot),
-    );
+    const shots: string[] = JSON.parse(event.meta.screenshots);
+    assert.equal(shots.length, 2);
+    assert(shots.every((shot) => shot && fs.existsSync(shot)));
+    assert.notEqual(shots[0], shots[1]);
     assert.equal(event.content.split(note).length - 1, 1);
     assert(event.content.indexOf("#item1") < event.content.indexOf("#item2"));
     assert.equal(events.filter((item) => item.event.note === note).length, 1);
@@ -201,7 +197,7 @@ try {
   await start();
   await click(0, null);
   await ready();
-  assert.equal(await chrome("h.pick.items.length"), 1);
+  assert.equal(await chrome("h.pick.liveItems.length"), 1);
   await end();
   console.log("✓ Single-click compatibility preserved");
 
@@ -209,7 +205,7 @@ try {
   for (let i = 0; i < 10; i++) await click(i);
   await key("Return");
   await ready();
-  assert.equal(await chrome("h.pick.items.length"), 8);
+  assert.equal(await chrome("h.pick.liveItems.length"), 8);
   await end();
   await start();
   await click(0);
@@ -217,7 +213,7 @@ try {
   await key("Backspace");
   await key("Return");
   await ready();
-  assert.equal(await chrome("h.pick.items.length"), 1);
+  assert.equal(await chrome("h.pick.liveItems.length"), 1);
   await end();
   await start();
   await click(0);

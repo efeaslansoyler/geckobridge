@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { fixtureTransportEnv, pageEval } from "./support/fixture.ts";
+import { fixtureTransportEnv, httpFixtures, pageEval } from "./support/fixture.ts";
 import { call, type Content } from "../src/zen.ts";
 import { reloadBridge } from "./support/bridge.ts";
 import "./support/require-sandbox.ts";
@@ -40,6 +40,7 @@ try {
     } catch {}
   }
   await client.connect(transport);
+  const serve = await httpFixtures();
   for (const build of ["development", "production.min"]) {
     const tabId = JSON.parse(await tool("tabs_create_mcp")).tabId;
     tabs.push(tabId);
@@ -51,7 +52,7 @@ try {
       function App(props){return React.createElement(Card,{label:props.label||'React target',count:42});}
       window.fixtureRoot=ReactDOM.createRoot(document.getElementById('root'));fixtureRoot.render(React.createElement(App));
       </script></html>`;
-    await tool("navigate", { tabId, url: "data:text/html," + encodeURIComponent(html) });
+    await tool("navigate", { tabId, url: serve(html) });
     await tool("wait_for", { tabId, text: "React target" });
     const tree = JSON.parse(await tool("react", { tabId, action: "tree", include_props: true }));
     assert(tree.frames[0].detected, JSON.stringify(tree));

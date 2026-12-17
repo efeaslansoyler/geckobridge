@@ -39,17 +39,43 @@ let extensionDirectory: string | undefined,
 const extensionId = `clipboard-fixture-${Date.now()}@local.invalid`;
 const x11 = process.env.DISPLAY && !process.env.WAYLAND_DISPLAY;
 let flavors: string[] = [];
-try {
-  const command = x11 ? ["xclip", "-selection", "clipboard", "-o", "-target", "TARGETS"] : ["wl-paste", "--list-types"];
-  flavors = execFileSync(command[0], command.slice(1), { encoding: "utf8", stdio: "pipe" })
+if (process.platform === "win32") {
+  // why: Inspect Windows clipboard formats through .NET without modifying clipboard contents.
+  const out = execFileSync(
+    "powershell.exe",
+    [
+      "-NoProfile",
+      "-STA",
+      "-Command",
+      "Add-Type -AssemblyName System.Windows.Forms; $d=[System.Windows.Forms.Clipboard]::GetDataObject(); if ($d) { $d.GetFormats() }",
+    ],
+    { encoding: "utf8", stdio: "pipe", windowsHide: true },
+  )
     .trim()
-    .split("\n")
+    .split(/\r?\n/)
+    .map((s) => s.trim())
     .filter(Boolean);
-} catch (e: any) {
-  assert(
-    e.status === 1 && String(e.stderr).includes(x11 ? "target TARGETS not available" : "Nothing is copied"),
-    "Cannot safely inspect clipboard formats; no changes made.",
-  );
+  const winText = new Set(["UnicodeText", "Text", "System.String", "OEMText", "Locale"]);
+  for (const format of out) {
+    if (winText.has(format)) flavors.push("text/plain");
+    else if (format === "HTML Format") flavors.push("text/html");
+    else flavors.push(format);
+  }
+} else {
+  try {
+    const command = x11
+      ? ["xclip", "-selection", "clipboard", "-o", "-target", "TARGETS"]
+      : ["wl-paste", "--list-types"];
+    flavors = execFileSync(command[0], command.slice(1), { encoding: "utf8", stdio: "pipe" })
+      .trim()
+      .split("\n")
+      .filter(Boolean);
+  } catch (e: any) {
+    assert(
+      e.status === 1 && String(e.stderr).includes(x11 ? "target TARGETS not available" : "Nothing is copied"),
+      "Cannot safely inspect clipboard formats; no changes made.",
+    );
+  }
 }
 // why: Ignore X11 clipboard-manager targets because they contain protocol metadata instead of text.
 const TEXT_TARGETS = ["UTF8_STRING", "TEXT", "STRING", "COMPOUND_TEXT"];

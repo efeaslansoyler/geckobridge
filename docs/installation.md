@@ -32,6 +32,14 @@ doesn't find your browser, pass the folder that contains `application.ini`:
 zen-browser-mcp install --browser /path/to/browser
 ```
 
+On macOS, use the folder inside the app, for example
+`zen-browser-mcp install --browser /Applications/Zen.app/Contents/Resources`.
+The autoconfig loader changes files under `Contents/Resources`, which can invalidate
+the app's code signing seal. A full app replacement can remove the loader. Run
+`install` again if that happens. The content actor lives under
+`~/Library/Application Support/zen-mcp/Extensions/child/`, so ordinary bridge
+updates and reloads need no write access to the app.
+
 Restart the browser once so the loader runs.
 
 Use a global install rather than `npx` for anything that stays: MCP clients and hooks run the
@@ -73,10 +81,31 @@ where to look when something still doesn't work.
 npm install -g zen-browser-mcp@latest
 ```
 
-Then reconnect your MCP client. When it starts the server, the server copies the new bridge
-files and reloads the bridge in the running browser; no browser restart is needed. It also
-updates an installed skill, which new agent sessions then read. A skill that a newer version
+Updates are manual. Reconnect your MCP client after installing a package. The server copies
+newer bridge files and asks the selected browser to activate them after five seconds without
+tool calls. Active work such as a watch, recording, HAR capture or network override delays
+activation until it ends. Use `zen-browser-mcp doctor` to compare versions.
+
+**Upgrading from 0.3.0 or earlier:** restart the browser once after reconnecting, when your
+work is finished. These bridges cannot wait for a safe reload. Later bridge updates normally
+need no browser restart. If a reload fails, the bridge tries to resume the previous version
+in memory. Check the installation before restarting. The new files remain on disk.
+
+An older server will not automatically replace newer files. To intentionally downgrade,
+install the desired package, run `zen-browser-mcp install` again for your browser, then
+reconnect. Avoid mixing clients that launch different package versions.
+
+The server also updates an installed skill, which new agent sessions then read. A skill that a newer version
 installed stays. A skill you edited is left alone, and `doctor` says so; `zen-browser-mcp skill install` replaces it.
+
+### Nightly
+
+To try unreleased MCP changes, run `npm install -g zen-browser-mcp@nightly` and reconnect the
+MCP client. For a first install, follow the usual loader setup above. Repeat the npm command
+to update manually. A successful main push can produce a new nightly at any time.
+
+To return to stable, run `npm install -g zen-browser-mcp@latest`, then `zen-browser-mcp install`
+for the same browser and reconnect. Finish browser work before switching versions.
 
 ## Uninstall
 

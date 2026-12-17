@@ -64,7 +64,8 @@ temporal dead zone mistakes and missing wiring.
 
 ## Live checks
 
-Run `node scripts/sandbox.ts check` for the headless regression suite on Linux. Pass a Zen
+Run `node scripts/sandbox.ts check` for the headless regression suite on Linux or macOS.
+On macOS the default is `/Applications/Zen.app`. Pass another `.app` to test its disposable copy. Pass a Zen
 installation directory after `check` if it is outside `/opt/zen-browser-bin`. The command starts
 a disposable browser, pins the checks to its socket and runs click outcomes, clickables,
 stale refs, hit testing, loading reads, read diffs and cancellation in order. It stops at
@@ -83,6 +84,7 @@ directory other than your own; import `./support/require-sandbox.ts` in a new on
 | `check-browser-modes.ts <Zen binary>` | Separate profiles, unattended permissions, temporary cleanup, and persistent cookie reuse after the two-minute idle grace period |
 | `check-launch.ts <Zen binary>` | On-demand launch from a real stdio MCP tool call, denial, shared startup and process detachment |
 | `check-instances.ts <Zen binary>` | Two disposable headless profiles, socket discovery, selection, reload, failover and crash cleanup |
+| `check-macos-sandbox.ts` | macOS Seatbelt level and HTTP reads, search and clicks. `--baseline` deliberately points the actor at the unstaged bridge until the next reload. |
 | `check-compat.ts --reload` | Claude, Codex and generic identities: read, write, click, keys, screenshots, theming |
 | `check-input.ts` | Held keys and buttons, human-like input, `browser_settings` |
 | `check-permissions.ts` | Permission modes, the site blocklist, batch re-checks, redirects, iframes |
@@ -194,14 +196,13 @@ from real accounts: they hold URLs, typed text and page data.
 
 ## Pull requests
 
-`main` is the development branch; users get what a version tag publishes
+`main` is the development branch; stable users get what a version tag publishes and nightly users can install green MCP changes
 ([docs/releasing.md](docs/releasing.md)). Every change except the release commit reaches `main`
 through a pull request.
 
 - Branch from `origin/main` with a prefix such as `fix/`, `feat/` or `docs/`, and put
   `Closes #<issue>` in the pull request body.
-- It can merge when CI is green, the matching live checks passed for a `browser/` change (CI has
-  no browser) and the maintainer approved.
+- It can merge when CI is green, the matching live checks passed for a `browser/` change (the macOS sandbox workflow covers a subset) and the maintainer approved.
 - Open an issue first for a new feature or a change in behavior, so the approach can be agreed
   before you write it.
 - Keep one topic per pull request. It is squash-merged, so its title becomes the commit

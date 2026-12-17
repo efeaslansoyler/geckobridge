@@ -4,7 +4,8 @@ import { L } from "./i18n.ts";
 import { skillStatus } from "./skill.ts";
 import { claudeHookInstalled, claudeSettingsFile } from "./hooks.ts";
 import { openCodePluginFile, openCodePluginInstalled } from "./opencode.ts";
-import { childActorStatus, findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
+import { childActorStatus } from "./mac-child.ts";
+import { browserAt, findBrowsers, installedVersion, loaderStatus, unsupportedInstalls } from "./install.ts";
 import { installationFor } from "./launch.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
 import { readConfig, readPermissions } from "./config.ts";
@@ -19,7 +20,7 @@ import {
   displayEndpoint,
 } from "./paths.ts";
 import { call } from "./zen.ts";
-import { browserResolver, instanceLabel } from "./instances.ts";
+import { installationDirectory, browserResolver, instanceLabel } from "./instances.ts";
 
 const ok = (s: string) => console.log(`✓ ${s}`);
 const bad = (s: string, fix?: string) => console.log(`✗ ${s}${fix ? `\n    → ${fix}` : ""}`);
@@ -37,6 +38,11 @@ export async function doctor() {
   else fail(`Node ${process.versions.node}`, L("Node 22 or newer is required.", "Node 22 ya da daha yenisi gerekli."));
 
   const browsers = findBrowsers();
+  const selectedBrowser = browserResolver.choice().choice.browser;
+  if (selectedBrowser && /[\\/]/.test(selectedBrowser)) {
+    const custom = browserAt(installationDirectory(selectedBrowser));
+    if (custom && !browsers.some((b) => b.dir === custom.dir)) browsers.push(custom);
+  }
   const loaded = browsers.filter((b) => loaderStatus(b.dir) !== "missing");
   for (const b of browsers) {
     const status = loaderStatus(b.dir);
@@ -45,19 +51,6 @@ export async function doctor() {
       ok(
         `${b.name}: ${status === "legacy" ? L("loaded by a custom block", "elle eklenmiş blokla yükleniyor") : L("loader installed", "yükleyici kurulu")} (${b.dir})`,
       );
-    if (process.platform === "darwin") {
-      const staged = childActorStatus(b.dir);
-      if (staged === "missing")
-        fail(
-          `${b.name}: ${L("macOS content actor files missing in browser bundle", "tarayıcı paketinde macOS içerik aktör dosyaları eksik")}`,
-          `${PACKAGE} install`,
-        );
-      else if (staged === "outdated")
-        fail(
-          `${b.name}: ${L("macOS content actor files outdated in browser bundle", "tarayıcı paketindeki macOS içerik aktör dosyaları eski")}`,
-          `${PACKAGE} install`,
-        );
-    }
   }
   if (!loaded.length) {
     const flatpak = unsupportedInstalls();
@@ -74,12 +67,23 @@ export async function doctor() {
   }
 
   const files = installedVersion();
+  if (process.platform === "darwin" && loaded.length && files) {
+    const status = childActorStatus(DATA_DIR, files);
+    if (status !== "current")
+      fail(
+        L(
+          `macOS content actor files are missing or outdated for bridge ${files}.`,
+          `macOS içerik aktör dosyaları ${files} sürümü için eksik veya eski.`,
+        ),
+        `${PACKAGE} install`,
+      );
+  }
   if (!files || !fs.existsSync(DATA_DIR))
     fail(L(`No browser files in ${DATA_DIR}.`, `${DATA_DIR} içinde tarayıcı dosyaları yok.`), `${PACKAGE} install`);
   else if (files === "dev") ok(L(`${DATA_DIR} → development symlink`, `${DATA_DIR} → geliştirme bağı`));
   else if (files !== VERSION)
     console.log(
-      `  ${L(`browser files ${files}, package ${VERSION}: updated when the MCP client starts the server`, `tarayıcı dosyaları ${files}, paket ${VERSION}: MCP istemcisi sunucuyu başlatınca güncellenir`)}`,
+      `  ${L(`browser files ${files}, package ${VERSION}: automatic sync only upgrades; run ${PACKAGE} install for an intentional downgrade`, `tarayıcı dosyaları ${files}, paket ${VERSION}: otomatik eşitleme yalnızca yükseltir, eski sürüme dönmek için ${PACKAGE} install çalıştırın`)}`,
     );
   else ok(L(`browser files ${files}`, `tarayıcı dosyaları ${files}`));
 
@@ -143,9 +147,17 @@ export async function doctor() {
       ),
     );
     if (info.onDisk && info.version !== info.onDisk) {
-      console.log(
-        `  ${L(`files on disk are ${info.onDisk}; the bridge reloads them next time the MCP client starts the server`, `diskteki dosyalar ${info.onDisk}; köprü MCP istemcisi sunucuyu bir sonraki başlatışında yeniden yükler`)}`,
-      );
+      const advice = info.startError
+        ? L(
+            `Reload failed. Check ${LOG_FILE} before restarting.`,
+            `Yenileme başarısız. Yeniden başlatmadan önce ${LOG_FILE} dosyasına bakın.`,
+          )
+        : !info.safeReload
+          ? L("Restart the browser once when work is finished.", "İşler bitince tarayıcıyı bir kez yeniden başlatın.")
+          : info.updatePending
+            ? L("Waiting for browser work to finish.", "Tarayıcıdaki işlemlerin bitmesi bekleniyor.")
+            : L("Reconnect the MCP client to request a reload.", "Yenilemek için MCP istemcisini yeniden bağlayın.");
+      console.log(`  ${L(`files on disk ${info.onDisk}`, `diskteki dosyalar ${info.onDisk}`)}. ${advice}`);
     }
   } catch (error) {
     fail(

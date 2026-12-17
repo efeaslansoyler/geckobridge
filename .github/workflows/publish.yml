@@ -1,36 +1,70 @@
 name: Publish
 
 on:
+  workflow_dispatch:
   push:
+    branches: [main]
     tags: ["v*"]
 
 permissions:
   contents: read
-  id-token: write # npm trusted publishing (OIDC) and provenance
+
+# Keep successive main pushes in order even when a later CI run would finish first.
+concurrency:
+  group: publish-${{ github.ref }}
+  queue: max
 
 jobs:
+  ci:
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
   publish:
+    needs: ci
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
-      # Trusted publishing needs npm 11.5.1 or later.
-      - run: npm install -g npm@11
-      - name: Check that the tag matches package.json
-        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run format:check
-      - run: npm test
-      - name: Publish unless this version is already on npm
+      - name: Select the package version and npm tag
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+            echo "tag=latest" >> "$GITHUB_OUTPUT"
+          else
+            if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+              decision=$(node scripts/nightly.ts "$BEFORE")
+              if [[ "$decision" == skip ]]; then exit 0; fi
+            fi
+            version=$(node -p 'const [major, minor] = require("./package.json").version.split("."); major + "." + (+minor + 1) + ".0"')
+            # Reuse the original UTC date when a run is retried on another day.
+            created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+            day=$(date -u -d "$created" +%Y%m%d)
+            npm version "$version-nightly.$day.$GITHUB_RUN_NUMBER" --no-git-tag-version
+            echo "tag=nightly" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish unless this version is already on npm
+        if: steps.package.outputs.tag
+        env:
+          DIST_TAG: ${{ steps.package.outputs.tag }}
+        run: |
+          npm install -g npm@11
           version=$(node -p 'require("./package.json").version')
           if npm view "zen-browser-mcp@$version" version >/dev/null 2>&1; then
             echo "zen-browser-mcp@$version is already on npm; nothing to publish."
           else
-            npm publish
+            npm ci
+            npm publish --tag "$DIST_TAG"
           fi
