@@ -151,14 +151,12 @@ test("launch defaults to ask independently of permission templates", () => {
 test("a socket override skips launch and passive resolution never launches", async () => {
   const resolver = new BrowserResolver({
     dir: INSTANCES_DIR,
-    legacy: path.join(root, "legacy.sock"),
     env: { GECKOBRIDGE_BROWSER: "Firefox", GECKOBRIDGE_SOCKET: socket },
     config: () => ({ browser: "Zen", profile: "Testing" }),
   });
   assert.equal((await resolver.resolveForTool(() => assert.fail("unexpected launch"))).socket, socket);
   const passive = new BrowserResolver({
     dir: INSTANCES_DIR,
-    legacy: path.join(root, "legacy.sock"),
     env: { GECKOBRIDGE_BROWSER: "Firefox" },
     config: () => ({ browser: "Zen", profile: "Testing" }),
   });

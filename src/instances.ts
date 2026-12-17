@@ -6,18 +6,10 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { BROWSER_MODES, isTemporaryMode, parseBrowserMode, type BrowserMode } from "../browser/SiteRules.sys.mjs";
-import { agentProfile, alive, isManagedProfile, profileOwner } from "./profiles.ts";
+import { agentProfile, isManagedProfile, profileOwner } from "./profiles.ts";
+import { alive } from "./processes.ts";
 import { readConfig, activeConfigPath } from "./config-file.ts";
-import {
-  INSTANCES_DIR,
-  IS_WINDOWS,
-  LEGACY_SOCKET,
-  PACKAGE,
-  displayEndpoint,
-  foreignOwned,
-  formatTcpEndpoint,
-  parseEndpoint,
-} from "./paths.ts";
+import { INSTANCES_DIR, IS_WINDOWS, PACKAGE, displayEndpoint, formatTcpEndpoint, parseEndpoint } from "./paths.ts";
 
 export type BrowserChoice = { browser?: string; profile?: string; browserMode?: BrowserMode };
 
@@ -242,7 +234,6 @@ export class BrowserResolver {
 
   private readonly options: {
     dir: string;
-    legacy: string;
     override?: string;
     env: NodeJS.ProcessEnv;
     config: () => { browser?: string | null; profile?: string | null; browserMode?: BrowserMode };
@@ -251,7 +242,6 @@ export class BrowserResolver {
   constructor(
     options: BrowserResolver["options"] = {
       dir: INSTANCES_DIR,
-      legacy: LEGACY_SOCKET,
       env: process.env,
       config: readConfig,
     },
@@ -298,7 +288,6 @@ export class BrowserResolver {
   }
 
   private async select(): Promise<Selection | MissingSelection> {
-    const { legacy } = this.options;
     const override = this.override;
     if (override) return { socket: override, reason: "GECKOBRIDGE_SOCKET" };
     const current = this.selected;
@@ -327,14 +316,6 @@ export class BrowserResolver {
     const { choice, source } = this.choice();
     const next = selectInstance(instances, choice, source);
     if (next) return this.remember(next);
-    if (
-      choice.browserMode === "together" &&
-      !choice.browser &&
-      !choice.profile &&
-      !foreignOwned(legacy) &&
-      (await listening(legacy))
-    )
-      return this.remember({ socket: legacy, reason: "legacy socket fallback" });
     return { choice, source };
   }
 
@@ -347,7 +328,9 @@ export class BrowserResolver {
     if ("socket" in next) return next;
     const { browser, profile, browserMode } = next.choice;
     if (!browser && !profile && browserMode === "together")
-      return { socket: this.options.legacy, reason: "legacy socket fallback" };
+      throw new Error(
+        `No running browser found. Open a browser with GeckoBridge installed, or run \`${PACKAGE} doctor\`.`,
+      );
     const target = [
       browser && `browser "${browser}"`,
       profile && `profile "${profile}"`,

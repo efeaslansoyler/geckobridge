@@ -59,7 +59,6 @@ const runtimeSuffix =
 export const INSTANCES_DIR = path.join(RUNTIME_DIR, NAME + runtimeSuffix);
 export const CODEX_RUNTIME_DIR = path.join(RUNTIME_DIR, `${NAME}${runtimeSuffix}-codex`);
 export const OPENCODE_RUNTIME_DIR = path.join(RUNTIME_DIR, `${NAME}${runtimeSuffix}-opencode`);
-export const LEGACY_SOCKET = path.join(RUNTIME_DIR, `${NAME}.sock`);
 export const LOG_FILE = path.join(runtimeSuffix ? INSTANCES_DIR : RUNTIME_DIR, `${NAME}.log`);
 
 export type ParsedEndpoint =

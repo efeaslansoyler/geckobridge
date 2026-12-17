@@ -9,7 +9,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { browserResolver, discoverInstances, parseBrowserFlags } from "../src/instances.ts";
 import { createBrowserLauncher } from "../src/launch.ts";
-import { alive, prepareProfile } from "../src/profiles.ts";
+import { prepareProfile } from "../src/profiles.ts";
+import { alive } from "../src/processes.ts";
 import { type Content } from "../src/zen.ts";
 
 const runtime = process.env.XDG_RUNTIME_DIR;

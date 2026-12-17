@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { alive } from "./processes.ts";
 import { IS_WINDOWS, STATE_DIR } from "./paths.ts";
 
 // why: Resolve existing ancestors so a new profile can still have a canonical path.
@@ -30,20 +31,6 @@ export function agentProfile(installationDir: string) {
 export function isManagedProfile(profile: string) {
   const [group, name, ...rest] = path.relative(PROFILES_DIR, profile).split(path.sep);
   return !rest.length && (group === "temporary" || (group !== ".." && name === "agent"));
-}
-
-export function alive(pid: number) {
-  if (!Number.isSafeInteger(pid) || pid < 1 || pid > 0x7fffffff) return false;
-  try {
-    process.kill(pid, 0);
-    if (process.platform === "linux") {
-      const status = fs.readFileSync(`/proc/${pid}/stat`, "utf8");
-      if (status.slice(status.lastIndexOf(")") + 2).startsWith("Z")) return false;
-    }
-    return true;
-  } catch (error) {
-    return !["ESRCH", "ENOENT"].includes((error as NodeJS.ErrnoException).code ?? "");
-  }
 }
 
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";

@@ -6,15 +6,8 @@ import { claudeHookInstalled, claudeSettingsFile } from "./hooks.ts";
 import { openCodePluginFile, openCodePluginInstalled } from "./opencode.ts";
 import { childActorStatus } from "./mac-child.ts";
 import { inspectMacBundle } from "./mac-signing.ts";
-import {
-  type Browser,
-  browserAt,
-  findBrowsers,
-  installedVersion,
-  loaderBundleFiles,
-  loaderStatus,
-  unsupportedInstalls,
-} from "./install.ts";
+import { type Browser, browserAt, findBrowsers, unsupportedInstalls } from "./browsers.ts";
+import { installedVersion, loaderBundleFiles, loaderStatus } from "./install.ts";
 import { installationFor } from "./launch.ts";
 import { legacyFindings } from "./legacy.ts";
 import { agentProfile, PROFILES_DIR } from "./profiles.ts";
@@ -198,11 +191,9 @@ export async function doctor() {
             `Reload failed. Check ${LOG_FILE} before restarting.`,
             `Yenileme başarısız. Yeniden başlatmadan önce ${LOG_FILE} dosyasına bakın.`,
           )
-        : !info.safeReload
-          ? L("Restart the browser once when work is finished.", "İşler bitince tarayıcıyı bir kez yeniden başlatın.")
-          : info.updatePending
-            ? L("Waiting for browser work to finish.", "Tarayıcıdaki işlemlerin bitmesi bekleniyor.")
-            : L("Reconnect the MCP client to request a reload.", "Yenilemek için MCP istemcisini yeniden bağlayın.");
+        : info.updatePending
+          ? L("Waiting for browser work to finish.", "Tarayıcıdaki işlemlerin bitmesi bekleniyor.")
+          : L("Reconnect the MCP client to request a reload.", "Yenilemek için MCP istemcisini yeniden bağlayın.");
       console.log(`  ${L(`files on disk ${info.onDisk}`, `diskteki dosyalar ${info.onDisk}`)}. ${advice}`);
     }
   } catch (error) {

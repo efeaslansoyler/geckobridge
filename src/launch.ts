@@ -4,7 +4,7 @@ import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 import { launchRule, setLaunchPreference } from "./config.ts";
-import { browserAt, findBrowsers, type Browser } from "./install.ts";
+import { browserAt, findBrowsers, type Browser } from "./browsers.ts";
 import {
   canonicalPath,
   discoverInstances,
