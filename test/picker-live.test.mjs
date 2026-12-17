@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { loadActor } from "./support/actor.mjs";
+import { importESModule } from "./support/modules.mjs";
 import * as themes from "../browser/Agent.sys.mjs";
 import { Picks } from "../browser/Picks.sys.mjs";
 
@@ -333,7 +334,7 @@ test("live compose starts collapsed as a single pill, expands manually or on Ent
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => themes };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     class El {

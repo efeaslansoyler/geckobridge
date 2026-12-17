@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { matchesShortcut, normalizeConfig } from "../browser/SiteRules.sys.mjs";
 import * as agentModule from "../browser/Agent.sys.mjs";
+import { importESModule } from "./support/modules.mjs";
 
 class Element {
   children = [];
@@ -50,7 +51,7 @@ test("island switches clients, confirmation, pause and Claude selection without 
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const settings = normalizeConfig();
@@ -182,7 +183,7 @@ test("island asks with option buttons and without a tab", async () => {
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const makeWindow = () => {
@@ -252,7 +253,7 @@ test("several agents share one row; question cards never change under the user",
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const documentElement = new Element();
@@ -338,7 +339,7 @@ test("a multi-element pick's note step has a general field and one numbered fiel
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const documentElement = new Element();
@@ -399,7 +400,7 @@ test("a request shows itself while it is looked at, then waits on one line that 
   const originalChromeUtils = globalThis.ChromeUtils;
   const focus = { activeWindow: null };
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x }, focus };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const documentElement = new Element();
@@ -501,7 +502,7 @@ test("island takes over only the tab the user is on and keeps Give back beside o
   const originalChromeUtils = globalThis.ChromeUtils;
   const focus = { activeWindow: null };
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x }, focus };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const documentElement = new Element();

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as agentModule from "../browser/Agent.sys.mjs";
+import { importESModule } from "./support/modules.mjs";
 
 class Element {
   children = [];
@@ -144,7 +145,7 @@ test("agent pop-out hides on its own tab, renders on other tabs, supports drag/r
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { AgentPip } = await import("../browser/AgentPip.sys.mjs");
     const userTab = { isConnected: true };
@@ -283,7 +284,7 @@ test("island hover preview pop-out button opens the pop-out for the previewed br
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const { win, documentElement } = makeWindow({ isConnected: true });
