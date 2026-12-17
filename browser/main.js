@@ -232,6 +232,7 @@ function logError(where, e) {
     const { ReviewModel } = load("RecordingReview");
     const { Demonstrations, demonstrationTools } = load("Demonstrations");
     const { NetworkLog } = load("NetworkLog");
+    const { networkFilter } = load("NetworkFilters");
     const { NetworkControl, networkControlTool } = load("NetworkControl");
     const { agentDataTools, assertAgentDataMode } = load("AgentData");
     const { Artifacts, pagePDF } = load("Artifacts");
@@ -258,7 +259,6 @@ function logError(where, e) {
 
     const state = (globalThis.geckoBridgeState ||= { tabs: new Set() });
     state.pickedTabs ||= new Set();
-    for (const old of ["owners", "ownerVersions", "tabWork", "tabQueues", "tabHandoffs", "scale"]) delete state[old];
     const access = new TabAccess(
       (state.tabMembers ||= new Map()),
       (state.tabVersions ||= new Map()),
@@ -664,7 +664,9 @@ function logError(where, e) {
     const { HarCapture, validateHarProjection } = load("HarCapture");
     ctx.validateHarProjection = validateHarProjection;
     const harDir = geckoBridgeJoin(geckoBridgeFilesDir(), "geckobridge-har");
+    ctx.networkFilter = networkFilter;
     ctx.har = new HarCapture({
+      networkFilter,
       allowed: (tabId, session, host) => !state.paused && access.has(tabId, session) && ctx.siteAllowed(host),
       setTimeout,
       clearTimeout,
@@ -844,7 +846,6 @@ function logError(where, e) {
           __proto__: ctx,
           prepareTabMenu: (win, tabs) => ctx.tabMenu.prepare(win, tabs),
           subscribers: ctx.channels.subscribers,
-          channelTarget: () => ctx.channels.target(),
           startPick: (...args) => ctx.picks.start(...args),
           sendPick: (...args) => ctx.picks.send(...args),
           endPick: () => ctx.picks.end(),

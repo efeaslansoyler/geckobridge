@@ -1,5 +1,3 @@
-import { networkFilter } from "./NetworkFilters.sys.mjs";
-
 const READ_TIMEOUT = 30000;
 const INCOMPLETE = "Incomplete results: some frames could not be read.";
 
@@ -18,6 +16,7 @@ export function readTools(ctx) {
     framesOf,
     isLoading,
     network,
+    networkFilter,
     operationSleep,
     permissionContext,
     query,
