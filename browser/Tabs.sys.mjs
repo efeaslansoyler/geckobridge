@@ -4,7 +4,7 @@ export const MARK_CSS = `
   .tabbrowser-tab[${MARK}] > .tab-stack > .tab-background > .tab-context-line {
     /* Firefox hides this element on tabs without a container */
     display: block !important;
-    background-color: var(--zen-agent-accent, #d97757) !important;
+    background-color: var(--geckobridge-agent-accent, #d97757) !important;
     height: 2px;
     border-radius: var(--border-radius-xsmall);
     margin: 0 calc(var(--tab-border-radius) / 2);
@@ -294,9 +294,9 @@ export function tabs(ctx) {
     ctx.tabWake.forget(browser);
     releaseTabState(browser, { cancel });
     tab.removeAttribute(MARK);
-    tab.removeAttribute("data-zen-agent");
+    tab.removeAttribute("data-geckobridge-agent");
     tab.removeAttribute("geckobridge-agent-name");
-    for (const key of ["accent", "hover", "rgb", "foreground"]) tab.style.removeProperty(`--zen-agent-${key}`);
+    for (const key of ["accent", "hover", "rgb", "foreground"]) tab.style.removeProperty(`--geckobridge-agent-${key}`);
     try {
       ctx.SessionStore.deleteCustomTabValue(tab, "geckobridge-agent");
     } catch {}

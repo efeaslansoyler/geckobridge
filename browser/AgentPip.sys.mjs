@@ -84,8 +84,8 @@ const CSS = `
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: var(--zen-agent-accent, #d97757);
-      box-shadow: 0 0 8px var(--zen-agent-accent, #d97757);
+      background: var(--geckobridge-agent-accent, #d97757);
+      box-shadow: 0 0 8px var(--geckobridge-agent-accent, #d97757);
     }
 
     & .badge-text {
@@ -221,9 +221,9 @@ const CSS = `
     }
 
     & button.follow[on] {
-      background: rgba(var(--zen-agent-rgb, 217, 119, 87), 0.32);
+      background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.32);
       color: #fff;
-      box-shadow: inset 0 0 0 1px var(--zen-agent-accent, #d97757);
+      box-shadow: inset 0 0 0 1px var(--geckobridge-agent-accent, #d97757);
     }
 
     & button.stop {
@@ -235,8 +235,8 @@ const CSS = `
     }
 
     &[paused] button.stop {
-      background: var(--zen-agent-accent, #d97757);
-      color: var(--zen-agent-foreground, #fff);
+      background: var(--geckobridge-agent-accent, #d97757);
+      color: var(--geckobridge-agent-foreground, #fff);
     }
 
     & .count {

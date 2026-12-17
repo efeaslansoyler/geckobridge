@@ -152,7 +152,7 @@ try {
     const tab=h.findTab(${tabId}), win=tab.ownerDocument.defaultView;
     h.prepareTabMenu(win,[tab]);
     const menu=win.document.getElementById("geckobridge-context-give-permissions");
-    const choice=menu.querySelector('[data-zen-site-rule="ask"]');
+    const choice=menu.querySelector('[data-geckobridge-site-rule="ask"]');
     choice.doCommand();
     return {
       title:menu.getAttribute("label"),
@@ -233,9 +233,9 @@ try {
       const menu=win.document.getElementById('tabContextMenu');
       const labels=menu.querySelector('#geckobridge-context-give-permissions');
       if (!labels) return null;
-      const site=labels.querySelector('[data-zen-site]');
+      const site=labels.querySelector('[data-geckobridge-site]');
       return {
-        lists: [...labels.querySelectorAll('[data-zen-site-list]')].map(el=>el.getAttribute('checked')),
+        lists: [...labels.querySelectorAll('[data-geckobridge-site-list]')].map(el=>el.getAttribute('checked')),
         site: { label: site.getAttribute('label'), checked: site.getAttribute('checked') },
       };
     })()`);

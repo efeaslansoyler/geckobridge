@@ -59,7 +59,7 @@ async function menu(tabId: number, session: string | null) {
     const tab=h.findTab(${tabId}), win=tab.ownerDocument.defaultView;
     h.prepareTabMenu(win,[tab]);
     const item=${JSON.stringify(session)}
-      ? [...win.document.getElementById('tabContextMenu').querySelectorAll('[data-zen-session]')].find(node=>node.getAttribute('data-zen-session')===${JSON.stringify(session)})
+      ? [...win.document.getElementById('tabContextMenu').querySelectorAll('[data-geckobridge-session]')].find(node=>node.getAttribute('data-geckobridge-session')===${JSON.stringify(session)})
       : win.document.getElementById('geckobridge-context-give');
     if(!item) throw new Error('Tab menu entry missing');
     item.doCommand();
