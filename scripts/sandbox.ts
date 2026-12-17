@@ -75,10 +75,14 @@ function up(installDir: string, runtime: string, copy: string) {
     XDG_CACHE_HOME: dirs.cache,
     ZEN_MCP_SOCKET: path.join(runtime, "zen-mcp.sock"),
   };
-  execFileSync(process.execPath, [path.join(CHECKOUT, "src/cli.ts"), "install", "--browser", copy], {
+  const installRes = spawnSync(process.execPath, [path.join(CHECKOUT, "src/cli.ts"), "install", "--browser", copy], {
     env: { ...process.env, ...env },
-    stdio: "ignore",
+    encoding: "utf8",
   });
+  if (installRes.status !== 0) {
+    const details = [installRes.stdout, installRes.stderr, installRes.error?.message].filter(Boolean).join("\n").trim();
+    throw new Error(`cli.ts install --browser ${copy} failed (${installRes.status}): ${details}`);
+  }
   const profile = path.join(runtime, "profile");
   prepareProfile(profile);
   const bin = browserBinary(copy);

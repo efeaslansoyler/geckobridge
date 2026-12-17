@@ -123,8 +123,9 @@ try {
 
   const shot = text(await command("computer", { tabId, action: "screenshot", scale: 0.5 }));
   // why: Capture limits can shrink the image further than requested; use the actual coordinate ratio.
-  const effectiveScale = Number(shot.match(/shot_\d+: (\d+)x/)![1]) / Number(await page("innerWidth"));
-  assert(effectiveScale > 0 && effectiveScale <= 0.5, `Invalid screenshot scale: ${effectiveScale}`);
+  const innerWidth = Number(await page("innerWidth"));
+  const effectiveScale = Number(shot.match(/shot_\d+: (\d+)x/)![1]) / innerWidth;
+  assert(effectiveScale > 0 && effectiveScale <= 0.5 + 1 / innerWidth, `Invalid screenshot scale: ${effectiveScale}`);
   const coordinate = JSON.parse(
     await page(
       `JSON.stringify((()=>{const r=document.getElementById("target").getBoundingClientRect();return [(r.left+r.width/2)*${effectiveScale},(r.top+r.height/2)*${effectiveScale}]})())`,
