@@ -146,10 +146,15 @@ test("doctor checks a custom browser only with its loader and compares the insta
     return run.stdout;
   }
   assert.doesNotMatch(doctor(), /macOS content actor/);
+  assert.doesNotMatch(doctor(), /app signature|app bundle seal|macOS quarantine/);
   loader();
-  assert.match(doctor(), /macOS content actor.*0\.0\.1/);
+  const withLoader = doctor();
+  assert.match(withLoader, /macOS content actor.*0\.0\.1/);
+  if (process.platform !== "darwin") assert.match(withLoader, /could not verify macOS app signature/);
   stageMacChild(source, "0.0.1", root);
-  assert.doesNotMatch(doctor(), /macOS content actor/);
+  const stagedOut = doctor();
+  assert.doesNotMatch(stagedOut, /macOS content actor/);
+  assert.match(stagedOut, /\n1 problem\(s\)\./);
   fs.unlinkSync(path.join(root, fs.readdirSync(root)[0], "vendor", "axe.min.js"));
   assert.match(doctor(), /macOS content actor/);
 });

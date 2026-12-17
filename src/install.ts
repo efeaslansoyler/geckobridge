@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { MACOS_CHILD_FILES } from "../browser/MacChild.sys.mjs";
 import { childGenerations, childRoot, legacyChildRoot, stageMacChild } from "./mac-child.ts";
+import { type CommandRunner, type ExpectedLoaderFiles, inspectQuarantine, macBundleRoot } from "./mac-signing.ts";
 import { L } from "./i18n.ts";
 import { DATA_DIR, IS_WINDOWS, LEGACY_NAME, NAME, PACKAGE, PACKAGE_DIR, SERVER_NAME, VERSION } from "./paths.ts";
 import { compareVersions } from "./skill.ts";
@@ -207,6 +208,7 @@ function existingAutoconfig(dir: string) {
       );
     return {
       cfg: path.join(dir, filename),
+      prefs: path.join(prefsDir, f),
       obscure: PREF("general.config.obscure_value").exec(text)?.[1]?.trim(),
       sandbox: PREF("general.config.sandbox_enabled").exec(text)?.[1]?.trim(),
     };
@@ -225,6 +227,57 @@ export function loaderStatus(dir: string): "installed" | "legacy" | "missing" {
   }
   if (text.includes(BEGIN)) return "installed";
   return text.includes(UNMARKED) ? "legacy" : "missing";
+}
+
+export function loaderBundleFiles(dir: string): ExpectedLoaderFiles {
+  let existing: ReturnType<typeof existingAutoconfig>;
+  try {
+    existing = existingAutoconfig(dir);
+  } catch {
+    return { owned: [], custom: [] };
+  }
+  if (!existing) return { owned: [], custom: [] };
+  const status = loaderStatus(dir);
+  if (status === "missing") return { owned: [], custom: [] };
+  const owned: string[] = [];
+  const custom: string[] = [];
+  const ownCfg = path.join(dir, `${NAME}.cfg`);
+  const ownPrefs = path.join(dir, "defaults", "pref", `${NAME}-prefs.js`);
+  const cfgRel = path.posix.join("Contents", "Resources", path.basename(existing.cfg));
+  const prefsRel = path.posix.join("Contents", "Resources", "defaults", "pref", path.basename(existing.prefs));
+  if (status === "installed" && existing.cfg === ownCfg) owned.push(cfgRel);
+  else custom.push(cfgRel);
+  if (status === "installed" && existing.prefs === ownPrefs) owned.push(prefsRel);
+  else custom.push(prefsRel);
+  return { owned, custom };
+}
+
+export function filterQuarantinedBrowsers(
+  browsers: Browser[],
+  options: { explicit: boolean; run?: CommandRunner } = { explicit: false },
+): { ready: Browser[]; skipped: { browser: Browser; bundle: string }[] } {
+  const ready: Browser[] = [];
+  const skipped: { browser: Browser; bundle: string }[] = [];
+  for (const browser of browsers) {
+    // why: Only block fresh loader writes; already-loaded bundles should still accept updates.
+    if (loaderStatus(browser.dir) !== "missing") {
+      ready.push(browser);
+      continue;
+    }
+    const bundle = macBundleRoot(browser.dir);
+    if (bundle && inspectQuarantine(bundle, options.run).status === "pending") skipped.push({ browser, bundle });
+    else ready.push(browser);
+  }
+  if (skipped.length && (options.explicit || !ready.length)) {
+    const targets = skipped.map(({ browser, bundle }) => `${browser.name} (${bundle})`).join(", ");
+    throw new Error(
+      L(
+        `${targets} appears to await first Gatekeeper approval. Open it once from Finder, quit it, and run \`${PACKAGE} install\` again.`,
+        `${targets} ilk Gatekeeper onayını bekliyor görünüyor. Finder'dan bir kez açıp kapatın ve \`${PACKAGE} install\` komutunu tekrar çalıştırın.`,
+      ),
+    );
+  }
+  return { ready, skipped };
 }
 
 type LegacyLoader = { remove: string[]; writes: { file: string; content: string }[]; custom: string[] };
@@ -673,7 +726,20 @@ function chooseBrowsers(args: string[]): Browser[] {
 }
 
 export async function install(args: string[]) {
-  const browsers = chooseBrowsers(args);
+  const explicit = args.includes("--browser");
+  let browsers = chooseBrowsers(args);
+  if (process.platform === "darwin") {
+    const filtered = filterQuarantinedBrowsers(browsers, { explicit });
+    for (const { browser, bundle } of filtered.skipped) {
+      console.log(
+        `⚠ ${browser.name}: ${L(
+          `skipped — ${bundle} appears to await first Gatekeeper approval; open it once from Finder, quit it, and run \`${PACKAGE} install\` again`,
+          `atlandı — ${bundle} ilk Gatekeeper onayını bekliyor görünüyor; Finder'dan bir kez açıp kapatın ve \`${PACKAGE} install\` komutunu tekrar çalıştırın`,
+        )}`,
+      );
+    }
+    browsers = filtered.ready;
+  }
   for (const browser of browsers) {
     removeLegacyLoader(browser);
     const plan = planInstall(browser.dir);

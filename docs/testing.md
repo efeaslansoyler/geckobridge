@@ -45,6 +45,7 @@ directory other than your own; import `./support/require-sandbox.ts` in a new on
 | `check-launch.ts <Zen binary>` | On-demand launch from a real stdio MCP tool call, denial, shared startup and process detachment |
 | `check-instances.ts <Zen binary>` | Two disposable headless profiles, socket discovery, selection, reload, failover and crash cleanup |
 | `check-macos-sandbox.ts` | macOS Seatbelt level and HTTP reads, search and clicks. `--baseline` deliberately points the actor at the unstaged bridge until the next reload. |
+| `check-macos-signing.ts --original <app> --sandbox-copy <app>` | macOS `codesign` classification on original, loader-modified and mutated `.app` copies, `doctor` exit 0, and real `xattr` quarantine round-trip plus install refusal. |
 | `check-compat.ts --reload` | Claude, Codex and generic identities: read, write, click, keys, screenshots, theming |
 | `check-input.ts` | Held keys and buttons, human-like input, `browser_settings` |
 | `check-permissions.ts` | Permission modes, the site blocklist, batch re-checks, redirects, iframes |
