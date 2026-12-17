@@ -19,6 +19,9 @@ Page actor tests run the real `GeckoBridgeChild` in a VM with `loadActor()` from
 `test/support/actor.mjs`; its helper modules are the real ones, and the test passes the Gecko
 globals it needs (`Services`, `Cu`, timers).
 
+Island tests set `ChromeUtils` to `{ importESModule }` from `test/support/modules.mjs`, which
+resolves the modules the island loads to the real ones.
+
 `test/main-smoke.test.mjs` loads all of `main.js` with stubs and starts it, which catches
 temporal dead zone mistakes and missing wiring.
 

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as agentModule from "../browser/Agent.sys.mjs";
+import { importESModule } from "./support/modules.mjs";
 
 class Element {
   children = [];
@@ -49,7 +50,7 @@ test("island mini timeline records up to 6 live steps newest-first, formats dura
   const originalServices = globalThis.Services;
   const originalChromeUtils = globalThis.ChromeUtils;
   globalThis.Services = { locale: { appLocaleAsBCP47: "en" }, io: { newURI: (x) => x } };
-  globalThis.ChromeUtils = { importESModule: () => agentModule };
+  globalThis.ChromeUtils = { importESModule };
   try {
     const { Island } = await import("../browser/Island.sys.mjs");
     const documentElement = new Element();
