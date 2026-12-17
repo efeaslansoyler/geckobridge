@@ -82,12 +82,12 @@ function commandFailure(result: CommandResult): string {
 }
 
 function firstLine(text: string): string {
-  return (
-    text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .find(Boolean) ?? ""
-  );
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  // why: codesign --verbose emits --prepared/--validated progress lines ahead of the actual error.
+  return lines.find((line) => !/^--(?:prepared|validated):/i.test(line)) ?? lines[0] ?? "";
 }
 
 export function parseQuarantineValue(raw: string): QuarantineStatus {
@@ -166,6 +166,7 @@ export function inspectSignature(
   const reported = new Set<string>();
 
   for (const line of lines) {
+    if (/^--(?:prepared|validated):/i.test(line)) continue;
     const sealMatch = /^(.+): a sealed resource is missing or invalid$/i.exec(line);
     if (sealMatch) {
       if (matchesBundleHeader(bundle, sealMatch[1])) sawResourceSealHeader = true;

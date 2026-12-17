@@ -125,6 +125,8 @@ test("inspectSignature separates valid, expected-loader, custom-loader, unexpect
       status: 1,
       stdout: "",
       stderr: [
+        `--prepared:${bundle}/Contents/Frameworks/ChannelPrefs.framework`,
+        `--validated:${bundle}/Contents/Frameworks/ChannelPrefs.framework`,
         `${bundle}: a sealed resource is missing or invalid`,
         "In architecture: arm64",
         `file added: ${bundle}/Contents/Resources/geckobridge.cfg`,
