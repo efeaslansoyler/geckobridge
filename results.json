@@ -1,0 +1,1685 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-17T18:22:28.099Z",
+  "commit": "8c673d6066f60925baa137916d2e883190a40d2d",
+  "packageVersion": "0.5.0",
+  "runUrl": "https://github.com/efeaslansoyler/geckobridge/actions/runs/50122118906",
+  "summary": {
+    "passed": 18,
+    "failed": 0,
+    "total": 18
+  },
+  "entries": [
+    {
+      "browser": "zen",
+      "os": "linux",
+      "status": "pass",
+      "name": "Zen",
+      "version": "1.26b",
+      "geckoVersion": "162.0",
+      "buildId": "20261210081844",
+      "checkedAt": "2026-12-17T18:07:52.659Z",
+      "durationMs": 80006,
+      "passed": 16,
+      "failed": 0,
+      "total": 16,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 7490
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 524
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 919
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1185
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1292
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 8225
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1705
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 947
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3024
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19074
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 11710
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4125
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6299
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7688
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2523
+        },
+        {
+          "name": "workspace",
+          "status": "pass",
+          "durationMs": 1480
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "zen",
+      "os": "windows",
+      "status": "pass",
+      "name": "Zen",
+      "version": "1.25.1b",
+      "geckoVersion": "161.0.1",
+      "buildId": "20261204042412",
+      "checkedAt": "2026-12-17T18:08:43.423Z",
+      "durationMs": 109632,
+      "passed": 16,
+      "failed": 0,
+      "total": 16,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 20261
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 785
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 889
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1132
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1445
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 11125
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1792
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1153
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3148
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19991
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 12095
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4533
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6289
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7871
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2471
+        },
+        {
+          "name": "workspace",
+          "status": "pass",
+          "durationMs": 2079
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "zen",
+      "os": "macos",
+      "status": "pass",
+      "name": "Zen",
+      "version": "1.26b",
+      "geckoVersion": "162.0",
+      "buildId": "20261210081844",
+      "checkedAt": "2026-12-17T18:08:23.074Z",
+      "durationMs": 122565,
+      "passed": 16,
+      "failed": 0,
+      "total": 16,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 13982
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 1464
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 2970
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 2207
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 2136
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 11663
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 2743
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 3175
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 4070
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 21020
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 16473
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 5193
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 8623
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 9295
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2665
+        },
+        {
+          "name": "workspace",
+          "status": "pass",
+          "durationMs": 2584
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "firefox",
+      "os": "linux",
+      "status": "pass",
+      "name": "Firefox",
+      "version": "162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261214154921",
+      "checkedAt": "2026-12-17T18:09:16.181Z",
+      "durationMs": 77447,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 7243
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 464
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 798
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1042
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1262
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 8565
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1690
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1004
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3040
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 18967
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 11616
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4100
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6322
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7727
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2497
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "firefox",
+      "os": "windows",
+      "status": "pass",
+      "name": "Firefox",
+      "version": "162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261214154921",
+      "checkedAt": "2026-12-17T18:10:47.778Z",
+      "durationMs": 90525,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 8397
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 467
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 927
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1054
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1272
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 9424
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1761
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1216
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3288
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19700
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 13276
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4843
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 7076
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7931
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2500
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "firefox",
+      "os": "macos",
+      "status": "pass",
+      "name": "Firefox",
+      "version": "162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261214154921",
+      "checkedAt": "2026-12-17T18:10:55.416Z",
+      "durationMs": 117869,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 14021
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 2512
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 2560
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1545
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1891
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 12536
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 3185
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 2969
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3532
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 22128
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 15651
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4987
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 7124
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 9472
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2614
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "firefox-esr",
+      "os": "linux",
+      "status": "pass",
+      "name": "Firefox",
+      "version": "153.9.0",
+      "geckoVersion": "153.9.0",
+      "buildId": "20261202012535",
+      "checkedAt": "2026-12-17T18:10:37.142Z",
+      "durationMs": 78732,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 7978
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 490
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 845
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1097
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1238
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 8234
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1908
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 936
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3032
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19131
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 11930
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4299
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6227
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7788
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2502
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "firefox-esr",
+      "os": "windows",
+      "status": "pass",
+      "name": "Firefox",
+      "version": "153.9.0",
+      "geckoVersion": "153.9.0",
+      "buildId": "20261202012535",
+      "checkedAt": "2026-12-17T18:12:21.749Z",
+      "durationMs": 88563,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 9560
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 501
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 877
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1120
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1334
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 9351
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1895
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1241
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3219
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19950
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 12188
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4775
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6881
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 8157
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2481
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "firefox-esr",
+      "os": "macos",
+      "status": "pass",
+      "name": "Firefox",
+      "version": "153.9.0",
+      "geckoVersion": "153.9.0",
+      "buildId": "20261202012535",
+      "checkedAt": "2026-12-17T18:13:17.996Z",
+      "durationMs": 106995,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 10470
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 1066
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 1523
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1566
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1768
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 12218
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 2915
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 2329
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3988
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 21464
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 14188
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 5691
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 7273
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 10805
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2622
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "librewolf",
+      "os": "linux",
+      "status": "pass",
+      "name": "LibreWolf",
+      "version": "162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261215173225",
+      "checkedAt": "2026-12-17T18:12:09.850Z",
+      "durationMs": 80366,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 9150
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 581
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 961
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1150
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1252
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 8191
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1725
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1117
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3118
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19116
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 11982
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4134
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6292
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7748
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2462
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "librewolf",
+      "os": "windows",
+      "status": "pass",
+      "name": "LibreWolf",
+      "version": "162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261215210712",
+      "checkedAt": "2026-12-17T18:14:02.268Z",
+      "durationMs": 92609,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 10515
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 731
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 1423
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1212
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1288
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 9042
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1827
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1496
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3160
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19768
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 12392
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4754
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 8066
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 8369
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2515
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "librewolf",
+      "os": "macos",
+      "status": "pass",
+      "name": "LibreWolf",
+      "version": "162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261215172744",
+      "checkedAt": "2026-12-17T18:15:39.104Z",
+      "durationMs": 106788,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 12201
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 2485
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 1726
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1554
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1632
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 12754
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 2492
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 2192
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3816
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 20529
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 13610
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4841
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 8551
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 8977
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2652
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "floorp",
+      "os": "linux",
+      "status": "pass",
+      "name": "Floorp",
+      "version": "12.21.6@162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261217051402",
+      "checkedAt": "2026-12-17T18:13:33.751Z",
+      "durationMs": 78426,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 7442
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 515
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 877
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1063
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1241
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 8435
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1761
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1030
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3061
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19084
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 11693
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4109
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6302
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7797
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2481
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "floorp",
+      "os": "windows",
+      "status": "pass",
+      "name": "Floorp",
+      "version": "12.21.6@162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261217051512",
+      "checkedAt": "2026-12-17T18:16:39.442Z",
+      "durationMs": 91788,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 9084
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 560
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 899
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1089
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1271
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 9330
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1817
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1355
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3155
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19680
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 12970
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4602
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6794
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 8321
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2502
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "floorp",
+      "os": "macos",
+      "status": "pass",
+      "name": "Floorp",
+      "version": "12.21.6@162.0.1",
+      "geckoVersion": "162.0.1",
+      "buildId": "20261217051418",
+      "checkedAt": "2026-12-17T18:17:39.040Z",
+      "durationMs": 99745,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 10323
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 1302
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 1862
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1886
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1643
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 10798
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 2422
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 2108
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3520
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 21000
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 13215
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4616
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 7121
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 8648
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2483
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "waterfox",
+      "os": "linux",
+      "status": "pass",
+      "name": "Waterfox",
+      "version": "153.9.0",
+      "geckoVersion": "153.9.0",
+      "buildId": "20261205165715",
+      "checkedAt": "2026-12-17T18:15:04.109Z",
+      "durationMs": 82160,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 8224
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 546
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 888
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1187
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1283
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 8060
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1660
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1017
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3065
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 19166
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 13938
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4372
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 6569
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 7809
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2636
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "waterfox",
+      "os": "windows",
+      "status": "pass",
+      "name": "Waterfox",
+      "version": "153.9.0",
+      "geckoVersion": "153.9.0",
+      "buildId": "20261205165715",
+      "checkedAt": "2026-12-17T18:18:39.342Z",
+      "durationMs": 107042,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 20051
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 628
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 1009
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1219
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1372
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 9319
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 1871
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 1223
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3167
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 20089
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 14953
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 4899
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 7477
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 8678
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2551
+        }
+      ],
+      "error": null
+    },
+    {
+      "browser": "waterfox",
+      "os": "macos",
+      "status": "pass",
+      "name": "Waterfox",
+      "version": "153.9.0",
+      "geckoVersion": "153.9.0",
+      "buildId": "20261205165715",
+      "checkedAt": "2026-12-17T18:19:42.681Z",
+      "durationMs": 107249,
+      "passed": 15,
+      "failed": 0,
+      "total": 15,
+      "checks": [
+        {
+          "name": "compat",
+          "status": "pass",
+          "durationMs": 10971
+        },
+        {
+          "name": "screenshots",
+          "status": "pass",
+          "durationMs": 1336
+        },
+        {
+          "name": "network-diagnostics",
+          "status": "pass",
+          "durationMs": 1314
+        },
+        {
+          "name": "opened-tabs",
+          "status": "pass",
+          "durationMs": 1750
+        },
+        {
+          "name": "web-vitals",
+          "status": "pass",
+          "durationMs": 1732
+        },
+        {
+          "name": "read-diff",
+          "status": "pass",
+          "durationMs": 10066
+        },
+        {
+          "name": "hit-test",
+          "status": "pass",
+          "durationMs": 2568
+        },
+        {
+          "name": "permissions",
+          "status": "pass",
+          "durationMs": 2458
+        },
+        {
+          "name": "cancellation",
+          "status": "pass",
+          "durationMs": 3784
+        },
+        {
+          "name": "tab-access",
+          "status": "pass",
+          "durationMs": 21623
+        },
+        {
+          "name": "downloads",
+          "status": "pass",
+          "durationMs": 17474
+        },
+        {
+          "name": "watch",
+          "status": "pass",
+          "durationMs": 5306
+        },
+        {
+          "name": "inspection",
+          "status": "pass",
+          "durationMs": 7366
+        },
+        {
+          "name": "multi-pick",
+          "status": "pass",
+          "durationMs": 10713
+        },
+        {
+          "name": "recordings",
+          "status": "pass",
+          "durationMs": 2472
+        }
+      ],
+      "error": null
+    }
+  ]
+}
