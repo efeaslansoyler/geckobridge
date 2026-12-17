@@ -49,6 +49,11 @@ browser. [docs/testing.md](docs/testing.md) lists every check, the sandbox setup
 when something breaks. A bug report needs the `doctor` output, the relevant log lines and a minimal
 page; leave out the activity log, HAR files, recipes and cookies from real accounts.
 
+## Issue labels
+
+The issue forms add a type and `needs-triage` automatically. If you can edit labels, add the
+affected area and platform where relevant. See the [label list](AGENTS.md#issues-and-labels).
+
 ## Pull requests
 
 `main` is the development branch; stable users get what a version tag publishes and nightly users
