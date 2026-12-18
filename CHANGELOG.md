@@ -53,12 +53,12 @@ change tool names, parameters or results.
   `npm install -g geckobridge`, `geckobridge install` (removes the old `zen-mcp` loader from each
   browser), `geckobridge hooks install` and `geckobridge skill install`, then re-add the server
   to your MCP client. `geckobridge doctor` lists anything left from the old version. See
-  [Migrating from zen-browser-mcp](README.md#migrating-from-zen-browser-mcp).
+  [Migrating from zen-browser-mcp](docs/wiki/help/maintenance.md#migrate-from-zen-browser-mcp).
 
 ### Added
 
 - Opt into nightly releases with `npm install -g geckobridge@nightly`. Updates are manual.
-  See [Nightly](docs/installation.md#nightly) for returning to stable.
+  See [Nightly](docs/wiki/help/maintenance.md#nightly) for returning to stable.
 
 ### Fixed
 

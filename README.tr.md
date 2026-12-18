@@ -6,10 +6,10 @@ Yaptıkları işlemleri tarayıcı penceresinden izleyebilir, onaylayabilir veya
 [![CI](https://github.com/efeaslansoyler/geckobridge/actions/workflows/ci.yml/badge.svg)](https://github.com/efeaslansoyler/geckobridge/actions/workflows/ci.yml)
 [![Compat](https://github.com/efeaslansoyler/geckobridge/actions/workflows/compat.yml/badge.svg)](https://github.com/efeaslansoyler/geckobridge/actions/workflows/compat.yml)
 [![npm](https://img.shields.io/npm/v/geckobridge?label=npm)](https://www.npmjs.com/package/geckobridge)
-[![nightly](https://img.shields.io/npm/v/geckobridge/nightly?label=nightly)](docs/installation.md#nightly)
+[![nightly](https://img.shields.io/npm/v/geckobridge/nightly?label=nightly)](docs/wiki-tr/help/maintenance.md#nightly)
 [![Lisans: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[Web sitesi](https://geckobridge.efeaslansoyler.com) · [Dokümantasyon](docs/README.md) · [Uyumluluk](docs/browser-compatibility.md) · [Değişiklik günlüğü](CHANGELOG.md) · [English](README.md) / **[Türkçe](README.tr.md)**
+[Web sitesi](https://geckobridge.efeaslansoyler.com) · [Dokümantasyon](docs/README.md) · [Uyumluluk](docs/wiki-tr/getting-started/compatibility.md) · [Değişiklik günlüğü](CHANGELOG.md) · [English](README.md) / **[Türkçe](README.tr.md)**
 
 [![Zen'de sayfa öğelerini bir ajanla paylaşma ve bir görevi kaydetme](docs/media/demo.tr.gif)](https://geckobridge.efeaslansoyler.com/media/demo.tr.mp4)
 
@@ -38,13 +38,19 @@ Yaptıkları işlemleri tarayıcı penceresinden izleyebilir, onaylayabilir veya
 | Tarayıcılar | Zen, Firefox, Firefox ESR, LibreWolf, Floorp, Waterfox |
 | Platformlar | Linux, Windows, macOS (Apple Silicon) |
 
-[Haftalık headless testler](docs/browser-compatibility.md#automated-weekly-checks) 18 kombinasyonun tamamını kapsar.
+[Haftalık headless testler](docs/wiki-tr/getting-started/compatibility.md#otomatik-haftalık-kontroller) 18 kombinasyonun tamamını kapsar.
 Intel Mac’ler ve tarayıcının grafik arayüzü bu testlerin kapsamı dışındadır.
 
 ## Hızlı başlangıç
 
 Node.js 22 veya üzeri ve tarayıcının kurulu olduğu klasöre yazma izni gerekir
 (gerekirse `sudo` veya Windows UAC onayıyla). macOS’ta yeni indirdiğiniz tarayıcıyı önce Finder’dan bir kez açın.
+
+> **İstemci bağlamadan önce:** Ajan sekmeleri oturum açtığınız hesapları kullanabilir.
+> Varsayılan mod sıradan tıklamalara ve yazmaya izin verir. Tıklamaları önce gözden geçirmek
+> istiyorsanız 1. adımı tamamlayın, ardından 2. adımdan önce `geckobridge config mode ask`
+> komutunu çalıştırın.
+> [İlk görevinizden önce erişimi gözden geçirin](docs/wiki-tr/permissions/approvals.md#ajana-ilk-görevi-vermeden-önce).
 
 ### 1. Kurun
 
@@ -53,7 +59,7 @@ npm install -g geckobridge
 geckobridge install
 ```
 
-Tarayıcıyı yeniden başlatın. [Nightly sürümü](docs/installation.md#nightly) denemek isterseniz
+Tarayıcıyı yeniden başlatın. [Nightly sürümü](docs/wiki-tr/help/maintenance.md#nightly) denemek isterseniz
 ilk komutun yerine `npm install -g geckobridge@nightly` çalıştırın.
 
 ### 2. MCP istemcinizi bağlayın
@@ -95,7 +101,7 @@ Ajan için bir sekme açılır ve üst panelde yapılan işlemleri görürsünü
 için sekmeye sağ tıklayıp **Oturuma ver…** seçeneğini seçin veya ajanın erişim isteğini onaylayın.
 
 Diğer istemciler, `doctor` komutu, güncelleme, kaldırma ve kaynak koddan çalıştırma için
-[Kurulum](docs/installation.md) rehberine bakın.
+[Kurulum](docs/wiki-tr/getting-started/installation.md) rehberine bakın.
 
 ## Nasıl çalışır?
 
@@ -125,7 +131,7 @@ adı, klasörler ve ortam değişkenleri değişti. Ortam değişkenlerindeki `Z
 4. Eski hook’ları ve OpenCode plugin’ini değiştirmek için `geckobridge hooks install`,
    `zen-browser` skill’ini değiştirmek için de `geckobridge skill install` çalıştırın.
 5. `~/.config/zen-mcp/config.json` içinden korumak istediğiniz ayarları
-   [`~/.config/geckobridge/config.jsonc`](docs/installation.md#settings) dosyasına aktarın.
+   [`~/.config/geckobridge/config.jsonc`](docs/wiki-tr/configuration/settings.md) dosyasına aktarın.
    `permissions.jsonc` dosyasını da aynı klasöre kopyalayın. Varsa `browser.launch` ayarınızı
    `config.jsonc` içinde `launch` olarak kaydedin (varsayılan değer `ask`).
    `~/.local/state/zen-mcp/recipes` klasörünü `~/.local/state/geckobridge/recipes` konumuna kopyalayın.
@@ -141,18 +147,18 @@ Köprü, tarayıcı yetkileriyle çalışır ve oturum açtığınız hesaplarda
 Yalnızca güvendiğiniz istemcileri kullanın ve her onay isteğini dikkatle inceleyin.
 GeckoBridge’in otomatik testleri vardır ancak proje henüz güvenlik denetiminden geçmemiştir.
 
-[İzinler ve güvenlik](docs/permissions.md) rehberi onay modlarını, site kurallarını ve güven sınırını açıklar.
+[İzinler ve güvenlik](docs/wiki-tr/permissions/approvals.md) rehberi onay modlarını, site kurallarını ve güven sınırını açıklar.
 Güvenlik açıklarını [SECURITY.md](SECURITY.md) dosyasında anlatıldığı şekilde özel olarak bildirin.
 
 ## Dokümantasyon
 
 | Rehber | İçerik |
 |---|---|
-| [Kurulum](docs/installation.md) | Gereksinimler, istemciler, hook’lar, skill, güncelleme ve kaldırma |
-| [Tarayıcı iş akışları](docs/browser-workflows.md) | Sekmeler, üst panel, öğe paylaşımı, tarifler, pano, eklentiler ve indirmeler |
-| [İzinler ve güvenlik](docs/permissions.md) | Onay modları, özel kurallar ve site listeleri |
-| [Tarayıcılar, profiller ve modlar](docs/browsers.md) | Tarayıcı seçimi, ajan ve headless profilleri, gerektiğinde başlatma |
-| [Tarayıcı tanılama araçları](docs/browser-diagnostics.md) | Sayfa farkları, referans ekran görüntüleri, ağ, HAR, Web Vitals, PDF ve video |
+| [Kurulum](docs/wiki-tr/getting-started/installation.md) | Gereksinimler, istemciler, hook’lar, skill, güncelleme ve kaldırma |
+| [Tarayıcı iş akışları](docs/wiki-tr/README.md) | Sekmeler, üst panel, öğe paylaşımı, tarifler, pano, eklentiler ve indirmeler |
+| [İzinler ve güvenlik](docs/wiki-tr/permissions/approvals.md) | Onay modları, özel kurallar ve site listeleri |
+| [Tarayıcılar, profiller ve modlar](docs/wiki-tr/configuration/browsers.md) | Tarayıcı seçimi, ajan ve headless profilleri, gerektiğinde başlatma |
+| [Tarayıcı tanılama araçları](docs/wiki-tr/reference/diagnostics.md) | Sayfa farkları, referans ekran görüntüleri, ağ, HAR, Web Vitals, PDF ve video |
 | [Tüm dokümantasyon](docs/README.md) | Codex entegrasyonu, uyumluluk, mimari ve karşılaştırmalar |
 
 ## Katkıda bulunma

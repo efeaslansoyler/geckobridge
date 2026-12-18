@@ -104,7 +104,7 @@ export class Channels {
     return best;
   }
 
-  // why: NetUtil.asyncCopy would close the subscription (docs/gecko-pitfalls.md, Sockets and streams).
+  // why: NetUtil.asyncCopy would close the subscription (docs/development/gecko-pitfalls.md, Sockets and streams).
   #push(sub, message) {
     const stream = Cc["@mozilla.org/io/string-input-stream;1"].createInstance(Ci.nsIStringInputStream);
     stream.setByteStringData(ascii(JSON.stringify(message)) + "\n");

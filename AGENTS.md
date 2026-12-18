@@ -13,7 +13,7 @@ npm run format:check
 ```
 
 After editing `src/`, rebuild and reconnect the MCP client. For Gecko behavior, run the
-matching [live checks](docs/testing.md#live-checks) in an isolated headless sandbox.
+matching [live checks](docs/development/testing.md#live-checks) in an isolated headless sandbox.
 Use the env file and directory printed by `up` in the same shell. In PowerShell,
 use the printed dot-source command in place of `source`.
 
@@ -34,7 +34,7 @@ Each `gbctl` call starts a new session unless you pass `--session <name>`.
 - Never use static `import` or `export ... from` in `browser/**/*.sys.mjs`. Gecko caches by
   URL and drops the version query on relative imports. Use `load()` in `browser/main.js`
   or preserve the caller's query explicitly as required by
-  [ADR-0001](docs/adr/0001-use-versioned-factories-for-bridge-reload.md) and
+  [ADR-0001](docs/development/adr/0001-use-versioned-factories-for-bridge-reload.md) and
   [the import test](test/no-static-imports.test.mjs).
 
   ```js
@@ -63,11 +63,11 @@ Each `gbctl` call starts a new session unless you pass `--session <name>`.
 
 - Follow [CODING_STANDARDS.md](CODING_STANDARDS.md) for the trust boundary, Gecko fakes
   and `// why: …` comments. Write agent messages in English and UI strings with `L(en, tr)`.
-- Use [glossary terms](GLOSSARY.md). Read the relevant [ADRs](docs/adr/) and call out any
-  contradiction explicitly. Check [Gecko pitfalls](docs/gecko-pitfalls.md) before debugging
+- Use [glossary terms](GLOSSARY.md). Read the relevant [ADRs](docs/development/adr/) and call out any
+  contradiction explicitly. Check [Gecko pitfalls](docs/development/gecko-pitfalls.md) before debugging
   browser behavior and record new pitfalls there.
 - Keep the relevant [docs](docs/README.md) current. Leave dated history to commits.
-- For [visible changes](docs/releasing.md#changelog), add a line under `## [Unreleased]`
+- For [visible changes](docs/development/releasing.md#changelog), add a line under `## [Unreleased]`
   in [CHANGELOG.md](CHANGELOG.md) in the same commit.
 
 ## Issues and labels

@@ -250,7 +250,7 @@ export class InputDriver {
     }
   }
 
-  // why: Background clicks do not move focus (docs/gecko-pitfalls.md, Input and frames).
+  // why: Background clicks do not move focus (docs/development/gecko-pitfalls.md, Input and frames).
   #focusAt(x, y) {
     const doc = this.env.document();
     const focusable = this.env.reader.closestShown(
@@ -260,7 +260,7 @@ export class InputDriver {
     if (focusable && this.env.reader.deepActiveElement(doc) !== focusable) focusable.focus();
   }
 
-  // why: Background wheel events reach listeners but do not scroll (docs/gecko-pitfalls.md, Input and frames).
+  // why: Background wheel events reach listeners but do not scroll (docs/development/gecko-pitfalls.md, Input and frames).
   async #wheel(x, y, dx, dy, [mx, my], scope) {
     const win = this.env.window();
     const doc = this.env.document();

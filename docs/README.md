@@ -1,23 +1,19 @@
 # Documentation
 
-Start with the [README](../README.md) ([Türkçe](../README.tr.md)) and the
-[installation guide](installation.md).
+## Use GeckoBridge
 
-| Guide | What it covers |
-|---|---|
-| [Installation](installation.md) | Requirements, connecting clients, hooks and the skill, updating, uninstalling |
-| [Browsers, profiles and modes](browsers.md) | Choosing a browser, agent and headless profiles, starting the browser on demand |
-| [Browser workflows](browser-workflows.md) | Tabs, the island, sending picks, recording recipes, clipboard, extensions and downloads |
-| [Permissions and security](permissions.md) | Approval modes, custom rules, site lists and the local trust boundary |
-| [Browser diagnostics](browser-diagnostics.md) | Page and screenshot diffs, inspection, network and HAR, and local Web Vitals |
-| [Browser compatibility](browser-compatibility.md) | Weekly headless checks on Linux, Windows and macOS ARM64, tested builds and observed limits |
-| [Codex integration](codex.md) | Conversation identity, hooks, pick delivery and socket access |
-| [Architecture](architecture.md) | MCP server, browser bridge, actors, transport, sessions and permissions |
-| [Gecko pitfalls](gecko-pitfalls.md) | Browser behavior to check before debugging |
-| [Feature comparison](feature-comparison.md) | Shared-browser tools, Gecko alternatives and general automation |
-| [Browser token benchmark](browser-benchmark.md) | Reproducible Codex runs, per-attempt data and [reliability scenarios](browser-benchmark.md#reliability-scenarios) |
-| [Testing and debugging](testing.md) | Unit tests, every live check, the isolated sandbox and where to look when something breaks |
-| [Versions and releases](releasing.md) | Changelog rules, choosing the next version and the release steps |
+Start with the [user wiki](wiki/README.md) ([Türkçe](wiki-tr/README.md)). [Install GeckoBridge](wiki/getting-started/installation.md),
+[try your first session](wiki/getting-started/first-session.md) or
+[troubleshoot a connection](wiki/help/troubleshooting.md).
 
-See [Contributing](../CONTRIBUTING.md) for development setup, the edit loop and the pull
-request workflow.
+## Look up a setting or command
+
+[Configuration](wiki/configuration/settings.md) · [Permissions](wiki/reference/permissions.md) ·
+[CLI](wiki/reference/cli.md) · [MCP tools](wiki/reference/tools.md)
+
+## Develop and evaluate GeckoBridge
+
+- [Developer guides](development/README.md) cover architecture, security, testing and releases.
+- [Architecture decisions](development/adr/README.md) and [Gecko pitfalls](development/gecko-pitfalls.md) explain browser constraints.
+- [Compatibility](wiki/getting-started/compatibility.md) lists tested builds and known limits.
+- [Comparison](benchmarks/comparison.md) and [benchmarks](benchmarks/README.md) explain alternative tools and historical measurements.

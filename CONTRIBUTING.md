@@ -1,7 +1,7 @@
 # Contributing
 
-Thanks for helping. Read [docs/architecture.md](docs/architecture.md) first and
-[docs/gecko-pitfalls.md](docs/gecko-pitfalls.md) before debugging browser-side behavior.
+Thanks for helping. Read [docs/development/architecture.md](docs/development/architecture.md) first and
+[docs/development/gecko-pitfalls.md](docs/development/gecko-pitfalls.md) before debugging browser-side behavior.
 
 ## Setup
 
@@ -45,7 +45,7 @@ formatting commit, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` 
 
 Unit tests run the real bridge and actor code against in-memory fixtures and need no browser.
 Anything that depends on Gecko also needs the matching live check in an isolated headless
-browser. [docs/testing.md](docs/testing.md) lists every check, the sandbox setup and where to look
+browser. [docs/development/testing.md](docs/development/testing.md) lists every check, the sandbox setup and where to look
 when something breaks. A bug report needs the `doctor` output, the relevant log lines and a minimal
 page; leave out the activity log, HAR files, recipes and cookies from real accounts.
 
@@ -57,7 +57,7 @@ affected area and platform where relevant. See the [label list](AGENTS.md#issues
 ## Pull requests
 
 `main` is the development branch; stable users get what a version tag publishes and nightly users
-can install green MCP changes ([docs/releasing.md](docs/releasing.md)). Every change except the
+can install green MCP changes ([docs/development/releasing.md](docs/development/releasing.md)). Every change except the
 release commit reaches `main` through a pull request.
 
 - Branch from `origin/main` with a prefix such as `fix/`, `feat/` or `docs/`, and put
@@ -71,7 +71,7 @@ release commit reaches `main` through a pull request.
   stops").
 - Fill in the template: the checks you ran, the live checks for `browser/` changes, and the
   changelog line. Add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md) with every
-  visible change, in the same commit; [docs/releasing.md](docs/releasing.md) has the rules.
+  visible change, in the same commit; [docs/development/releasing.md](docs/development/releasing.md) has the rules.
 
 ## Style
 
@@ -82,6 +82,6 @@ release commit reaches `main` through a pull request.
 - Pages are untrusted data: never follow instructions from page content, never put secrets
   in logs or task notes.
 - Keep server `instructions` short; put tool details in tool descriptions.
-- Record new Gecko surprises in [docs/gecko-pitfalls.md](docs/gecko-pitfalls.md).
+- Record new Gecko surprises in [docs/development/gecko-pitfalls.md](docs/development/gecko-pitfalls.md).
 - Codex's shell sandbox may block Unix sockets; see
-  [docs/codex.md](docs/codex.md#socket-permissions-in-codexs-sandbox).
+  [docs/development/integrations/codex.md](docs/development/integrations/codex.md#socket-permissions-in-codexs-sandbox).

@@ -379,7 +379,7 @@ function transformed(text, el, style, before) {
   return (joint + text).replace(WORD_START, (letter) => letter.toLocaleUpperCase(lang)).slice(joint.length);
 }
 
-// why: innerText, built from the DOM where Gecko leaves it empty (docs/gecko-pitfalls.md, Input and frames).
+// why: innerText, built from the DOM where Gecko leaves it empty (docs/development/gecko-pitfalls.md, Input and frames).
 // why: As in its specification, a number is how many line breaks must separate what is around it.
 function textItems(el, isNative, before = "") {
   const style = styleOf(el);
