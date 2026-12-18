@@ -21,7 +21,7 @@ export class Recorder {
     const target = this.#target(event);
     switch (event.type) {
       case "input":
-        // why: Unfocused Gecko windows can omit change events (docs/gecko-pitfalls.md, Input and frames).
+        // why: Unfocused Gecko windows can omit change events (docs/development/gecko-pitfalls.md, Input and frames).
         if (target && this.#isTextField(target)) {
           this.#remember(target);
           this.#dirty.add(target);

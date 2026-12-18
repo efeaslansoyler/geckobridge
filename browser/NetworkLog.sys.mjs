@@ -17,7 +17,7 @@ const TOPICS = [
   "http-on-stop-request",
   "http-on-failed-opening-request",
 ];
-// why: Object.entries omits XPCOM constants (docs/gecko-pitfalls.md, Loading and scopes).
+// why: Object.entries omits XPCOM constants (docs/development/gecko-pitfalls.md, Loading and scopes).
 const CONTENT_TYPES = {};
 for (const key in Ci.nsIContentPolicy) {
   if (key.startsWith("TYPE_") && !key.startsWith("TYPE_INTERNAL")) {
@@ -303,7 +303,7 @@ function trimBodies(log) {
   }
 }
 
-// why: Traceable channels deliver encoded bytes (docs/gecko-pitfalls.md, Network and downloads).
+// why: Traceable channels deliver encoded bytes (docs/development/gecko-pitfalls.md, Network and downloads).
 const DECOMPRESS_FORMATS = { gzip: "gzip", "x-gzip": "gzip", deflate: "deflate", br: "brotli", zstd: "zstd" };
 async function decompress(win, raw, encoding) {
   const format = DECOMPRESS_FORMATS[encoding.trim().toLowerCase()];

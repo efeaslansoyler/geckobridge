@@ -9,7 +9,7 @@ export function pageQueries(ctx) {
   let querySequence = 0;
   const pendingListeners = new Set();
 
-  // why: Autoconfig has no BrowsingContext global (docs/gecko-pitfalls.md, Loading and scopes).
+  // why: Autoconfig has no BrowsingContext global (docs/development/gecko-pitfalls.md, Loading and scopes).
   const bcById = (browser, id) => browser.ownerDocument.defaultView.BrowsingContext.get(id);
 
   const framesOf = (browser) =>
@@ -192,7 +192,7 @@ export function pageQueries(ctx) {
         await watcher.wait(250, timers);
         if (done) return;
         throwIfDialog(browser);
-        // why: A bfcache entry can retain its original actor (docs/gecko-pitfalls.md, Input and frames).
+        // why: A bfcache entry can retain its original actor (docs/development/gecko-pitfalls.md, Input and frames).
         if (frame.currentWindowGlobal !== wg || frame.isDiscarded || frame.top?.isInBFCache)
           throw new PageGone("The page changed.");
         access.check(ctx.controlledSource(browser).browserId, scope?.session);
@@ -321,7 +321,7 @@ export function pageQueries(ctx) {
           if (webProgress.isTopLevel && (flags & done) === done && !initialBlank) finish();
         },
       };
-      // why: The progress service holds the listener weakly (docs/gecko-pitfalls.md, Input and frames).
+      // why: The progress service holds the listener weakly (docs/development/gecko-pitfalls.md, Input and frames).
       pendingListeners.add(listener);
       const off = ctx.callOf(browser)?.onCancel(() => {
         try {

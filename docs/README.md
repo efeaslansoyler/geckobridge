@@ -14,5 +14,6 @@ Start with the [user wiki](wiki/README.md). [Install GeckoBridge](wiki/getting-s
 ## Develop and evaluate GeckoBridge
 
 - [Developer guides](development/README.md) cover architecture, security, testing and releases.
+- [Architecture decisions](development/adr/README.md) and [Gecko pitfalls](development/gecko-pitfalls.md) explain browser constraints.
 - [Compatibility](wiki/getting-started/compatibility.md) lists tested builds and known limits.
 - [Comparison](benchmarks/comparison.md) and [benchmarks](benchmarks/README.md) explain alternative tools and historical measurements.

@@ -362,7 +362,7 @@ export function inputTools(ctx) {
       const dialog = win.document.querySelector("dialog");
       if (accept) dialog.acceptDialog();
       else dialog.cancelDialog();
-      // why: A dialog outlives its answer (docs/gecko-pitfalls.md, Input and frames).
+      // why: A dialog outlives its answer (docs/development/gecko-pitfalls.md, Input and frames).
       for (let waited = 0; openDialog(browser) === win; waited += 50) {
         if (waited >= 5000) throw new Error(`${promptType} is still open after the answer.\n${data}`);
         await operationSleep(50, call);

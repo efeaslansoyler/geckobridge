@@ -56,7 +56,7 @@ export function agentDataTools(ctx) {
       const { partitionKey, ...attrs } = principal.originAttributes;
       if (partitionKey) throw new Error("Partitioned cookie jars are unavailable.");
       const manager = Services.cookies;
-      // why: Cookie expiry changes units across Gecko versions (docs/gecko-pitfalls.md, Cookie expiry).
+      // why: Cookie expiry changes units across Gecko versions (docs/development/gecko-pitfalls.md, Cookie expiry).
       const expiryScale = Number.parseInt(Services.appinfo.platformVersion, 10) >= 142 ? 1000 : 1;
       const host = uri.asciiHost;
       const { action, name, value, path = "/", http_only = false, expires } = args;

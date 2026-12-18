@@ -13,10 +13,15 @@ usable metadata use the generic session fallback.
 
 ## Which conversations are shown
 
-`src/codex-watch.ts` is a single background process (started by a Codex MCP server or a hook)
-that talks to the Codex service:
+A Codex MCP server or hook starts [a background watcher](../../../src/codex-watch.ts)
+for the selected browser. The [delivery scope](../../../src/instances.ts)
+uses the installation and profile directories or an explicitly pinned
+socket. Clients in the same scope reuse the watcher.
 
-- Socket: `~/.codex/app-server-control/app-server-control.sock`, WebSocket JSON-RPC
+The watcher talks to the Codex service through the following interface.
+
+- The default socket is `~/.codex/app-server-control/app-server-control.sock`.
+  Set `CODEX_HOME` to change the base directory. The watcher uses WebSocket JSON-RPC
   (`initialize`, then read-only `thread/loaded/list` and `thread/read`). The protocol is
   marked experimental by Codex.
 - On Linux, a local `codex resume <uuid>` supplies the launch conversation ID. The watcher
@@ -30,13 +35,16 @@ that talks to the Codex service:
 
 ## Hooks (fallback)
 
-`geckobridge hooks install` (all supported clients) or
-`geckobridge codex-hooks install` (Codex only) adds SessionStart, UserPromptSubmit and SessionEnd hooks to
-`~/.codex/hooks.json` (other hooks are kept; the old file is backed up). SessionStart and
-UserPromptSubmit start or refresh the per-conversation receiver (`codex-relay.ts`) when the
-watcher lacks a subscription for the hook's exact `session_id`, including when it can reach
-the service. The watcher leaves existing hook receivers in place. The hook receiver stops on
-SessionEnd or after 24 idle hours. Codex asks the user to trust new hooks once in `/hooks`.
+`geckobridge hooks install` detects an existing Codex home (`CODEX_HOME`
+or `~/.codex`). Use `geckobridge codex-hooks install` for Codex alone.
+The installer backs up an existing `hooks.json` and preserves unrelated
+hooks. Review new hooks in `/hooks`.
+
+On SessionStart and UserPromptSubmit, [the hook](../../../src/codex-hooks.ts)
+asks whether the watcher has subscribed to this exact `session_id`. If the
+watcher cannot confirm it, the hook starts or refreshes a per-thread relay.
+The watcher skips threads with a responsive relay in the same delivery
+scope. SessionEnd stops the relay. It also exits after 24 idle hours.
 
 The UserPromptSubmit hook also adds what the user sent from the browser and couldn't be queued
 to their next message (see [architecture.md](../architecture.md#sending-to-a-session-browser--agent)).
@@ -83,3 +91,7 @@ is found, the call fails and names the fix: pass them with
 
 `codex exec` declines MCP elicitation without showing it, so with the `ask` launch rule the
 browser is not started there; allow launching with `config launch allow`.
+
+See [watcher tests](../../../test/codex-watch.test.mjs) and
+[hook tests](../../../test/codex-hooks.test.mjs) for coverage without
+sending a pick to a live conversation.

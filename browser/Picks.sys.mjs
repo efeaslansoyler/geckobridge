@@ -326,7 +326,7 @@ export class Picks {
     await this.pageQuery(browser, "overlays", { hidden: true }).catch(() => {});
     let bitmap;
     try {
-      // why: drawSnapshot uses document coordinates (docs/gecko-pitfalls.md, Browser UI and session store).
+      // why: drawSnapshot uses document coordinates (docs/development/gecko-pitfalls.md, Browser UI and session store).
       bitmap = await wg.drawSnapshot(
         new win.DOMRect(left + viewport.scrollX, top + viewport.scrollY, width, height),
         scale,

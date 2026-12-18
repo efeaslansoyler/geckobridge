@@ -12,7 +12,7 @@ const { Recorder } = load("./Recorder.sys.mjs");
 const { WebVitals } = load("./WebVitals.sys.mjs");
 const { setTimeout, clearTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
 
-// why: InspectorUtils is exposed only to window globals (docs/gecko-pitfalls.md, Source locations and styles).
+// why: InspectorUtils is exposed only to window globals (docs/development/gecko-pitfalls.md, Source locations and styles).
 let inspector;
 const inspectorUtils = () =>
   (inspector ??= Cu.Sandbox(Services.scriptSecurityManager.getSystemPrincipal(), {

@@ -2,13 +2,25 @@
 
 Start with [contributing](../../CONTRIBUTING.md) for the edit loop and pull requests.
 
-- [Architecture](architecture.md) and [decision records](../adr/) describe how the bridge fits together.
+- [Architecture](architecture.md) and [decision records](adr/) describe how the bridge fits together.
 - [Security model](security-model.md) covers local trust, tab authorization and network access.
-- [Codex integration](integrations/codex.md) explains thread identity, delivery and sandbox access.
-- [Gecko pitfalls](../gecko-pitfalls.md) collects browser-specific constraints and workarounds.
+- [Gecko pitfalls](gecko-pitfalls.md) collects browser-specific constraints and workarounds.
 - [Testing and debugging](testing.md) covers unit tests, the sandbox and live checks.
 - [Compatibility checks](compatibility.md) describe the browser matrix and publication workflow.
 - [Releasing](releasing.md) covers version selection, changelog entries and publishing.
+
+## Client integrations
+
+Start with [how the inbox delivers a pick or recipe](architecture.md#sending-to-a-session-browser--agent).
+For setup instructions, see the [user guide](../wiki/integrations/clients.md).
+
+| Client | What identifies the destination |
+|---|---|
+| [Claude Code](integrations/claude-code.md) | Interactive channel or prompt hook with a session ID |
+| [Codex](integrations/codex.md) | Thread metadata, watcher and lifecycle hooks |
+| [T3 Code](integrations/t3-code.md) | Thread ID verified against process ancestry |
+| [OpenCode](integrations/opencode.md) | Plugin in the parent process and its most recent chat |
+| [Antigravity CLI](integrations/antigravity.md) | Client process shared by the hook and MCP server |
 
 ## From source
 

@@ -924,7 +924,7 @@ function logError(where, e) {
 
     function onConnection(transport) {
       const input = transport.openInputStream(0, 0, 0);
-      // why: Buffered output could be truncated on close (docs/gecko-pitfalls.md, Sockets and streams).
+      // why: Buffered output could be truncated on close (docs/development/gecko-pitfalls.md, Sockets and streams).
       const output = transport.openOutputStream(Ci.nsITransport.OPEN_UNBUFFERED, 0, 0);
       const pump = Cc["@mozilla.org/network/input-stream-pump;1"].createInstance(Ci.nsIInputStreamPump);
       pump.init(input, 0, 0, false);
@@ -1005,7 +1005,7 @@ function logError(where, e) {
       ctx.demonstrations.attachPageMenu(win);
     }
 
-    // why: Lazy tab data can arrive after Gecko startup events (docs/gecko-pitfalls.md, Browser UI and session store).
+    // why: Lazy tab data can arrive after Gecko startup events (docs/development/gecko-pitfalls.md, Browser UI and session store).
     const onWindowReady = (win) => {
       ctx.watchWindow(win);
       attachWindow(win);

@@ -283,57 +283,31 @@ The CLI and browser share the [settings](../wiki/configuration/settings.md) form
 
 ## Sending to a session (browser → agent)
 
-Element picks (Ctrl+Shift+F or the page menu; click to add or remove up to eight items; the island
-asks for a note and a target session) and recipes the user recorded go through
-`Inbox.sys.mjs`:
+The island lists live sessions for picks and recorded recipes. The delivery
+hint comes from the subscription. It predicts the fastest available route.
+A client can still decline the event. [The destination labels](../wiki/integrations/clients.md#send-a-pick-to-a-conversation)
+correspond to an acknowledged push route, a registered prompt hook or
+the next tool result, in that order.
 
-1. **Push now** when the session's MCP process can. Every MCP process keeps one `subscribe`
-   connection (it also keeps the session live) and acknowledges each event; it tells the
-   bridge its push path when it connects:
-   - **Claude Code** through [channels](https://code.claude.com/docs/en/channels): when Claude
-     runs with `--dangerously-load-development-channels server:geckobridge`, `claude.ts` detects the
-     flag on the client's own process, declares `claude/channel` and forwards events as
-     `notifications/claude/channel`. Claude Code ignores the flag in `-p` mode and under the
-     Agent SDK (stream-json input, e.g. T3 Code), so those sessions have no push path.
-   - **Codex** through `codex queue` (see [codex.md](integrations/codex.md)).
-   - **T3 Code** threads (`T3CODE_THREAD_ID` and `T3CODE_CLI_PATH` in the environment) through
-     `t3 thread send <thread> -`: the message arrives as the thread's next turn, marked as
-     coming from zen. Agents started inside a T3 session (from an agent's shell or T3's terminal)
-     inherit these variables, so a process above the client that has the same thread ID, or a
-     client adopted by init or systemd, means the thread isn't the client's own and there is no
-     push path. A client that T3 starts through a wrapper process that stays alive looks nested
-     too.
-   - **OpenCode** through the plugin `hooks install` writes to
-     `~/.config/opencode/plugins/geckobridge.js` (`opencode.ts`). OpenCode gives its MCP
-     servers only `OPENCODE_PID`, but a plugin runs inside OpenCode with its API client: it
-     listens on `$XDG_RUNTIME_DIR/geckobridge-opencode/<OpenCode PID>.sock` (in a shared temp
-     directory, a private per-user `geckobridge-<hash>-opencode` folder), the MCP process (its
-     child) pushes there, and the plugin sends the text as a new prompt to the session the user
-     last wrote to (`session.promptAsync`, with that session's agent and model). Before the
-     user's first message there is no session to send to, so the push is refused and the
-     plugin's `chat.message` hook adds what waits to that first message (asking by PID, as
-     Antigravity's hook does).
-2. **Otherwise it waits** in the bridge and goes, once, with whichever comes first: the
-   session's next tool result, or the user's next message in that conversation when the prompt
-   hooks are installed (`hooks install`: Claude Code's `UserPromptSubmit`, the Codex lifecycle
-   hook, and Antigravity CLI's `PreInvocation` in `~/.gemini/config/hooks.json`). The hook
-   (`cli.js hook claude|antigravity`) asks the bridge (`inbox_take`) with the client's own
-   conversation ID, which the MCP process reported when it connected (Claude Code's
-   `CLAUDE_CODE_SESSION_ID`). Antigravity gives its MCP servers no conversation ID, so the hook
-   also sends the PID of its client (the `agy` process, skipping shells), and the bridge compares
-   it with the client PID of each MCP process. Never match further up: an agent started inside
-   another one has that one among its ancestors.
-3. If the session ends first, or there is no target, the text is copied to the clipboard.
+1. **Push.** [Inbox](../../browser/Inbox.sys.mjs) tries the subscribed endpoint
+   and waits for an acknowledgement. [The MCP server](../../src/server.ts)
+   checks [Claude channels](integrations/claude-code.md), [T3 threads](integrations/t3-code.md)
+   and the [OpenCode plugin](integrations/opencode.md) in that order for
+   the MCP process subscription. [Codex](integrations/codex.md) uses a
+   separate subscription for each identified conversation.
+2. **Wait.** If push is unavailable or fails, the session inbox holds the item.
+   The next browser tool result or a prompt hook, whichever arrives first,
+   drains the queue. [Antigravity CLI](integrations/antigravity.md) uses a
+   process match for its prompt hook. Taking an item removes it from the queue.
+3. **Expire.** Each session holds at most 20 pending items. Overflow evicts
+   the oldest items. The bridge copies expired items to the system clipboard
+   on overflow or session end. An unknown session returns `missing` to the caller.
 
 On the wire, a `delivery` acknowledgement keeps its `ok` boolean. With `ok: false`,
 `status: "unavailable"` leaves the item in the inbox without a failure log, while
 `status: "failed"` logs the `error` diagnostic and also leaves the item in the inbox.
 For compatibility across upgrades and reloads, Node still writes `error: "no push path"`
 when unavailable, and Gecko reads that legacy value only when `status` is absent.
-
-The target list in the island (picks, recipe review) has every connected session, the same as
-"Give to session", each labelled with how it receives: now, when you write (prompt hook) or on
-its next action. After sending, the island says which of these happened.
 
 ## Downloads
 

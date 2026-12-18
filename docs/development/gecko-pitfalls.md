@@ -1,7 +1,7 @@
 # Gecko and Zen pitfalls
 
 These notes cover behavior observed in Zen and other desktop Gecko builds.
-See the [compatibility matrix](wiki/getting-started/compatibility.md) for exact test versions.
+See the [compatibility matrix](../wiki/getting-started/compatibility.md) for exact test versions.
 
 ## Loading and scopes
 
