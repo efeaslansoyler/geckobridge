@@ -63,7 +63,7 @@ ve işlemleri paylaşacağınıza karar verin.
 ## Yardım
 
 - [SSS](help/faq.md) · [Sorun giderme](help/troubleshooting.md)
-- [Güncelleme](help/maintenance.md#güncelleme) · [Taşıma](help/maintenance.md#zen-browser-mcpden-geçiş) · [Kaldırma](help/maintenance.md#kaldırma)
+- [Güncelleme](help/maintenance.md) · [Taşıma](help/maintenance.md#zen-browser-mcpden-geçiş) · [Kaldırma](help/maintenance.md#kaldırma)
 
 ## Referans
 

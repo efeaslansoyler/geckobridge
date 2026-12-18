@@ -6,10 +6,15 @@ import { fileURLToPath } from "node:url";
 import { OPERATIONS } from "../browser/Policy.sys.mjs";
 import { configSchema, normalizeConfig } from "../browser/SiteRules.sys.mjs";
 import { TOOLS } from "../dist/tools.js";
+import { headingSlug } from "./support/wiki.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (file) => fs.readFileSync(path.resolve(root, file), "utf8");
-const wiki = (file) => read("docs/wiki/" + file + ".md");
+
+function eachWiki(name, run) {
+  for (const dir of ["wiki", "wiki-tr"])
+    test(name + " (docs/" + dir + ")", () => run((file) => read("docs/" + dir + "/" + file + ".md")));
+}
 
 test("local Markdown links resolve to files, directories and headings", () => {
   const files = [
@@ -27,12 +32,7 @@ test("local Markdown links resolve to files, directories and headings", () => {
         broken.push(file + " → " + link);
       } else if (anchor && target.endsWith(".md")) {
         const text = read(target);
-        const headings = Array.from(text.matchAll(/^#+ (.+)$/gm), ([, title]) =>
-          title
-            .toLowerCase()
-            .replace(/[^\p{L}\p{N}_ -]/gu, "")
-            .replaceAll(" ", "-"),
-        );
+        const headings = Array.from(text.matchAll(/^#+ (.+)$/gm), ([, title]) => headingSlug(title));
         if (!headings.includes(anchor) && !text.includes('name="' + anchor + '"')) broken.push(file + " → " + link);
       }
     }
@@ -40,7 +40,7 @@ test("local Markdown links resolve to files, directories and headings", () => {
   assert.deepEqual(broken, []);
 });
 
-test("wiki lists the schema defaults and uses valid configuration examples", () => {
+eachWiki("wiki lists the schema defaults and uses valid configuration examples", (wiki) => {
   const settings = wiki("configuration/settings");
   const defaults = {};
   function visit(properties, prefix = "") {
@@ -60,7 +60,7 @@ test("wiki lists the schema defaults and uses valid configuration examples", () 
   }
 });
 
-test("wiki permission decisions match both interactive templates", () => {
+eachWiki("wiki permission decisions match both interactive templates", (wiki) => {
   const rows = wiki("reference/permissions").matchAll(/^\| `([^`]+)` \| (\w+) \| (\w+) \|/gm);
   assert.deepEqual(
     Object.fromEntries(Array.from(rows, ([, key, auto, ask]) => [key, { auto, ask }])),
@@ -68,7 +68,7 @@ test("wiki permission decisions match both interactive templates", () => {
   );
 });
 
-test("wiki tool tables include the MCP tools and Codex session binding", () => {
+eachWiki("wiki tool tables include the MCP tools and Codex session binding", (wiki) => {
   const tools = wiki("reference/tools");
   const names = tools
     .split("\n")
@@ -77,7 +77,7 @@ test("wiki tool tables include the MCP tools and Codex session binding", () => {
   assert.deepEqual(names.sort(), [...TOOLS.map((tool) => tool.name), "connect_session"].sort());
 });
 
-test("wiki theme reference matches the installed CSS starter", () => {
+eachWiki("wiki theme reference matches the installed CSS starter", (wiki) => {
   const tokens = read("user.css").match(/--geckobridge-[\w-]+/g);
   const rows = wiki("customization/themes").matchAll(/^\| `(--geckobridge-[\w-]+)`/gm);
   assert.deepEqual(Array.from(rows, ([, key]) => key).sort(), tokens.sort());

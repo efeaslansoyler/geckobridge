@@ -12,7 +12,11 @@ sandbox blocks child processes, run `npm run build && node --test --test-isolati
 
 After a build, run `node --test test/documentation.test.mjs` to check local
 links and wiki tables against settings, permission rules, MCP tools and the
-CSS starter. These checks also run in `npm test`.
+CSS starter in both `docs/wiki` and `docs/wiki-tr`. Run
+`node --test test/wiki-parity.test.mjs` to check that each Turkish page mirrors its English
+page: same paths, heading levels, table shapes, images, link targets, code blocks and inline
+code (commands, keys, tool names). Prose, link text, anchors, comments and `text` output may
+differ. A new wiki page needs both languages. These checks also run in `npm test`.
 
 Bridge tests build the same `ctx` as `main.js` with `bridgeContext()` from
 `test/support/bridge.mjs`: the real modules, plus the fakes you pass in. Because modules call
