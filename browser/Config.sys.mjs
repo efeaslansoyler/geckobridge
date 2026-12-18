@@ -30,6 +30,10 @@ function editLayout(text, json, layout) {
   const rest = text.slice(index);
   const empty = tokens[open + 1][0] === "}";
   let gap = /^(?:[ \t]*\r?\n)?[ \t]*/.exec(rest)[0];
+  if (!empty && gap.includes("\n")) {
+    const indent = /\n([ \t]*)$/.exec(text.slice(index, tokens[open + 1].index));
+    if (indent) gap = gap.slice(0, gap.indexOf("\n") + 1) + indent[1];
+  }
   if (empty && gap.includes("\n") && rest[gap.length] === "}") gap += /\n([ \t]+)"/.exec(text)?.[1] ?? "  ";
   const field = '"layout": ' + quoted;
   const entry = ui === undefined ? '"ui": { ' + field + " }" : field;

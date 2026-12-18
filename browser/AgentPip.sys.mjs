@@ -455,7 +455,7 @@ export class AgentPip {
       if (!bounds) return;
       if (e.target === resizeHandle) {
         e.preventDefault();
-        parts.resize = { startX: e.clientX, saved: { ...this.#geometry } };
+        parts.resize = { startX: e.clientX, visualWidth: el.offsetWidth, saved: { ...this.#geometry } };
         el.toggleAttribute("resizing", true);
       } else {
         e.preventDefault();
@@ -479,16 +479,18 @@ export class AgentPip {
         const aspect = parts.canvas.width && parts.canvas.height ? parts.canvas.height / parts.canvas.width : 10 / 16;
         const clampedAspect = Math.max(0.45, Math.min(0.85, aspect));
         // why: A card may shrink the visible pop-out. Only horizontal movement changes its aspect-locked size.
-        const { startX, saved } = parts.resize;
+        const { startX, visualWidth, saved } = parts.resize;
+        const dx = Math.round(e.clientX - startX);
+        const width = dx === 0 ? saved.width : Math.max(MIN_WIDTH, visualWidth);
         const room = Math.min(
-          MAX_WIDTH - saved.width,
-          bounds.width - MARGIN * 2 - saved.width,
-          (bounds.height - MARGIN * 2) / clampedAspect - saved.width,
+          MAX_WIDTH - width,
+          bounds.width - MARGIN * 2 - width,
+          (bounds.height - MARGIN * 2) / clampedAspect - width,
           saved.right - MARGIN,
           (saved.bottom - MARGIN) / clampedAspect,
         );
-        const delta = Math.max(MIN_WIDTH - saved.width, Math.min(Math.max(0, room), Math.round(e.clientX - startX)));
-        this.#geometry.width = saved.width + delta;
+        const delta = Math.max(MIN_WIDTH - width, Math.min(Math.max(0, room), dx));
+        this.#geometry.width = width + delta;
         this.#geometry.right = saved.right - delta;
         this.#geometry.bottom = saved.bottom - Math.round(delta * clampedAspect);
         this.#place(win, parts);

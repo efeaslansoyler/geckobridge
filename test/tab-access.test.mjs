@@ -626,6 +626,9 @@ test("tab menu changes only ui.layout in an existing JSONC file and creates comm
   text = '{\r\n\t// keep\r\n\t"mode": "ask"\r\n}';
   select("corner");
   assert.equal(text, '{\r\n\t"ui": { "layout": "corner" },\r\n\t// keep\r\n\t"mode": "ask"\r\n}');
+  text = '{\n\n\t"mode": "ask"\n}';
+  select("sidebar");
+  assert.equal(text, '{\n\t"ui": { "layout": "sidebar" },\n\n\t"mode": "ask"\n}');
   text = '{"ui": { /* keep */ "other": 1, }}';
   select("sidebar");
   assert.equal(text, '{"ui": { "layout": "sidebar", /* keep */ "other": 1, }}');
