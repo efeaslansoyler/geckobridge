@@ -10,6 +10,8 @@ import { islandControls } from "./support/island.ts";
 import "./support/require-sandbox.ts";
 
 assert.equal(CONFIG_FILE, path.join(process.env.XDG_RUNTIME_DIR!, "config", "geckobridge", "config.jsonc"));
+const css = path.join(path.dirname(CONFIG_FILE), "user.css");
+const originalStyle = fs.readFileSync(css);
 const original = fs.readFileSync(CONFIG_FILE);
 const { tabId } = JSON.parse(text(await call("tabs_create_mcp")));
 const { chrome, move, point, page } = islandControls(tabId, tabId, 200);
@@ -18,6 +20,10 @@ const measure = () =>
     const pip = win.document.getElementById("geckobridge-pip");
     const shot = island.querySelector(".shot");
     return {
+      text: win.getComputedStyle(island).color,
+      surface: win.getComputedStyle(island).backgroundColor,
+      radius: win.getComputedStyle(island).borderTopLeftRadius,
+      pipSurface: win.getComputedStyle(pip).backgroundColor,
       layout: island.getAttribute("data-geckobridge-layout"), hidden: island.hidden,
       panel: box(win.gBrowser.tabpanels).toJSON(), card: box(island).toJSON(),
       bar: box(island.querySelector(".main")).toJSON(), pip: box(pip).toJSON(),
@@ -45,6 +51,30 @@ try {
   closeTo(initial.card.top, initial.panel.top + 8);
   closeTo(initial.card.left + initial.card.width / 2, initial.panel.left + initial.panel.width / 2);
 
+  fs.writeFileSync(
+    css,
+    `
+    :root {
+      --geckobridge-surface: #112233;
+      --geckobridge-radius: 6px;
+      --geckobridge-fill: rgb(34 51 68);
+      --geckobridge-unknown: ignored;
+    }
+    #geckobridge-island { display: none !important; }
+    :root { --outside-demo: invalid; }`,
+  );
+  await sleep(2500);
+  const themed = await measure();
+  assert.equal(themed.surface, "rgb(17, 34, 51)");
+  assert.equal(themed.radius, "6px");
+  assert.equal(themed.pipSurface, themed.surface);
+  assert(themed.card.width > 0);
+  assert(
+    await chrome(`
+    return !win.getComputedStyle(win.document.documentElement).getPropertyValue("--outside-demo") &&
+      !win.getComputedStyle(island).getPropertyValue("--geckobridge-unknown");`),
+  );
+
   const custom =
     "// Keep this comment\r\n" +
     JSON.stringify({ ...readConfig(), ui: { layout: "corner" } }, null, "\t").replaceAll("\n", "\r\n");
@@ -52,6 +82,7 @@ try {
   await sleep(2500);
   const corner = await measure();
   assert.equal(corner.layout, "corner");
+  assert.equal(corner.surface, themed.surface);
   closeTo(corner.card.right, corner.panel.right - 14);
   closeTo(corner.bar.bottom, corner.panel.bottom - 14);
   closeTo(corner.pip.bottom, corner.card.top - 10);
@@ -81,6 +112,13 @@ try {
   assert.equal(fs.readFileSync(CONFIG_FILE, "utf8"), custom.replace('"layout": "corner"', '"layout": "sidebar"'));
   const sidebar = await measure();
   assert(sidebar.folded);
+  assert.equal(sidebar.surface, themed.surface);
+  assert.equal(
+    await chrome(
+      'return JSON.stringify(win.getComputedStyle(island.querySelector(".review input.name")).backgroundColor);',
+    ),
+    "rgb(34, 51, 68)",
+  );
   closeTo(sidebar.card.top, sidebar.panel.top + 12);
   closeTo(sidebar.card.right, sidebar.panel.right - 12);
   closeTo(sidebar.card.bottom, sidebar.panel.bottom - 12);
@@ -96,14 +134,29 @@ try {
   assert.deepEqual(play.overflow, []);
   assert(play.shot.width > 0 && play.shot.width < sidebar.card.width);
   closeTo(play.shot.height, (play.shot.width * 290) / 500);
+  fs.writeFileSync(
+    css,
+    ':root { --geckobridge-surface: url("invalid"); --geckobridge-radius: 100px; --geckobridge-text: #abc; }',
+  );
+  await sleep(2500);
+  const invalid = await measure();
+  assert.equal(invalid.surface, initial.surface);
+  assert.equal(invalid.radius, initial.radius);
+  assert.equal(invalid.text, "rgb(170, 187, 204)");
+  fs.unlinkSync(css);
+  await sleep(2500);
+  assert.equal((await measure()).text, initial.text);
   await chrome("h.island.askEnded(); return true;");
   await sleep(500);
   const restored = await measure();
   assert(restored.hidden);
   closeTo(restored.pip.right, initial.pip.right);
   closeTo(restored.pip.bottom, initial.pip.bottom);
-  console.log("✓ Live layout edits, menu persistence, anchored controls, review playback and pop-out clearance");
+  console.log(
+    "✓ Live theme and layout edits, menu persistence, anchored controls, review playback and pop-out clearance",
+  );
 } finally {
+  fs.writeFileSync(css, originalStyle);
   fs.writeFileSync(CONFIG_FILE, original);
   await chrome("h.pip.close(); h.island.askEnded(); h.readConfig(); return true;").finally(() =>
     call("tabs_close_mcp", { tabId }),

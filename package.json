@@ -9,6 +9,7 @@
   "files": [
     "dist",
     "config.schema.json",
+    "user.css",
     "browser",
     "skills",
     "README.md",

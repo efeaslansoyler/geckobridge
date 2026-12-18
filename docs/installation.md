@@ -96,6 +96,36 @@ menu under **Agent settings → Show config file…**.
 Browser UI and permission changes apply without restarting. See [permission and site
 rules](permissions.md) and [browser selection and startup](browsers.md) for the other settings.
 
+### Customize the island and pop-out
+
+Open `user.css` next to `config.jsonc`. Install creates a [commented starter](../user.css)
+and keeps any existing file. Uncomment individual lines or create the file yourself.
+
+```css
+:root {
+  --geckobridge-surface: #191d2b;
+  --geckobridge-text: #f0f3ff;
+  --geckobridge-radius: 10px;
+}
+```
+
+Changes apply to all windows within about two seconds. Remove a declaration to restore
+its default, or delete the file to reset the theme. The same theme follows **Island**,
+**Corner** and **Sidebar**. Keep enough contrast to read approval prompts and controls.
+
+| Token | Controls |
+| --- | --- |
+| `--geckobridge-surface` | Island and pop-out backgrounds |
+| `--geckobridge-text` | Main text and pop-out controls |
+| `--geckobridge-fill` | Button backgrounds, recording name field and thumbnails |
+| `--geckobridge-fill-hover` | Hovered controls and recording steps |
+| `--geckobridge-line` | Dividers |
+| `--geckobridge-radius` | Outer corners, whole pixels from `0px` to `24px` |
+
+Use hex colors or numeric `rgb()`, `rgba()`, `hsl()` and `hsla()` values. GeckoBridge reads
+only these tokens from top-level `:root` rules. It ignores other selectors, invalid values,
+URLs and `var()` references. The sheet never loads into browser chrome or web pages.
+
 ## Connect your MCP client
 
 ```sh

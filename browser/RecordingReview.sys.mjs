@@ -426,18 +426,18 @@ export const REVIEW_CSS = `
   & .name-field { display: flex; align-items: center; gap: 8px; }
   & .name-field > span { flex: none; opacity: 0.55; font-size: 11.5px; white-space: nowrap; }
   & .review input { appearance: none; box-sizing: border-box; border: none; outline: none; color: inherit; font: inherit; }
-  & .review input.name { flex: 1; height: 28px; padding: 0 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.08);
+  & .review input.name { flex: 1; height: 28px; padding: 0 9px; border-radius: 9px; background: var(--geckobridge-fill, rgba(255, 255, 255, 0.08));
     box-shadow: inset 0 0 0 1px rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.7); }
   & .warn { margin: -4px 0 0; color: #f0b27a; font-size: 11.5px; }
   & .warn[hidden] { display: none; }
   & .steps { display: flex; flex-direction: column; gap: 3px; max-height: min(330px, 45vh); overflow-y: auto; margin-left: -6px; }
   & .step { display: flex; align-items: center; gap: 9px; padding: 4px 6px 4px 4px; border-radius: 10px; }
-  & .step:hover { background: rgba(255, 255, 255, 0.06); }
+  & .step:hover { background: var(--geckobridge-fill-hover, rgba(255, 255, 255, 0.06)); }
   & .step[removed] > :not(.tools) { opacity: 0.35; }
   & .step[removed] .text { text-decoration: line-through; }
   & .step .n { flex: none; width: 16px; text-align: right; opacity: 0.45; font-size: 11px; font-variant-numeric: tabular-nums; }
   & .thumb { flex: none; display: grid; place-items: center; width: 64px; height: 38px; overflow: hidden; border-radius: 6px;
-    background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+    background: var(--geckobridge-fill, rgba(255, 255, 255, 0.06)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
   & .thumb img { width: 100%; height: 100%; object-fit: cover; }
   & .what { flex: 1; min-width: 0; line-height: 1.3; }
   & .what .text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -451,7 +451,7 @@ export const REVIEW_CSS = `
   & .tools { display: flex; gap: 2px; opacity: 0; }
   & .step:is(:hover, :focus-within, [removed]) .tools, & .tools:has(.active) { opacity: 1; }
   & .tools button { padding: 0 8px; background: none; opacity: 0.8; font-weight: 600; }
-  & .tools button:hover { background: rgba(255, 255, 255, 0.12); opacity: 1; }
+  & .tools button:hover { background: var(--geckobridge-fill-hover, rgba(255, 255, 255, 0.12)); opacity: 1; }
   & .tools .vary.active { background: rgba(var(--geckobridge-agent-rgb, 217, 119, 87), 0.25); color: #ffc3ac; opacity: 1; }
   & .review-note { width: 100%; height: 32px; }
   & .options { display: flex; align-items: center; gap: 10px; }

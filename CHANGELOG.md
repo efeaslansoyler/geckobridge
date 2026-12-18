@@ -19,6 +19,8 @@ change tool names, parameters or results.
 
 ### Added
 
+- Customize colors and corners for the island, pop-out and recording review in `user.css` next to
+  `config.jsonc`. Edits apply to all windows without restarting the browser.
 - Choose the top-center island, bottom-right corner or right sidebar from the tab menu or
   `ui.layout` in `config.jsonc`. Switching layouts from the menu preserves comments and formatting.
   The agent pop-out moves out of the way without losing its saved size or position.

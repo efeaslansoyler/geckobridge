@@ -993,10 +993,13 @@ function logError(where, e) {
     const markSheet = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(MARK_CSS));
     const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
 
+    const style = load("UserStyle").userStyle(ctx, geckoBridgeJoin(configDir, "user.css"));
+
     function attachWindow(win) {
       listener.attach(win);
       ctx.island?.attach(win);
       ctx.pip?.attach(win);
+      style.apply(win);
       ctx.tabMenu.attach(win);
       ctx.picks.attachPageMenu(win);
       ctx.demonstrations.attachPageMenu(win);
@@ -1092,7 +1095,9 @@ function logError(where, e) {
       for (const win of ctx.browserWindows()) attachWindow(win);
       if (state.paused) ctx.island.stopped();
       ctx.island.setMode(ctx.readConfig().mode);
+      style.refresh();
       configTimer = setInterval(() => {
+        style.refresh();
         try {
           ctx.readConfig();
         } catch {
