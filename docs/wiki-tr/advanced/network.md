@@ -19,8 +19,8 @@ sekmeyi onaylayın. İkinci bir sekme açılırsa erişim verin ve bir sonraki a
 ekleyin. O sekmenin önceki trafiği dahil edilmez.
 
 Yakalamayı durdurun ve yerel dosyayı 15 dakika içinde inceleyin veya atmak için iptal edin.
-Yakalama, eklenen sekmeleri kullanan herkesin işlemlerini içerebilir. Redakte edilmiş bir dışa
-aktarma bile ana bilgisayar adlarını ve yolları ele verebilir.
+Yakalama, eklenen sekmeleri kullanan herkesin işlemlerini içerebilir. Maskelenmiş bir dışa
+aktarma bile host adlarını ve yolları ele verebilir.
 [HAR sınırlarına](../reference/diagnostics.md#hostlar-arası-har-yakalama) bakın.
 
 ## Bir isteği engelleyin veya mock’layın

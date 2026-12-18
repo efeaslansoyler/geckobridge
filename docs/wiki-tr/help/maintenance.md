@@ -40,8 +40,7 @@ adı, klasörler ve ortam değişkenleri değişti. `ZEN_MCP_*` değişkenlerini
 yeniden adlandırın.
 
 1. Eski paketi `npm uninstall -g zen-browser-mcp` komutuyla kaldırın.
-2. `npm install -g geckobridge` çalıştırın, ardından `geckobridge install` çalıştırın. Yükleyici,
-   iki köprü birlikte başlamasın diye eski `zen-mcp` yükleyicisini her tarayıcıdan kaldırır.
+2. `npm install -g geckobridge` çalıştırın, ardından `geckobridge install` çalıştırın. Kurulum aracı, iki köprü birlikte başlamasın diye eski `zen-mcp` yükleyicisini her tarayıcıdan kaldırır.
    Tarayıcıyı yeniden başlatın.
 3. Kullandığınız her istemcide eski girdiyi değiştirin.
    - Claude Code — `claude mcp remove zen && claude mcp add --scope user geckobridge -- geckobridge`.

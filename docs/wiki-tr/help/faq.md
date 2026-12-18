@@ -3,7 +3,7 @@
 ## Tarayıcımı kullanmaya devam edebilir miyim?
 
 Evet. Ajandan yeni bir sekmede çalışmasını isteyin. Takip etmek için [pop-out](../usage/island.md#bir-görevi-başka-bir-sekmeden-izleyin)
-kullanın. Aynı sekmede yazmanız gerekiyorsa ajan sizi kesemesin diye önce sekmeyi devralın.
+kullanın. Aynı sekmede yazmanız gerekiyorsa ajan yazmanızı bölemesin diye önce sekmeyi devralın.
 
 ## Yeni bir sekme oturumu kapalı mı başlar?
 
@@ -31,10 +31,10 @@ yeni izin gerektirebilir. [Onaylara](../permissions/approvals.md) bakın.
 Çalışan köprünün diskte kurulu dosyalarla eşleştiği anlamına gelir. npm’i kontrol etmez. Yeni bir
 sürüm için [güncelleme talimatlarını](maintenance.md#güncelleme) izleyin.
 
-## Kaldırma kayıtlarımı siler mi?
+## GeckoBridge’i kaldırmak kayıtlarımı siler mi?
 
 Ayarlar, etkinlik günlükleri ve kayıtlı tarifler [yerel klasörlerde](../reference/files.md) kalır.
-Geçici video dosyaları ayrıca sona erer. Saklamak istediğiniz bir videoyu kayıttan kısa süre sonra
+Geçici video dosyalarının süresi ayrıca dolar. Saklamak istediğiniz bir videoyu kayıttan kısa süre sonra
 kopyalayın.
 
 [Wiki’ye dön](../README.md)

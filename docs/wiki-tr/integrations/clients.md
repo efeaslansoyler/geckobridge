@@ -54,7 +54,7 @@ bağlantı olmayabilir. Göndermeden önce hedefi kontrol edin veya **Pano**’y
 doğrudan T3 teslimi kullanılamaz. Bunun yerine hedef ipucunu izleyin.
 
 Codex destekli bir thread, Codex kendini MCP istemcisi olarak bildirdiğinde Codex olarak ele
-alınır. T3’ün sonraki tur teslimi yerine [Codex rotasını](#codex) kullanır, dolayısıyla Codex
+alınır. T3’ün sonraki tur teslimi yerine [Codex yolunu](#codex) kullanır, dolayısıyla Codex
 kurulumu ve hook’ları ona uygulanır.
 
 ## OpenCode
@@ -73,16 +73,16 @@ sürümünüzün rehberini izleyin.
 }
 ```
 
-Hook yükleyicisi bir OpenCode plugin’i ekler. Bir pick göndermeden önce ilgili oturumda bir
+Hook kurulum komutu bir OpenCode plugin’i ekler. Bir pick göndermeden önce ilgili oturumda bir
 mesaj gönderin. Plugin, en son yazdığınız oturumu kullanır, bu yüzden projeler arasında geçerken
 hangisi olduğunu kontrol edin.
 
 ## Antigravity CLI
 
-Yapılandırma klasörü oluşsun diye Antigravity CLI’ı bir kez başlatın. GeckoBridge’i yerel bir
+Yapılandırma klasörü oluşsun diye Antigravity CLI’yı bir kez başlatın. GeckoBridge’i yerel bir
 stdio sunucusu olarak bağlayın ([stdio örneğine](#json-yapılandırması) bakın), ardından
 `geckobridge hooks install` çalıştırın ve yeniden bağlanın. O istemciye bir pick gönderin ve
-aynı çalışan CLI sürecinde takip edin. Teslim bir sonraki çağrıyı kullanır. CLI’ı yeniden
+aynı çalışan CLI sürecinde takip edin. Teslim bir sonraki çağrıyı kullanır. CLI’yı yeniden
 başlattıysanız göndermeden önce hedefi yeniden kontrol edin. Hook kaydedildikten sonra hedef
 **yazınca** olarak görünür.
 
@@ -111,7 +111,7 @@ yapılandırır. Önce her istemciyi bir kez başlatın ve hangilerini bulduğun
 
 `geckobridge doctor` yalnızca Claude Code prompt hook’unu ve OpenCode plugin’ini raporlar.
 Codex için hook’ları `/hooks` içinde gözden geçirin. Antigravity CLI kontrol edilmez, bu yüzden
-yükleyici çıktısına ve hedef ipucuna güvenin. Hook’lar çalıştırılabilir dosya yollarını sakladığı
+kurulum komutunun çıktısına ve hedef ipucuna güvenin. Hook’lar çalıştırılabilir dosya yollarını sakladığı
 için Node sürümlerini değiştirdikten sonra hook’ları yeniden kurun. Bir ek bileşeni kaldırmak
 için ilgili komutta `install` yerine `uninstall` yazın.
 
@@ -136,7 +136,7 @@ değiştirin ve `"command"` alanının yanına `"type": "stdio"` ekleyin.
 
 Yalnızca bu istemciye ayrı bir görünür profil vermek için sunucu girdisine bir argüman listesi
 ekleyin. Yeniden bağlanın, bir tarayıcı görevi isteyin ve istenirse başlatmayı onaylayın.
-Ayrılmış bir tarayıcının açıldığını kontrol edin.
+Ayrı profille bir tarayıcının açıldığını kontrol edin.
 
 ```json
 {

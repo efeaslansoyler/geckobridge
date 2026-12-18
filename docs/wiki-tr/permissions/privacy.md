@@ -32,8 +32,7 @@ değerlerini ve oturum token’larını içerebilir.
 Yazma ayrı bir karardır. `cookies.set`, `cookies.delete`, `storage.set`, `storage.remove` ve
 `storage.clear` işlemleri **ask** modunda sorar ancak **auto** modunda izin verilir. Okumaları
 engellemek için [özel kurallarınızda](approvals.md#tek-tek-işlemleri-özelleştirin) `cookies.list`
-ve `storage.get` değerlerini `deny` yapın. Yazmayı da engellemek için beş yazma işlemini de
-reddedin. Bir hostta özel kuralların yerine geçen
+ve `storage.get` değerlerini `deny` yapın. Yazmayı da engellemek için beş yazma işlemini reddedin. Bir hostta özel kuralların yerine geçen
 [site geçersiz kılmalarını](sites.md#tek-bir-sitenin-onay-modunu-değiştirin) kontrol edin. Bu
 araçları reddetmek, ajanın bir hesabı sayfa üzerinden kullanabilmesini yine de engellemez.
 
@@ -49,8 +48,7 @@ değerini ayarlayın.
 
 ## Rapor paylaşmadan önce
 
-URL’leri, yazılan metni, ekran görüntülerini ve dosya adlarını gözden geçirin. Küçük, redakte
-edilmiş bir alıntı paylaşın. Gerçek hesaplardan gelen ham etkinlik günlüklerini, çerezleri,
+URL’leri, yazılan metni, ekran görüntülerini ve dosya adlarını gözden geçirin. Küçük, kişisel bilgileri ayıklanmış bir alıntı paylaşın. Gerçek hesaplardan gelen ham etkinlik günlüklerini, çerezleri,
 tarifleri ve HAR dosyalarını özel tutun. Bir istemciye gönderilen pick veya tarif, yerel
 kopyanızı kaldırsanız bile o konuşmada kalabilir.
 

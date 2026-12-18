@@ -11,7 +11,7 @@ gözden geçireceğinizi göreceksiniz. Bu alıştırma boyunca kendi sekmelerin
 > GeckoBridge’i kullanarak https://example.com adresini yeni bir sekmede aç.
 > Bana başlığı ve bağlantının nereye gittiğini söyle. Sekmeyi açık bırak.
 
-Tarayıcı penceresinin üst kısmına bakın. Ajan çalışırken **island** görünür. Ajanın sekmesine
+Tarayıcı penceresinin üst kısmına bakın. Ajan çalışırken üstte **island** adlı şerit görünür. Ajanın sekmesine
 geçmek için etkinliğe tıklayın. Ajan sekmeleri ve paylaştığınız sekmeler genellikle sekmenin
 üzerinde ince renkli bir çizgi gösterir. Diğer sekmelerde bu çizgi olmaz. Tarayıcı temanız
 çizgiyi gizliyorsa sekmeyi bulmak için island’ı veya **Ajan geçmişi**ni kullanın.
@@ -38,7 +38,7 @@ Sekmeye sağ tıklayın ve **Ajandan geri al** seçeneğini seçin. Sayfa açık
 paylaşan tüm ajanlar erişimi kaybeder ve orada hâlâ çalışan her iş durur.
 
 Ajanın o sekmede yeniden çalışmasını istiyorsanız sekmeye sağ tıklayın, **Oturuma ver…**
-seçeneğini seçin ve konuşmayı belirleyin. Ajandan sekmeyi istemesini de isteyebilir ve isteği
+seçeneğini seçin ve konuşmayı belirleyin. Ajanın sekmeyi talep etmesini de isteyebilir ve isteği
 tarayıcıda gözden geçirebilirsiniz.
 
 ## Alıştırma çalışmadıysa

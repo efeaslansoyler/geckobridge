@@ -11,7 +11,7 @@ sohbette yazın. İstemci argümanları [araç şemalarına](../../../src/tools.
 | `tabs_create_mcp`, `tabs_close_mcp` | Bir sekme açar veya oturum için kapatır. |
 | `request_tab` | Var olan bir sekmeye erişim ister. |
 | `tab_work` | Çalışmayı koordine eder ve paylaşılan bir sekmeyi kısa süreliğine ayırır. |
-| `ask_user`, `hand_to_user`, `highlight` | Bir soru sorar, bir adımı sizin yapmanıza izin verir veya bir kontrolü gösterir. |
+| `ask_user`, `hand_to_user`, `highlight` | Bir soru sorar, bir adımı size devreder veya bir kontrolü gösterir. |
 | `show_me`, `recipes` | Bir gösterim ister veya kayıtlı tariflerle çalışır. |
 | `connect_session` | Pick’leri geçerli Codex konuşmasına [elle yedek yol](../../development/integrations/codex.md#hooks-fallback) (İngilizce) olarak bağlar. |
 

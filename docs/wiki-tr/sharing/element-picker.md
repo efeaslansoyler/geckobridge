@@ -44,7 +44,7 @@ Bir bölge, kırpılmış bir görsel ve içindeki öğelerle ilgili ayrıntıla
 | Enter | Not alanını açar. |
 | Esc | Bölge modundan çıkar veya pick’i iptal eder. |
 
-Tek bir sayfadan en fazla sekiz öğe ekleyebilirsiniz. Bir öğeye ait kendi notunu eklemek için
+Tek bir sayfadan en fazla sekiz öğe ekleyebilirsiniz. Bir öğeye kendi notunu eklemek için
 yanındaki kalemi kullanın. Örneğin bir düğmeyi “Bu stili koru”, diğerini “Bunu ilkiyle
 eşleştir” diye işaretleyin. Her ikisi için de geçerli olan isteği ana nota yazın.
 
@@ -72,13 +72,13 @@ sayfanın source map’lerinden orijinal kaynağın birkaç satırı (Next.js su
 dev sunucusunun `/__nextjs_source-map` endpoint’inden). HTML bu durumda kısaltılır. Source
 map’ler yalnızca sayfanın kendi origin’inden, yalnızca site kurallarınız izin verirse ve iki
 saniye içinde okunur; aksi halde pick `Source: unknown` yazar ve HTML’in tamamını korur. Üretim
-sayfaları ve bu tür metadata içermeyen yığınlar `Source:` satırı almaz: pick, HTML’in tamamını
+sayfaları ve bu tür metadata içermeyen stack’ler `Source:` satırı almaz: pick, HTML’in tamamını
 ve aşağıdaki CSS kurallarını içerir.
 
-Diğer yığınlar, geliştirme derlemelerinin kaydettiği konumu parçacık olmadan verir. Pick,
+Diğer stack’ler, geliştirme derlemelerinin kaydettiği konumu parçacık olmadan verir. Pick,
 framework’ü ve konumun öğenin kendisini mi yoksa yalnızca bileşenini mi gösterdiğini belirtir:
 
-| Yığın | Konum |
+| Stack | Konum |
 | --- | --- |
 | React 18 | öğe: JSX dosyası, satır ve sütun, ayrıca bileşen çağrı yerleri |
 | Svelte 5 | öğe: dosya, satır ve sütun, ayrıca bileşen çağrı yerleri |

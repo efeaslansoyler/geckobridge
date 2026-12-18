@@ -36,7 +36,7 @@ geçin. O sekmeyi devralmak veya geri almak pop-out’u kapatır.
 
 | İstek | Düğmeler | Yanıtınızın etkisi |
 |---|---|---|
-| Bir işlem için onay | **İzin ver** ve **Verme**. Pano erişiminde **Bir kez izin ver**, tarayıcı ayarı değişikliklerinde **Bir kez uygula** düğmesi bulunur. | **İzin ver** işlemin çalışmasına izin verir. **Verme** veya yanıt vermemek işlemi reddeder. |
+| Bir işlem için onay | **İzin ver** ve **Verme**. Pano erişiminde **Bir kez izin ver**, tarayıcı ayarı değişikliklerinde **Bir kez uygula** düğmesi bulunur. Bir sekmeye erişim isteğinde (`request_tab`) düğmeler **Ver** ve **Verme**’dir. | **İzin ver** işlemin çalışmasına izin verir. **Verme** veya yanıt vermemek işlemi reddeder. |
 | Ajandan bir soru | Ajanın yanıt seçenekleri veya **Tamam**, isteğe bağlı bir not ve **Vazgeç** | Seçiminizi veya notunuzu geri gönderir. **Vazgeç** yanıt vermeyi reddeder ve bir onay değildir. |
 | Sizin yapmanız gereken bir adım | **Bitti** ve **Vazgeç** | **Bitti** ajana işi tamamladığınızı söyler. **Vazgeç** yapamadığınızı söyler. |
 

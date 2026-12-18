@@ -48,7 +48,7 @@ gelinmiş durumlarında görebildiğinizi kontrol edin.
 
 ### Yüksek kontrast
 
-Siyah bir yüzey, beyaz metin ve köşeli kenarlar kullanın. Daha açık hover rengi, imlecin
+Siyah bir yüzey, beyaz metin ve köşeleri yuvarlatılmamış bir görünüm kullanın. Daha açık hover rengi, imlecin
 altındaki kontrolü görmeyi kolaylaştırır.
 
 ```css

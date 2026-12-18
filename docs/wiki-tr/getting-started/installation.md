@@ -14,13 +14,13 @@ kullanmak istediğiniz her MCP istemcisini bağlayın. Eski paketten yükseltiyo
   arşivini kurun, ardından `geckobridge install` komutunu yeniden çalıştırın. Birden fazla
   kurulum bulunursa `--browser <folder>` ekleyin.
 
-Yükleyici tarayıcıya bir başlangıç yükleyicisi ekler. Yeni ajan sekmeleri giriş bilgilerinizi
+Kurulum aracı tarayıcıya bir başlangıç yükleyicisi ekler. Yeni ajan sekmeleri giriş bilgilerinizi
 kullanabilir ve varsayılan mod sıradan tıklamalara ve yazmaya izin verir.
 [İlk görevinizden önce erişimi gözden geçirin](../permissions/approvals.md#ajana-ilk-görevi-vermeden-önce).
 
 ### Linux ve Windows
 
-Tek bir tarayıcı için yükleyiciyi çalıştırmadan önce `application.ini` dosyasını içeren klasörü
+Tek bir tarayıcı için kurulum aracını çalıştırmadan önce `application.ini` dosyasını içeren klasörü
 bulun. Yaygın Firefox konumları Linux’ta `/usr/lib/firefox`, Windows’ta
 `C:\Program Files\Mozilla Firefox` yoludur. Boşluk içeren yolları tırnak içine alın. Linux’ta
 klasörün yazılabilir bir kuruluma ait olduğunu kontrol edin.
@@ -69,8 +69,8 @@ geckobridge install --browser /path/to/browser
 Yolu, `application.ini` dosyasını içeren klasörle değiştirin. macOS’ta bu genellikle uygulamanın
 içindeki `Contents/Resources` klasörüdür.
 
-Yükleyici, tarayıcı kurulumuna bir [autoconfig yükleyicisi](https://support.mozilla.org/kb/customizing-firefox-using-autoconfig)
-yazar ve [köprü dosyalarını](../reference/files.md) kullanıcı klasörünüzde saklar. Yükleyici
+Kurulum aracı, tarayıcı kurulumuna bir [autoconfig yükleyicisi](https://support.mozilla.org/kb/customizing-firefox-using-autoconfig)
+yazar ve [köprü dosyalarını](../reference/files.md) kullanıcı klasörünüzde saklar. Kurulum aracı
 yükseltilmiş erişime ihtiyaç duyarsa sudo veya Windows UAC istemi bekleyin.
 
 GeckoBridge’in yüklenmesi için **tarayıcıyı tamamen kapatıp yeniden açın**.

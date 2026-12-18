@@ -40,7 +40,7 @@ mevcut bir dosyada yalnızca düzen değerini düzenler ve biçiminizi korur.
 
 ## Örnek yapılandırma
 
-Zen’de görünür bir ajan profili, tıklamalardan önce istemler ve ayrı bir çalışma alanı için bu
+Zen’de görünür bir ajan profili, tıklamadan önce onay istemleri ve ayrı bir çalışma alanı için bu
 eksiksiz örnekle başlayın. Gerekirse tarayıcı adını değiştirin. Blocklist girdisi örnek alan
 adını ve alt alan adlarını kapsar.
 
@@ -95,7 +95,7 @@ değiştirdikten sonra istemcinizi yeniden bağlayın.
 | `language` | `auto` | Tarayıcı ve CLI yerel ayarlarını izler veya `en` ya da `tr` zorlar. |
 | `ui.layout` | `island` | `island`, `corner` veya `sidebar`. [Düzenleri karşılaştırın](../usage/island.md#islandın-konumunu-değiştirin). |
 | `notifications.enabled` | `true` | Masaüstü uyarılarını kapatmak için `false` yapın. |
-| `notifications.when` | `background` | Odaklanılmamış pencereler için `background`, her ikisi için `always`. |
+| `notifications.when` | `background` | Odaklanılmamış pencereler için `background`, odaklı ve odaksız tüm pencereler için `always`. |
 | `shortcuts.stop` | `Ctrl+Shift+Escape` | Tarayıcıdaki tüm ajanları durdurur, island’daki **Durdur** ile aynıdır. |
 | `shortcuts.pick` | `Ctrl+Shift+F` | Bir pick’i başlatır veya iptal eder. |
 | `timeouts.approvalSeconds` | `120` | 15–600 tam saniye bekler. Yanıtlanmayan bir onay reddedilir. |

@@ -13,7 +13,7 @@ sepeti incelemesine izin verebilirsiniz.
 
 | Ne istiyorsunuz | Ne yapmalısınız | Ajanın eline ne geçer |
 |---|---|---|
-| Bir düğmenin neden yanlış göründüğünü açıklamak | [Düğmeyi seçin](../sharing/element-picker.md) ve bir not gönderin. | Sayfa ayrıntılarıyla birlikte bir anlık görüntü. Pick canlı erişim vermez. |
+| Bir düğmenin neden yanlış göründüğünü açıklamak | [Düğmeyi seçin](../sharing/element-picker.md) ve bir not gönderin. | Sayfa ayrıntılarıyla birlikte bir anlık görüntü. Pick (gönderdiğiniz sayfa öğesi) canlı erişim vermez. |
 | Akışı baştan denemek | Ajandan mağazayı yeni bir sekmede açmasını isteyin. | Siz gezinmeye devam ederken okuyup kullanabileceği bir sekme. |
 | Mevcut sepetinizi incelemek | Sekmesine sağ tıklayın ve **Oturuma ver…** seçeneğini seçin. | Sepetinizin içeriği dahil, o sekmeye canlı erişim. |
 
@@ -28,7 +28,7 @@ Bir siteyi tamamen erişim dışı bırakmak için [alan adını engelleyin](../
 
 ## Kontrol sizde kalsın
 
-[Island](../usage/island.md) ajanın ne yaptığını gösterir. Kendiniz giriş yapmak için bir
+Tarayıcı penceresinin üstündeki şerit olan [island](../usage/island.md) ajanın ne yaptığını gösterir. Kendiniz giriş yapmak için bir
 sekmeyi devralabilir veya island’daki **Durdur** düğmesiyle ya da
 [durdurma kısayoluyla](../configuration/settings.md#klavye-kısayolları) tüm tarayıcı otomasyonunu
 durdurabilirsiniz.

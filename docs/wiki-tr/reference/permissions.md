@@ -29,7 +29,7 @@ Sütun değerleri yapılandırma değerleridir ve çevrilmez: `allow` izin verir
 | `read_console_messages` | allow | allow | Sayfanın konsol mesajlarını okur (sayfanın günlüğe yazdığı verileri içerebilir). |
 | `read_network_requests` | allow | allow | Sayfanın ağ isteklerini okur (çerezler ve authorization başlıkları gizlenir). |
 | `network_capture.status` | allow | allow | HAR yakalamanızın durumunu okur. |
-| `network_capture.stop` | allow | allow | Redakte edilmiş HAR yakalamanızı yerel olarak kaydeder. |
+| `network_capture.stop` | allow | allow | Maskelenmiş HAR yakalamanızı yerel olarak kaydeder. |
 | `network_capture.cancel` | allow | allow | HAR yakalamanızı atar. |
 | `web_vitals` | allow | allow | Geçerli sayfanın yerel performans ölçümlerini okur. |
 | `wait_for` | allow | allow | Bir sayfa koşulunu (metin, öğe, URL) bekler. |
@@ -37,7 +37,7 @@ Sütun değerleri yapılandırma değerleridir ve çevrilmez: `allow` izin verir
 | `downloads` | allow | allow | Ajan sekmelerinde başlayan indirmeleri izler. |
 | `extensions.read` | allow | allow | Eklentileri listeler ve açık panellerini okur. |
 | `browser_settings.read` | allow | allow | Bir sekmenin görünüm alanı ve emülasyon ayarlarını okur. |
-| `recipes` | allow | allow | “Bana bir kez göster” ile kaydettiğiniz tarifleri listeler ve okur. |
+| `recipes` | allow | allow | Bir görevi bir kez göstererek kaydettiğiniz tarifleri listeler ve okur. |
 
 ## Sizinle ve diğer ajanlarla konuşma
 
@@ -95,7 +95,7 @@ Sütun değerleri yapılandırma değerleridir ve çevrilmez: `allow` izin verir
 | `handle_dialog.accept` | ask | ask | Bir sayfanın confirm veya prompt iletişim kutusunu kabul eder (“Silinsin mi?” → Tamam). |
 | `extensions.act` | ask | ask | Bir eklentinin paneli içinde tıklar veya yazar (parola yöneticileri, cüzdanlar…). |
 
-## Sizin kaynaklarınız
+## Size ait olanlar
 
 | İşlem | auto | ask | Neyi denetler |
 |---|---|---|---|

@@ -49,7 +49,7 @@ hold, kilit ve yeniden bağlanma davranışını açıklar.
   kullanın. Bir watch yerel bir olaylar dosyası döndürür. `live: true` sekmeyi zamanlayıcı ve
   animasyon işleri için etkin tutar ve `hold: true` ile birleştirilemez.
 - `highlight`, beklemeden kontrolleri gösterir. `hand_to_user`, giriş yapmak veya tek kullanımlık
-  kod girmek gibi bir işlemi sizin tamamlamanıza izin verir. Ajan, **Bitti**’ye bastığınızda devam
+  kod girmek gibi bir işlemi sizin tamamlamanız için size devreder. Ajan, **Bitti**’ye bastığınızda devam
   eder.
 
 ## Pano ve eklentiler

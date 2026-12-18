@@ -6,7 +6,7 @@ istemediğinize karar verin.
 | İstediğim… | Mod | Oturum sonrasında ne kalır |
 |---|---|---|
 | Her zamanki görünür tarayıcım | `together` | Normal profiliniz ve girişleriniz |
-| Ayrı hesaplarla görünür bir tarayıcı | `agent` | Ayrılmış kalıcı bir profil |
+| Ayrı hesaplarla görünür bir tarayıcı | `agent` | Ayrı, kalıcı bir profil |
 | Görünür bir test penceresi | `scratch` | Geçici veriler tarayıcı kapanınca silinir |
 | Temiz bir headless çalıştırma | `autonomous` | Geçici veriler tarayıcı kapanınca silinir |
 | Kayıtlı ajan girişleriyle headless bir çalıştırma | `autonomous-agent` | `agent` ile aynı profil |
@@ -30,17 +30,16 @@ komutunu çalıştırın ve yeniden bağlanın. Hâlâ aynı tarayıcıyı seçi
 
 Tarayıcı adı olarak `application.ini` dosyasını içeren kurulum klasörünü de kullanabilirsiniz.
 Profil, kayıtlı bir ad veya mutlak bir klasör olabilir. Çalışan, kayıtsız bir profil klasör
-adıyla da eşleşir. Mevcut bir oturum tarayıcısında kalır ve değiştirildiğini bildirir.
+adıyla da eşleşir. Mevcut bir oturum kendi tarayıcısında kalır. Tarayıcı başka biriyle değişirse bunu bildirir; önceki sekme kimlikleri ve öğe başvuruları geçersiz olur.
 
-## Ayrılmış bir profil kullanın
+## Ayrı bir profil kullanın
 
 `geckobridge config browser-mode agent` komutunu çalıştırın ve yeniden bağlanın. Yalnızca görev
 için gereken hesaplarda oturum açın. Geri dönmek için modu `together` yapın ve yeniden bağlanın.
-Ayrılmış profiliniz girişlerini korur.
+Ayrı profiliniz girişlerini korur.
 
-`agent` ile `autonomous-agent` arasında geçmeden önce ayrılmış tarayıcıyı kapatın. Zaten açık
-bir profil mevcut pencere ve izin davranışını korur. Ayrılmış bir profil için başlatılan bir
-tarayıcı normalde son oturum ayrıldıktan yaklaşık iki dakika sonra kapanır.
+`agent` ile `autonomous-agent` arasında geçmeden önce ayrı profilin tarayıcısını kapatın. Zaten açık
+bir profil mevcut pencere ve izin davranışını korur. Ayrı bir profil için başlatılan bir tarayıcı normalde son oturum ayrıldıktan yaklaşık iki dakika sonra kapanır.
 
 ## Container’lar ve Zen çalışma alanları
 

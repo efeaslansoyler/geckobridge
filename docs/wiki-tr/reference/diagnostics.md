@@ -71,8 +71,7 @@ kullanın. Açıcısı bilinmeyen sekmeler yine de sekme listesinde görünebili
 3. Sayaçlar için `status`, yerel bir HAR dosyası için `stop` veya kaydı atmak için `cancel`
    kullanın. Yalnızca başlatan oturum onu yönetebilir. Start ve attach yerleşik modlarda sorar.
 
-Dışa aktarmayı daraltmak için `stop` sırasında ağ filtrelerini uygulayın. Yakalama en fazla 2.000
-girdi, 4 MiB tahmini depolama bütçesi ve 10 dakikalık süre tutar. Bir sınırda donar ve sonradan
+Dışa aktarmayı daraltmak için `stop` sırasında ağ filtrelerini uygulayın. Yakalama en fazla 2.000 girdiyle, 4 MiB tahmini depolama bütçesiyle ve 10 dakikalık süreyle sınırlıdır. Bir sınırda donar ve sonradan
 alınabilir. Stop, 15 dakika saklanan yerel bir dosya döndürür ve tamamlanmamış istekleri ve
 zamanlaması yetersiz girdileri bildirir. HAR, aşamaları ayıramadığında istek gönderme süresini
 wait içine dahil ederek Gecko zamanlamasını kullanır.

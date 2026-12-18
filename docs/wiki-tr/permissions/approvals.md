@@ -5,8 +5,7 @@ talimatlar içerebilir. İstek sizin istediğinizin ötesine geçiyorsa **Verme*
 sayfayı gözden geçirin.
 
 Bir onay isteğinde **İzin ver** ve **Verme** düğmeleri bulunur. Bazı istekler farklı ifadeler
-kullanır: sistem panosu erişimi **Bir kez izin ver**, tarayıcı ayarı değişiklikleri **Bir kez
-uygula** sunar. Ajandan gelen bir soru onay değildir. Ajanın yanıt seçeneklerini veya bir not
+kullanır: sistem panosu erişimi **Bir kez izin ver**, tarayıcı ayarı değişiklikleri **Bir kez uygula** sunar. Bir sekmeye erişim isteğinde (`request_tab`) düğmeler **Ver** ve **Verme**’dir. Ajandan gelen bir soru onay değildir. Ajanın yanıt seçeneklerini veya bir not
 alanını gösterir ve **Vazgeç** yanıt vermeyi reddeder. [Bir isteğe yanıt verme](../usage/island.md#bir-isteğe-yanıt-verin)
 bölümüne bakın.
 

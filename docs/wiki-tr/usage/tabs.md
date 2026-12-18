@@ -9,7 +9,7 @@ uygulanmış bir arama gibi mevcut durum önemliyse var olan bir sekmeyi paylaş
 2. Erişim alması gereken konuşmayı seçin.
 3. Ajana ne yapacağını söyleyin. Örneğin: “Görünen sonuçları özetle ve filtrelere dokunma.”
 
-Ajandan sekmenizi istemesini de isteyebilirsiniz. Onaylamadan önce başlığı ve isteği yapan
+Ajanın sekmenizi talep etmesini de isteyebilirsiniz. Onaylamadan önce başlığı ve isteği yapan
 oturumu kontrol edin. Ajanlar, siz erişim vermeden önce normalde açık sekmelerin başlıklarını
 ve adreslerini görebilir. Sayfa içeriğini okumak için erişime ihtiyaçları vardır.
 
@@ -46,7 +46,7 @@ ayrılırsa diğerleri onu kullanmaya devam edebilir.
 ![Island kontrolün sizde olduğunu doğrular ve Geri ver’in yanında bir not alanı sunar](../../media/island-give-back.png)
 
 **kontrol sende** ifadesini gördüğünüzde isteğe bağlı bir not bırakmak için satırın üzerine
-gelin. Sekmeyi geri vermeden önce sayfada özel bir şey olup olmadığını kontrol edin.
+gelin. Ekran görüntüsünde bu ifade İngilizce (*you have control*) görünür. Sekmeyi geri vermeden önce sayfada özel bir şey olup olmadığını kontrol edin.
 
 Bir sekmeyi geri almak siteyi diğer sekmelerde kullanılabilir bırakır. Tüm alan adını kısıtlamak
 için [site kurallarını](../permissions/sites.md) kullanın.

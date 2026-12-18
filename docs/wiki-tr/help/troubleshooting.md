@@ -21,7 +21,7 @@ ve seçilen profili kontrol edin. Ardından herkese açık bir sayfada
 
 | Platform | Ne denemeli |
 |---|---|
-| Windows | Yükleyici eksikse kurulum klasörünü kontrol edin ve yükleyiciyi yeniden çalıştırın. UAC istemine dikkat edin. Kullanıcı girdisinde takılan bir indirme için yerel bir Kaydet iletişim kutusu olup olmadığına bakın. |
+| Windows | Yükleyici eksikse kurulum klasörünü kontrol edin ve kurulum aracını yeniden çalıştırın. UAC istemine dikkat edin. Kullanıcı girdisinde takılan bir indirme için yerel bir Kaydet iletişim kutusu olup olmadığına bakın. |
 | macOS | İlk açılışı Finder’dan tamamlayın. Bir tarayıcı güncellemesi uygulamayı değiştirdiyse yükleyiciyi yeniden kontrol edin. [macOS kurulumuna](../getting-started/installation.md#macos) bakın. |
 | Linux | Flatpak ve Snap dışında yazılabilir bir kurulum kullanın, ardından `geckobridge install` komutunu yeniden çalıştırın. Codex açık bir pencereye bağlanabiliyor ama yeni bir pencere başlatamıyorsa elle açın veya [ekran ayarlarını kontrol edin](#codex-bir-linux-penceresi-açamıyor). |
 
@@ -77,7 +77,7 @@ işaretlerini kaldırın ve kaydedin. İki saniye bekleyin ve island’ı görme
 
 İşletim sistemini, tarayıcı sürümünü, beklenen sonucu ve herkese açık bir sayfada en kısa
 yeniden üretme adımlarını ekleyin. Paylaşmadan önce `doctor` çıktısını gözden geçirin ve kişisel
-yolları redakte edin. [Gizlilik kontrol listesini](../permissions/privacy.md#rapor-paylaşmadan-önce)
+yolları maskeleyin. [Gizlilik kontrol listesini](../permissions/privacy.md#rapor-paylaşmadan-önce)
 izleyin. Güvenlik sorunlarını [özel olarak](../../../SECURITY.md) (İngilizce) bildirin.
 
 [Wiki’ye dön](../README.md)
