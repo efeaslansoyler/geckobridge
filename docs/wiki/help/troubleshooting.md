@@ -8,7 +8,8 @@ files, running browser and selected profile. Then try the
 
 - **No loader:** locate the installation folder containing `application.ini`
   and follow [installation](../getting-started/installation.md). Flatpak
-  and Snap builds are unsupported.
+  and Snap builds are unsupported. Install a regular, writable build of the
+  browser, run `geckobridge install` again and restart.
 - **Loader installed, no running browser:** fully quit and reopen the
   browser. Run `geckobridge doctor` again. On macOS, check the
   [first-launch notes](../getting-started/installation.md#macos).
@@ -22,7 +23,7 @@ files, running browser and selected profile. Then try the
 |---|---|
 | Windows | If the loader is missing, check the installation folder and run the installer again. Watch for the UAC prompt. For a download stuck on user input, check for a native Save dialog. |
 | macOS | Complete the first launch from Finder. If a browser update replaced the app, check the loader again. See [macOS setup](../getting-started/installation.md#macos). |
-| Linux | Use a writable installation outside Flatpak and Snap. If Codex can connect to an open window but can't launch one, open it manually or [check the display settings](#codex-cannot-open-a-linux-window). |
+| Linux | Use a writable installation outside Flatpak and Snap, then rerun `geckobridge install`. If Codex can connect to an open window but can't launch one, open it manually or [check the display settings](#codex-cannot-open-a-linux-window). |
 
 ## Codex cannot open a Linux window
 

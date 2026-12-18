@@ -2,7 +2,13 @@
 
 When the island asks for approval, check the site, tab and action. A page
 can contain instructions aimed at your agent. If the request goes beyond
-what you asked for, decline it and review the page.
+what you asked for, choose **Deny** and review the page.
+
+An approval request has **Allow** and **Deny** buttons. Some requests use
+other wording: system clipboard access offers **Allow once** and browser
+setting changes offer **Apply once**. A question from an agent is not an
+approval. It shows the agent's answer choices or a note field, and
+**Cancel** declines to answer. See [respond to a request](../usage/island.md#respond-to-a-request).
 
 See [what agents can access](privacy.md) and the [security model](../../development/security-model.md)
 for local files, privileged pages and trust boundaries.
@@ -13,13 +19,20 @@ for local files, privileged pages and trust boundaries.
 2. If the agent should start signed out, [choose a fresh profile](../configuration/browsers.md)
    before connecting. A new tab in your usual profile can use your accounts.
 3. [Block sensitive domains](sites.md#block-a-domain) and choose **ask**
-   if you want to review clicks. Keep **Ctrl+Shift+Esc** handy to stop all agents.
+   if you want to review clicks. Keep the island's **Stop** button within reach to
+   stop all agents. The stop shortcut defaults to `Ctrl+Shift+Escape` and can be
+   [changed](../configuration/settings.md#keyboard-shortcuts).
 
 ## Choose a mode
 
-Right-click a tab and open **Agent settings**, or run
-`geckobridge config mode ask`. Use `geckobridge config mode auto` to restore
-the default.
+Right-click a tab, open **Agent settings** and under **Permission mode**
+choose **Ask before every action**. Or run `geckobridge config mode ask`.
+To restore the default, choose **Automatic · asks before risky actions** or
+run `geckobridge config mode auto`.
+
+The island also shows the current mode as a small label: `auto`, `ask` or
+`custom`. Click it to switch. `custom` is available only after you create
+`permissions.jsonc` (see below). The menu hides **Custom** until then.
 
 | Action on an accessible tab | auto | ask |
 |---|---|---|
@@ -71,10 +84,14 @@ operations. Switching to a built-in mode stops using the custom file.
 
 ## Autonomous browsing
 
-In a headless autonomous session, actions that normally ask become allowed,
-including form submission and JavaScript. System clipboard access stays
-blocked. Local files and uploads require explicit custom allows. Site
-restrictions and applicable denials remain in force.
+In a headless autonomous session, every `ask` rule becomes `allow`. That
+covers the built-in templates, your custom rules and site overrides set to
+`ask`, including form submission and JavaScript. There are three exceptions:
+
+- System clipboard operations are always denied.
+- Opening a local file and uploading files are denied instead of allowed when
+  their rule is `ask`. They need an explicit `allow` in your custom rules.
+- Rules that are already `deny` stay denied. Site restrictions remain in force.
 
 No one can answer questions, take a handoff or demonstrate a task in
 these modes. The tools `ask_user`, `hand_to_user` and `show_me` return an

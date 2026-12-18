@@ -6,6 +6,15 @@ See the [client setup guide](../../wiki/integrations/clients.md#t3-code).
 and `T3CODE_CLI_PATH`. The ID must contain 8–80 letters, digits, underscores
 or hyphens. Claude channel detection takes precedence.
 
+## Codex-backed threads
+
+[Client identification](../../../src/server.ts) runs first. When the client name
+matches `codex`, or `GECKOBRIDGE_AGENT` does, the server starts the
+[Codex watcher](codex.md) and returns before it subscribes with a T3 route.
+Such a thread uses Codex delivery, even though T3 variables are present.
+Other clients keep the T3 route described here. The check covers only the
+identity Codex reports. It does not inspect which provider T3 selected.
+
 ## Reject inherited thread context
 
 An agent launched from a T3 terminal or another agent can inherit the

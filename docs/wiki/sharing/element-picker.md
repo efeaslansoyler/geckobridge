@@ -17,7 +17,7 @@ live access to the tab.
    > responsible before suggesting a change.
 
 4. Check the destination conversation and choose **Send**. The destination
-   menu tells you when the pick will arrive. If it says the next message,
+   menu tells you when the pick will arrive. If it says **when you write**,
    send a follow-up in that conversation.
 
 If your conversation is missing, choose **Clipboard** and paste the pick

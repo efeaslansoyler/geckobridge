@@ -44,9 +44,9 @@ Intel Macs and interactions with visible browser windows are outside their scope
 You'll need Node.js 22+ and write access to the browser's installation folder
 (via `sudo` or Windows UAC if needed). On macOS, open a new browser once from Finder first.
 
-> **Before connecting:** Agent tabs can use your signed-in accounts. The
-> default mode allows ordinary clicks and typing. To review clicks first,
-> run `geckobridge config mode ask` after installation.
+> **Before you connect a client:** Agent tabs can use your signed-in accounts. The
+> default mode allows ordinary clicks and typing. Complete step 1, then run
+> `geckobridge config mode ask` before step 2 if you want to review clicks first.
 > [Review access before your first task](docs/wiki/permissions/approvals.md#before-your-first-task).
 
 ### 1. Install

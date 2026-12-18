@@ -30,10 +30,14 @@ into the existing file. Keep any other settings and the local `$schema` link.
 ```
 
 Comments and trailing commas are allowed. The editor command checks the
-file when the editor exits. Run `geckobridge config` for unknown keys and
-`geckobridge config --json` to inspect effective values including defaults.
-Most CLI and browser writes restore standard comments and formatting. The
-layout menu preserves custom formatting in an existing JSONC file.
+file when the editor exits. `geckobridge config`, `get`, `set`, `--json`
+and `config edit` warn about unknown keys. Run `geckobridge config --json`
+to inspect effective values including defaults.
+
+Most CLI and browser writes regenerate the file. Your own comments and
+formatting are replaced by the standard ones, and unknown keys are kept.
+The **UI layout** tab menu is the exception: it edits only the layout value
+in an existing file and keeps your formatting.
 
 ## Example configuration
 
@@ -93,7 +97,7 @@ after changing the browser, profile or browser mode.
 | `ui.layout` | `island` | `island`, `corner` or `sidebar`. [Compare layouts](../usage/island.md#move-the-island). |
 | `notifications.enabled` | `true` | Set to `false` to disable desktop alerts. |
 | `notifications.when` | `background` | `background` for unfocused windows or `always` for both. |
-| `shortcuts.stop` | `Ctrl+Shift+Escape` | Stop browser automation. |
+| `shortcuts.stop` | `Ctrl+Shift+Escape` | Stop all agents in the browser, same as **Stop** on the island. |
 | `shortcuts.pick` | `Ctrl+Shift+F` | Start or cancel a pick. |
 | `timeouts.approvalSeconds` | `120` | Wait 15–600 whole seconds. An unanswered approval is denied. |
 | `activity.enabled` | `true` | Set to `false` to stop writing new history entries. |
@@ -105,6 +109,10 @@ Combine a modifier such as Ctrl, Shift, Alt or Meta with a key. If another
 app uses the picker shortcut, try `geckobridge config set shortcuts.pick Alt+Shift+K`.
 Set the value to `null` or an empty string to disable it. You can still
 right-click a page and choose **Show to agent…**.
+
+The stop shortcut is configurable the same way. If your system or another
+app uses `Ctrl+Shift+Escape`, change `shortcuts.stop` or press **Stop** on the
+island instead. The island's Stop tooltip shows the shortcut currently set.
 
 ## Notifications
 

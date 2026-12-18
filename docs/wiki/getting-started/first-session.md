@@ -12,8 +12,18 @@ message in a new conversation with your agent:
 > heading and where the link goes. Leave the tab open.
 
 Watch the top of the browser window. The **island** appears while the agent
-works. Click the activity to switch to its tab. If a request appears, check
-the action and destination before approving it.
+works. Click the activity to switch to its tab. Agent tabs and tabs you
+share normally show a thin colored line on the tab. Other tabs don't. If your
+browser theme hides the line, use the island or **Agent history** to find
+the tab.
+
+In the default `auto` mode, opening a page and reading it needs no approval,
+so you probably won't see a request. To see one, run
+`geckobridge config get mode` to note the current mode, then
+`geckobridge config mode ask` and repeat the task in a new conversation turn.
+Navigating to the page should now ask first. Check the action and
+destination, then choose **Allow** or **Deny**. Afterwards restore your
+previous mode, for example `geckobridge config mode auto`.
 
 The page heading should be **Example Domain**. Compare the agent's answer with
 the page. You can hover over the link to check its destination without opening it.

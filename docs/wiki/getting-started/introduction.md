@@ -28,8 +28,8 @@ To keep a site off limits, [block its domain](../permissions/sites.md).
 ## Stay in control
 
 The [island](../usage/island.md) shows what the agent is doing. You can take
-over a tab to sign in yourself or stop all browser automation with
-**Ctrl+Shift+Esc**.
+over a tab to sign in yourself or stop all browser automation with the
+island's **Stop** button or the [stop shortcut](../configuration/settings.md#keyboard-shortcuts).
 
 The default permission mode lets agents click and type without prompting for
 every action. Some buttons can place an order or send a message with a single

@@ -7,7 +7,10 @@ to see the page without leaving your own tab.
 ![Island showing the active agent, two session icons, auto mode, Take over and the square Stop button](../../media/island-working.png)
 
 The square at the far right stops all agents. The arrows switch between
-active agents without changing which browser tab you're viewing.
+active agents without changing which browser tab you're viewing. The small
+`auto` label shows the [permission mode](../permissions/approvals.md#choose-a-mode).
+Click it to switch between `ask`, `auto` and `custom`. `custom` appears only
+after you create `permissions.jsonc`.
 
 ## Watch a task from another tab
 
@@ -26,18 +29,26 @@ to see it again. Taking over or taking back that tab closes the pop-out.
 
 ## Respond to a request
 
+Three kinds of request look similar but answer different things.
+
+| Request | Buttons | What your answer does |
+|---|---|---|
+| Approval for an action | **Allow** and **Deny**. Clipboard access offers **Allow once** and browser setting changes offer **Apply once**. | **Allow** lets the action run. **Deny** or no answer refuses it. |
+| A question from the agent | The agent's answer choices, or **OK**, with an optional note and **Cancel** | Sends your choice or note back. **Cancel** declines to answer and is not an approval. |
+| A step for you | **Done** and **Cancel** | **Done** tells the agent you finished. **Cancel** tells it you couldn't. |
+
 Read the proposed action before approving it. If a request shrinks to a
 pulsing line while you're looking at the page, hover over the line to
 expand it again. The request stays open while you type a note.
 
 If the agent asks you to do something yourself, such as entering a one-time
-code, complete the step on the page and press **Done**. Choose **Cancel** if
-you can't complete it.
+code, complete the step on the page and press **Done**.
 
 ![Codex asking a question above a separate tab that the user has taken over](../../media/island-question.png)
 
 Check the agent name above the question. In this example, Codex is asking
-for a choice while you still control Claude's tab.
+for a choice while you still control Claude's tab. That choice is an answer to a
+question, not an approval.
 
 ## Take control
 
@@ -45,7 +56,7 @@ for a choice while you still control Claude's tab.
 |---|---|---|
 | Sign in privately, then let the agent continue | **Take over** on the current agent tab | Interrupts work on that tab. Agents can't read or use it until you choose **Give back**. Other tabs keep working. |
 | Keep the tab | Right-click the tab → **Take back from agent** | Removes access for every agent sharing that tab. You decide whether to share it again. |
-| Stop all agents in this browser | **Stop** on the island or **Ctrl+Shift+Esc** | Cancels browser work and blocks new actions until you press **Resume**. |
+| Stop all agents in this browser | **Stop** on the island or the stop shortcut (default `Ctrl+Shift+Escape`, [configurable](../configuration/settings.md#keyboard-shortcuts)) | Cancels browser work and blocks new actions until you press **Resume**. |
 
 Before choosing **Give back**, check what's visible on the page. Hover over
 the row to leave a note such as “I'm signed in now. Continue from the orders

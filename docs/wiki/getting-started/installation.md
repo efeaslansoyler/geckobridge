@@ -8,7 +8,10 @@ follow the [migration guide](../help/maintenance.md#migrate-from-zen-browser-mcp
 
 - Check that `node --version` reports **22 or newer** and that npm is available.
 - Use a writable installation of Zen, Firefox, Firefox ESR, LibreWolf, Floorp
-  or Waterfox. Flatpak and Snap packages are read-only and unsupported.
+  or Waterfox. Flatpak and Snap packages are read-only and unsupported. If
+  that's what you have, install a regular package or archive of the same
+  browser from your distribution or its vendor, then run `geckobridge install`
+  again. Add `--browser <folder>` if several installations are found.
 
 The installer adds a startup loader to the browser. New agent tabs can
 use your logins, and the default mode allows ordinary clicks and typing.
