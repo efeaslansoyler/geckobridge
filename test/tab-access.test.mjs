@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { TabAccess } from "../browser/TabAccess.sys.mjs";
 import { TabActivity } from "../browser/TabActivity.sys.mjs";
 import { agentTheme } from "../browser/Agent.sys.mjs";
-import { normalizeConfig, siteOverride } from "../browser/SiteRules.sys.mjs";
+import { normalizeConfig, renderConfig, siteOverride } from "../browser/SiteRules.sys.mjs";
 import { TabMenu } from "../browser/TabMenu.sys.mjs";
 import { Channels } from "../browser/Channels.sys.mjs";
 import { Picks } from "../browser/Picks.sys.mjs";
@@ -516,11 +516,7 @@ test("native tab closure cancels a pending wait and removes pick eligibility", a
   assert.equal(h.context.state.pickedTabs.has(tabId), false);
 });
 
-test("session menu pins explicit fixture tabs even when native context points elsewhere", () => {
-  const h = harness();
-  const tabId = h.own("A");
-  const other = h.own("B");
-  let context = [h.tabs.get(tabId)];
+function menuWindow() {
   class Node {
     children = [];
     attrs = new Map();
@@ -548,7 +544,9 @@ test("session menu pins explicit fixture tabs even when native context points el
     addEventListener(event, callback) {
       this.listeners.set(event, callback);
     }
-    removeEventListener() {}
+    removeEventListener(event, callback) {
+      if (this.listeners.get(event) === callback) this.listeners.delete(event);
+    }
     remove() {}
     find(check) {
       if (check(this)) return this;
@@ -560,10 +558,95 @@ test("session menu pins explicit fixture tabs even when native context points el
   }
   const menu = new Node();
   menu.id = "tabContextMenu";
-  const win = {
-    document: { createXULElement: () => new Node(), getElementById: (id) => menu.find((node) => node.id === id) },
-    get TabContextMenu() {
-      return { contextTab: context[0] };
+  const win = new Node();
+  win.document = { createXULElement: () => new Node(), getElementById: (id) => menu.find((node) => node.id === id) };
+  return { win, menu };
+}
+
+test("tab menu releases closed windows and removes unload listeners on bridge teardown", () => {
+  const tabMenu = new TabMenu({ paintIcon() {}, menuAgent() {} });
+  const { win, menu } = menuWindow();
+  const other = menuWindow().win;
+  tabMenu.attach(win);
+  tabMenu.attach(other);
+  assert.equal(tabMenu.cleanups.size, 2);
+  win.listeners.get("unload")();
+  assert.equal(tabMenu.cleanups.size, 1);
+  assert(!tabMenu.builders.has(win));
+  assert(!menu.listeners.has("popupshowing"));
+  assert(tabMenu.builders.has(other));
+  tabMenu.destroy();
+  assert(!other.listeners.has("unload"));
+});
+
+test("tab menu changes only ui.layout in an existing JSONC file and creates commented defaults", () => {
+  const { win, menu } = menuWindow();
+  let text;
+  const ctx = bridgeContext({
+    configPath: "config.jsonc",
+    localFile: (path) => ({ path, exists: () => text !== undefined, lastModifiedTime: 1, fileSize: text?.length }),
+    readTextFile: () => text,
+    writeTextFile: (_, value) => {
+      text = value;
+    },
+  });
+  const tabMenu = new TabMenu({
+    L: ctx.L,
+    readConfig: ctx.readConfig,
+    writeConfig: ctx.writeConfig,
+    paintIcon() {},
+    menuAgent() {},
+    sessions: () => [],
+    hasCustomPermissions: () => false,
+    browserMode: () => "together",
+    workspaces: () => null,
+  });
+  tabMenu.attach(win);
+  const select = (layout) => {
+    tabMenu.prepare(win, []);
+    menu.find((item) => item.getAttribute("data-geckobridge-layout") === layout).listeners.get("command")();
+    assert.equal(ctx.readConfig().ui.layout, layout);
+  };
+  select("corner");
+  assert.equal(text, renderConfig({ ui: { layout: "corner" } }));
+  const custom = [
+    '// "ui": {"layout": "corner"}',
+    "{",
+    '\t"other": [{"ui":{"layout":"corner"}}],',
+    '\t"ui" : { /* keep */ "layout" : /* preferred */ "island", "extra": "}", },',
+    '\t"mode": "ask" // my setting',
+    "}",
+    "",
+  ].join("\r\n");
+  text = custom;
+  select("sidebar");
+  assert.equal(text, custom.replace('"island"', '"sidebar"'));
+  select("corner");
+  assert.equal(text, custom.replace('"island"', '"corner"'));
+  text = '{\r\n\t// keep\r\n\t"mode": "ask"\r\n}';
+  select("corner");
+  assert.equal(text, '{\r\n\t"ui": { "layout": "corner" },\r\n\t// keep\r\n\t"mode": "ask"\r\n}');
+  text = '{\n\n\t"mode": "ask"\n}';
+  select("sidebar");
+  assert.equal(text, '{\n\t"ui": { "layout": "sidebar" },\n\n\t"mode": "ask"\n}');
+  text = '{"ui": { /* keep */ "other": 1, }}';
+  select("sidebar");
+  assert.equal(text, '{"ui": { "layout": "sidebar", /* keep */ "other": 1, }}');
+  text = '{\n    "ui": {\n    }\n}';
+  select("corner");
+  assert.equal(text, '{\n    "ui": {\n        "layout": "corner"\n    }\n}');
+  tabMenu.destroy();
+});
+
+test("session menu pins explicit fixture tabs even when native context points elsewhere", () => {
+  const h = harness();
+  const tabId = h.own("A");
+  const other = h.own("B");
+  let context = [h.tabs.get(tabId)];
+  const { win, menu } = menuWindow();
+  win.TabContextMenu = {
+    get contextTab() {
+      return context[0];
     },
   };
   const c = h.context;
@@ -634,6 +717,22 @@ test("session menu pins explicit fixture tabs even when native context points el
   clean().listeners.get("command")();
   assert.equal(settings.container, "Agent");
   const rebuild = () => h.context.prepareTabMenu(win, [h.tabs.get(tabId)]);
+  const layoutMenu = menu.find((node) => node.getAttribute("label") === "UI layout");
+  const layouts = () => layoutMenu.children[0].children;
+  assert.deepEqual(
+    layouts().map((item) => item.getAttribute("label")),
+    ["Island", "Corner", "Sidebar"],
+  );
+  for (const [index, layout] of ["island", "corner", "sidebar"].entries()) {
+    assert.equal(layouts()[index].getAttribute("type"), "radio");
+    layouts()[index].listeners.get("command")();
+    rebuild();
+    assert.equal(settings.ui.layout, layout);
+    assert.deepEqual(
+      layouts().filter((item) => item.attrs.has("checked")),
+      [layouts()[index]],
+    );
+  }
   rebuild();
   assert.equal(clean().getAttribute("checked"), "true");
   clean().listeners.get("command")();

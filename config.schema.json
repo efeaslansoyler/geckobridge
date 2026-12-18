@@ -83,6 +83,18 @@
       "enum": ["auto", "en", "tr"],
       "default": "auto"
     },
+    "ui": {
+      "description": "Browser overlay for agent activity and requests.",
+      "type": "object",
+      "properties": {
+        "layout": {
+          "description": "Use the top-center island, bottom-right corner or right sidebar.",
+          "enum": ["island", "corner", "sidebar"],
+          "default": "island"
+        }
+      },
+      "additionalProperties": false
+    },
     "notifications": {
       "description": "Desktop alerts for approval requests.",
       "type": "object",

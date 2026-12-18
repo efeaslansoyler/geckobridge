@@ -19,6 +19,7 @@ export type Config = {
   browserMode: BrowserMode;
   launch: "ask" | "allow" | "deny";
   language: "auto" | "en" | "tr";
+  ui: { layout: "island" | "corner" | "sidebar" };
   notifications: { enabled: boolean; when: "background" | "always" };
   shortcuts: { stop: string | null; pick: string | null };
   timeouts: { approvalSeconds: number };

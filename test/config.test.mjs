@@ -21,6 +21,7 @@ const schema = JSON.parse(fs.readFileSync(new URL("../config.schema.json", impor
 
 test("the shipped schema and commented config share defaults and round-trip JSONC", () => {
   assert.deepEqual(schema, configSchema);
+  assert.deepEqual(schema.properties.ui.properties.layout.enum, ["island", "corner", "sidebar"]);
   const defaults = normalizeConfig();
   assert.deepEqual(defaults, {
     mode: "auto",
@@ -32,6 +33,7 @@ test("the shipped schema and commented config share defaults and round-trip JSON
     container: null,
     sites: { mode: "blocklist", blocklist: [], allowlist: [], overrides: {} },
     language: "auto",
+    ui: { layout: "island" },
     notifications: { enabled: true, when: "background" },
     shortcuts: { stop: "Ctrl+Shift+Escape", pick: "Ctrl+Shift+F" },
     timeouts: { approvalSeconds: 120 },
@@ -59,6 +61,7 @@ test("nested config validates types, enums, ranges and domain overrides", () => 
     { mode: "oops" },
     { browser: 42 },
     { language: "de" },
+    { ui: { layout: "left" } },
     { launch: "default" },
     { notifications: { enabled: 0 } },
     { notifications: { when: "never" } },
@@ -263,6 +266,8 @@ test("CLI init, path, JSON, scalar edits, site rules, validation and reset", (t)
   assert.match(command("init").stderr, /--reset/);
   assert.deepEqual(JSON.parse(cli("--json")), normalizeConfig());
   for (const [key, value] of [
+    ["ui.layout", "corner"],
+    ["ui.layout", "sidebar"],
     ["activity.enabled", "false"],
     ["activity.maxSizeMB", "50"],
     ["timeouts.approvalSeconds", "15"],
@@ -275,6 +280,7 @@ test("CLI init, path, JSON, scalar edits, site rules, validation and reset", (t)
     cli("set", key, value);
     assert.equal(cli("get", key), value);
   }
+  assert.match(cli(), /^ui\.layout: sidebar$/m);
   cli("site", "rule", "*.Example.com", "ask");
   cli("site", "rule", "app.example.com", "auto");
   assert.deepEqual(JSON.parse(cli("get", "sites.overrides")), { "example.com": "ask", "app.example.com": "auto" });
@@ -285,6 +291,7 @@ test("CLI init, path, JSON, scalar edits, site rules, validation and reset", (t)
   assert.deepEqual(JSON.parse(cli("get", "sites.overrides")), { "example.com": "ask" });
   const before = fs.readFileSync(file, "utf8");
   for (const args of [
+    ["set", "ui.layout", "bottom"],
     ["set", "activity.enabled", "yes"],
     ["set", "timeouts.approvalSeconds", "1"],
     ["set", "__proto__.x", "bad"],

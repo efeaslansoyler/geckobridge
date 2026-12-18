@@ -52,11 +52,16 @@ export class TabMenu {
     const targets = win.document.createXULElement("menupopup");
     give.append(targets);
     menu.insertBefore(give, permissionsMenu);
+    const layoutMenu = win.document.createXULElement("menu");
+    layoutMenu.id = MENU_ID + "-layout";
+    const layoutPopup = win.document.createXULElement("menupopup");
+    layoutMenu.append(layoutPopup);
+    menu.insertBefore(layoutMenu, permissionsMenu.nextSibling);
     const historyMenu = win.document.createXULElement("menu");
     historyMenu.id = MENU_ID + "-history";
     const historyPopup = win.document.createXULElement("menupopup");
     historyMenu.append(historyPopup);
-    menu.insertBefore(historyMenu, permissionsMenu.nextSibling);
+    menu.insertBefore(historyMenu, layoutMenu.nextSibling);
     // why: Defer reading the log until the user opens the history submenu.
     const onHistoryShowing = async (event) => {
       if (event.target !== historyPopup) return;
@@ -81,6 +86,22 @@ export class TabMenu {
       const config = env.readConfig();
       permissionsMenu.setAttribute("label", L("Agent settings", "Ajan ayarları"));
       historyMenu.setAttribute("label", L("Agent history", "Ajan geçmişi"));
+      layoutMenu.setAttribute("label", L("UI layout", "Arayüz düzeni"));
+      layoutPopup.replaceChildren();
+      for (const [layout, label] of [
+        ["island", L("Island", "Ada")],
+        ["corner", L("Corner", "Köşe")],
+        ["sidebar", L("Sidebar", "Kenar çubuğu")],
+      ]) {
+        const choice = win.document.createXULElement("menuitem");
+        choice.setAttribute("type", "radio");
+        choice.setAttribute("name", "geckobridge-layout");
+        choice.setAttribute("data-geckobridge-layout", layout);
+        choice.setAttribute("label", label);
+        if (config.ui.layout === layout) choice.setAttribute("checked", "true");
+        choice.addEventListener("command", () => env.writeConfig({ ui: { layout } }));
+        layoutPopup.append(choice);
+      }
       const tabs = (shownTabs = inputTabs.filter((t) => t.isConnected && !t.hasAttribute("zen-empty-tab")));
       item.hidden = !tabs.some((t) => t.hasAttribute(MARK));
       give.hidden = !tabs.length;
@@ -306,7 +327,9 @@ export class TabMenu {
     item.addEventListener("command", onCommand);
     release.addEventListener("command", onRelease);
     pip.addEventListener("command", onPip);
-    this.cleanups.add(() => {
+    const cleanup = () => {
+      this.cleanups.delete(cleanup);
+      win.removeEventListener("unload", cleanup);
       this.builders.delete(win);
       menu.removeEventListener("popupshowing", onShowing);
       item.remove();
@@ -314,7 +337,10 @@ export class TabMenu {
       pip.remove();
       give.remove();
       permissionsMenu.remove();
+      layoutMenu.remove();
       historyMenu.remove();
-    });
+    };
+    this.cleanups.add(cleanup);
+    win.addEventListener("unload", cleanup);
   }
 }

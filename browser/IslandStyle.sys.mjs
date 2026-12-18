@@ -27,6 +27,8 @@ export const ISLAND_CSS = `
 
     position: fixed;
     z-index: 1001;
+    top: calc(var(--_gb-panel-top) + 8px);
+    left: calc(var(--_gb-panel-left) + var(--_gb-panel-width) / 2);
     translate: -50% 0;
     display: flex;
     flex-direction: column;
@@ -43,16 +45,19 @@ export const ISLAND_CSS = `
     transition:
       opacity 0.2s ease,
       scale 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25),
-      translate 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+      transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.25);
     -moz-window-dragging: no-drag;
 
     &[hidden] {
       display: flex !important;
       opacity: 0;
       scale: 0.6;
-      translate: -50% -12px;
+      transform: translateY(-12px);
       pointer-events: none;
     }
+
+    & .body { display: contents; }
+    &[data-geckobridge-layout="island"] :is(.main, .fold) { order: -1; }
 
     /* waiting for the user: a pulse in the agent color */
     &:is([state="ask"], [state="dialog"]) {
@@ -679,6 +684,80 @@ export const ISLAND_CSS = `
     &[state="dialog"] .cancel { display: none; }
     & :is(.goto, .ok)[hidden] { display: none; }
 ${REVIEW_CSS}
+
+    &:is([data-geckobridge-layout="corner"], [data-geckobridge-layout="sidebar"]) {
+      left: auto;
+      right: calc(100% - var(--_gb-panel-right) + var(--_gb-inset));
+      bottom: calc(100% - var(--_gb-panel-bottom) + var(--_gb-inset));
+      max-width: min(520px, var(--_gb-panel-width) - 2 * var(--_gb-inset));
+      translate: none;
+      transition: opacity 0.18s ease, transform 0.22s ease, visibility 0s;
+      &[hidden] { scale: none; visibility: hidden; transition-delay: 0s, 0s, 0.22s; }
+      & .row { flex: none; }
+      & .body {
+        display: block;
+        overflow-y: auto;
+        scrollbar-width: thin;
+        overscroll-behavior: contain;
+        overflow-wrap: anywhere;
+      }
+      & .preview canvas { max-width: 100%; }
+      & .host { max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      & .buttons, & .card-footer, & .compose-footer { flex-wrap: wrap; gap: 6px; }
+      & .choice { max-width: 100%; height: auto; min-height: 24px; white-space: normal; }
+      &[state="picking"] .row { height: auto; padding-block: 8px; }
+      &[state="picking"] .info { flex-direction: column; align-items: flex-start; }
+      &[state="picking"] .action { white-space: normal; }
+    }
+
+    &[data-geckobridge-layout="corner"] {
+      --_gb-inset: 14px;
+      top: auto;
+      flex-direction: column-reverse;
+      max-height: calc(var(--_gb-panel-height) - 2 * var(--_gb-inset));
+      &[hidden] { transform: translateY(10px); }
+      &[state="working"] { width: ${PREVIEW_WIDTH + 12}px; }
+      &[state="working"]:not([taken]) .body {
+        max-height: 0;
+        transition: max-height 0.24s ease-out;
+      }
+      &[state="working"][previewing]:not([taken]) .body { max-height: 520px; }
+      & .body { border-radius: 17px 17px 0 0; }
+      & :is(.detail, .review-host, .compose, .holdline), &[giving] .back-note { padding-top: 10px; }
+      & .preview { padding-top: 6px; }
+      & .preview button.popout { top: 14px; }
+      & .detail, & .compose { padding-bottom: 4px; }
+    }
+
+    &[data-geckobridge-layout="sidebar"] {
+      --_gb-inset: 12px;
+      top: calc(var(--_gb-panel-top) + var(--_gb-inset));
+      width: 376px;
+      &[hidden] { transform: translateX(24px); }
+      & .row {
+        min-height: 42px;
+        height: auto;
+        flex-wrap: wrap;
+        padding: 6px 10px;
+        box-sizing: border-box;
+        border-bottom: 1px solid var(--island-line);
+      }
+      & .info { flex: 1 1 120px; }
+      & .body { padding: 12px; }
+      & :is(.detail, .compose, .holdline, .preview, .review) { padding: 0; }
+      & .message { max-height: none; }
+      & .preview canvas { width: 100%; }
+      & .timeline { width: 100%; max-width: none; margin: 0 0 10px; }
+      &[previewing] .preview { margin-bottom: 10px; }
+      & .tl-row { min-height: 26px; }
+      & .tl-detail { white-space: normal; }
+      &[state="working"] .timeline[has-steps] { display: flex; }
+      &[state="working"] .holdline[hold] { display: flex; margin-bottom: 10px; }
+      & :is(.tl-list, .element-notes, .steps) { max-height: none; }
+      & .compose > textarea { height: 88px; }
+      & .answer-note { height: 60px; }
+      &[state="recording"] .detail { display: flex; }
+    }
   }
 
   @keyframes geckobridge-rec {

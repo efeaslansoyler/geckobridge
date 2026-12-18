@@ -236,7 +236,7 @@ export function configCommand(args: string[]) {
     console.log(`browserMode: ${config.browserMode}`);
     console.log(`launch: ${config.launch}`);
     console.log(`language: ${config.language}`);
-    for (const group of ["notifications", "shortcuts", "timeouts", "activity"] as const)
+    for (const group of ["ui", "notifications", "shortcuts", "timeouts", "activity"] as const)
       for (const [key, value] of Object.entries(config[group])) console.log(`${group}.${key}: ${value}`);
     console.log(
       L(

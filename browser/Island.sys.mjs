@@ -67,6 +67,7 @@ export class Island {
   #fresh = false;
   #review = null;
   #mode = "auto";
+  #layout = "island";
   #actions;
   #L;
   #setTimeout;
@@ -109,7 +110,17 @@ export class Island {
     win.gBrowser.tabContainer.addEventListener("TabSelect", onTabSelect);
     win.addEventListener("activate", onTabSelect);
     win.addEventListener("deactivate", onTabSelect);
-    this.#windows.set(win, Object.assign(parts, { onKey, onResize, onTabSelect }));
+    const onUnload = () => this.detach(win);
+    win.addEventListener("unload", onUnload);
+    if (win.ResizeObserver) {
+      parts.observer = new win.ResizeObserver((entries) => {
+        if (entries.some(({ target }) => target === win.gBrowser.tabpanels)) this.#place(win);
+        this.#actions.onRender?.();
+      });
+      parts.observer.observe(parts.el);
+      parts.observer.observe(win.gBrowser.tabpanels);
+    }
+    this.#windows.set(win, Object.assign(parts, { onKey, onResize, onTabSelect, onUnload }));
     this.#render();
   }
 
@@ -182,7 +193,7 @@ export class Island {
       toggleTimeline: () => {
         const parts = this.#windows.get(win);
         if (!parts) return;
-        parts.tlOpen = !parts.tlOpen;
+        parts.tlOpen = !(parts.tlOpen ?? this.#layout === "sidebar");
         this.#render();
       },
       toggleFold: () => {
@@ -276,6 +287,8 @@ export class Island {
     this.#windows.delete(win);
     parts.previewing = false;
     try {
+      parts.observer?.disconnect();
+      win.removeEventListener("unload", parts.onUnload);
       parts.el.remove();
       win.removeEventListener("keydown", parts.onKey, true);
       win.removeEventListener("resize", parts.onResize);
@@ -592,6 +605,12 @@ export class Island {
     this.#render();
   }
 
+  setLayout(layout) {
+    if (layout === this.#layout) return;
+    this.#layout = layout;
+    this.#render();
+  }
+
   setMode(mode) {
     if (mode === this.#mode) return;
     this.#mode = mode;
@@ -804,6 +823,7 @@ export class Island {
       const stepsOn = winState === "working" ? winWorker?.browser?.deref() : null;
       render(parts, {
         state: winState,
+        layout: this.#layout,
         visible,
         stopped,
         taken: !!taken,
@@ -924,7 +944,7 @@ export class Island {
     const panels = win.gBrowser?.tabpanels;
     if (!parts || !panels) return;
     const r = panels.getBoundingClientRect();
-    parts.el.style.top = `${r.top + 8}px`;
-    parts.el.style.left = `${r.left + r.width / 2}px`;
+    for (const key of ["top", "left", "right", "bottom", "width", "height"])
+      parts.el.style.setProperty(`--_gb-panel-${key}`, `${r[key]}px`);
   }
 }

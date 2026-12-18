@@ -117,7 +117,9 @@ export function build(win, hooks) {
   pickBar.hidden = true;
   compose.append(note, elementNotes, pickBar, composeFooter);
   const reviewHost = node("div", "review-host");
-  el.append(row, fold, workers, backNote, holdline, reviewHost, compose, preview, timeline, bridge);
+  const body = node("div", "body");
+  body.append(fold, backNote, holdline, reviewHost, compose, preview, timeline, bridge);
+  el.append(row, workers, body);
 
   const submit = () =>
     hooks.submit(
@@ -200,7 +202,7 @@ export function build(win, hooks) {
     focused: false,
     folded: false,
     previewing: false,
-    tlOpen: false,
+    tlOpen: null,
     buttonsOnLine: false,
     elementFields: [],
     elementIds: [],
@@ -341,6 +343,7 @@ export function render(parts, model) {
   spark.style.animation = theme.id === "claude" && !stopped ? "" : "none";
   el.setAttribute("aria-label", theme.name);
   el.setAttribute("state", model.state);
+  el.setAttribute("data-geckobridge-layout", model.layout);
   el.toggleAttribute("taken", model.taken);
   el.toggleAttribute("fresh", model.fresh);
   applyTheme(el, model.colors);
@@ -349,9 +352,11 @@ export function render(parts, model) {
   if (!model.visible) parts.hovered = parts.focused = false;
   if (!model.foldable) parts.folded = false;
   el.toggleAttribute("folded", parts.folded);
-  parts.reviewFold.textContent = parts.folded ? "▼" : "▲";
+  const corner = model.layout === "corner";
+  const sidebar = model.layout === "sidebar";
+  parts.reviewFold.textContent = parts.folded !== corner ? "▼" : "▲";
   const { waiting } = model;
-  const open = !!waiting && (parts.hovered || parts.focused || waiting.left > 0);
+  const open = !!waiting && (sidebar || parts.hovered || parts.focused || waiting.left > 0);
   const closed = !!waiting && !open;
   el.toggleAttribute("open", open);
   const draft = card && parts.answerNote.value.trim() ? "✎ " : "";
@@ -362,7 +367,7 @@ export function render(parts, model) {
       draft + (model.message.startsWith(theme.name) ? model.message : `${theme.name}: ${model.message}`);
   else text.textContent = `${theme.name} · ${model.action}`;
   parts.hint.textContent = model.hint;
-  renderPick(parts, pick);
+  renderPick(parts, pick, corner);
   setFavicon(parts.favicon, stopped ? null : model.icon);
   stop.textContent = stopped ? L("Resume", "Devam et") : "";
   parts.pickCancel.title = model.pickTitle;
@@ -370,8 +375,8 @@ export function render(parts, model) {
   renderCard(parts, model);
   renderMode(parts, model.mode);
   renderWorkers(parts, model.worker, model.stopTitle);
-  renderTake(parts, model.take, model.state);
-  renderTimeline(parts, model.steps, model.history);
+  renderTake(parts, model.take, model.state, sidebar);
+  renderTimeline(parts, model.steps, model.history, parts.tlOpen ?? sidebar);
 }
 
 // why: Rebuilding the review panel on unrelated renders would lose the user's focus and typing.
@@ -402,7 +407,7 @@ function drawReview(parts, review) {
   if (first || mode !== model.mode) parts.reviewView.focus?.();
 }
 
-function renderPick(parts, pick) {
+function renderPick(parts, pick, corner) {
   const { L } = parts.hooks;
   const { el, pickToggle, target, node } = parts;
   const collapsible = !!pick;
@@ -410,7 +415,8 @@ function renderPick(parts, pick) {
   el.toggleAttribute("pick-collapsible", collapsible);
   el.toggleAttribute("pick-collapsed", collapsed);
   if (collapsible) {
-    pickToggle.textContent = collapsed ? L("Note / Send ▾", "Not / Gönder ▾") : "▴";
+    const arrow = collapsed !== corner ? "▾" : "▴";
+    pickToggle.textContent = collapsed ? L(`Note / Send ${arrow}`, `Not / Gönder ${arrow}`) : arrow;
     pickToggle.classList.toggle("primary", collapsed);
     pickToggle.title = collapsed
       ? L("Open note and send panel (Enter)", "Not ve gönder panelini aç (Enter)")
@@ -531,11 +537,14 @@ function renderWorkers(parts, worker, stopTitle) {
   parts.wStop.title = stopTitle;
 }
 
-function renderTake(parts, { browser, takeover, draft }, state) {
+function renderTake(parts, { browser, takeover, draft }, state, sidebar) {
   const { L } = parts.hooks;
   const { take, wText } = parts;
   take.hidden = !takeover || (!takeover.taken && state !== "working");
-  parts.el.toggleAttribute("giving", !!takeover?.taken && state === "working" && (parts.hovered || parts.focused));
+  parts.el.toggleAttribute(
+    "giving",
+    !!takeover?.taken && state === "working" && (sidebar || parts.hovered || parts.focused),
+  );
   if (!takeover) return;
   take.toggleAttribute("on", takeover.taken);
   take.textContent = takeover.taken ? L("Give back", "Geri ver") : L("Take over", "Devral");
@@ -559,11 +568,11 @@ function formatDuration(step) {
 
 const STEP_GLYPHS = { running: "●", ok: "✓", error: "✕", cancelled: "⊘" };
 
-function renderTimeline(parts, steps, history) {
+function renderTimeline(parts, steps, history, expanded) {
   const { L } = parts.hooks;
   const { timeline, tlToggle, tlList, node } = parts;
   const hasSteps = steps.length > 0;
-  const open = hasSteps && parts.tlOpen;
+  const open = hasSteps && expanded;
   timeline.toggleAttribute("has-steps", hasSteps);
   timeline.toggleAttribute("open", open);
   parts.el.toggleAttribute("timeline-open", open);

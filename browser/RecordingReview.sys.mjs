@@ -66,7 +66,7 @@ export function zoomOn(focus) {
   const at = (center, image, frame) =>
     image <= frame ? 50 : Math.min(100, Math.max(0, ((center * image - frame / 2) / (image - frame)) * 100));
   return {
-    backgroundSize: `${Math.round(width)}px auto`,
+    backgroundSize: `${(Math.round(width) * 100) / SHOT_WIDTH}% auto`,
     backgroundPosition: `${at(focus.x + focus.width / 2, width, SHOT_WIDTH).toFixed(1)}% ${at(focus.y + focus.height / 2, height, SHOT_HEIGHT).toFixed(1)}%`,
   };
 }
@@ -463,7 +463,7 @@ export const REVIEW_CSS = `
   & .review .footer { display: flex; align-items: center; gap: 6px; }
   & .review .spacer { flex: 1; }
   & .review button:disabled { opacity: 0.4; cursor: default; }
-  & .shot { display: grid; place-items: center; width: 500px; height: 290px; overflow: hidden; border-radius: 11px; background: #fff; }
+  & .shot { display: grid; place-items: center; width: 100%; max-width: ${SHOT_WIDTH}px; aspect-ratio: ${SHOT_WIDTH} / ${SHOT_HEIGHT}; overflow: hidden; border-radius: 11px; background: #fff; }
   & .shot .img { width: 100%; height: 100%; background-color: #fff; background-repeat: no-repeat; }
   & .no-shot { color: #666; font-size: 13px; }
   & .caption { display: flex; align-items: center; gap: 6px; }
@@ -471,5 +471,16 @@ export const REVIEW_CSS = `
   & .caption .text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   & .dots { display: flex; gap: 4px; margin: 0 6px; }
   & .dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
+  &[data-geckobridge-layout="sidebar"] {
+    & .review[mode="play"] { padding: 0; }
+    & .review input { min-width: 0; }
+    & .var { box-sizing: border-box; }
+    & .steps { margin-left: 0; }
+    & .step { gap: 5px; }
+    & .review .footer, & .options { flex-wrap: wrap; }
+    & .caption { flex-wrap: wrap; }
+    & .caption .text { flex-basis: 50%; }
+    & .dots { flex: 1; flex-wrap: wrap; }
+  }
   & .dots i.on { width: 16px; border-radius: 3px; background: var(--geckobridge-agent-accent, #d97757); }
 `;

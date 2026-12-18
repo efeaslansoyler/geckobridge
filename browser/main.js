@@ -1088,6 +1088,7 @@ function logError(where, e) {
         { setTimeout, clearTimeout },
         (globalThis.geckoBridgePipGeometry ||= {}),
       );
+      ctx.island.setLayout(ctx.currentConfig().ui.layout);
       for (const win of ctx.browserWindows()) attachWindow(win);
       if (state.paused) ctx.island.stopped();
       ctx.island.setMode(ctx.readConfig().mode);

@@ -50,6 +50,13 @@ export const configSchema = {
       },
     }),
     language: choice("UI language. auto follows the browser or CLI locale.", ["auto", "en", "tr"]),
+    ui: group("Browser overlay for agent activity and requests.", {
+      layout: choice("Use the top-center island, bottom-right corner or right sidebar.", [
+        "island",
+        "corner",
+        "sidebar",
+      ]),
+    }),
     notifications: group("Desktop alerts for approval requests.", {
       enabled: enabled("Show alerts (true or false)."),
       when: choice("Notify when unfocused or even while focused.", ["background", "always"]),
