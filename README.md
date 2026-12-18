@@ -11,7 +11,7 @@ They can use your signed-in accounts while you watch, approve or stop actions fr
 
 [Website](https://geckobridge.efeaslansoyler.com) · [Documentation](docs/README.md) · [Compatibility](docs/browser-compatibility.md) · [Changelog](CHANGELOG.md) · **[English](README.md)** / [Türkçe](README.tr.md)
 
-[![Sharing page elements with an agent and recording a task in Zen](docs/media/demo.gif)](docs/media/demo.mp4)
+[![Sharing page elements with an agent and recording a task in Zen](docs/media/demo.gif)](https://geckobridge.efeaslansoyler.com/media/demo.mp4)
 
 *Click the demo to play the video or [try the interactive showcase](https://geckobridge.efeaslansoyler.com).*
 

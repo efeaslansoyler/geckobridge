@@ -28,12 +28,14 @@ version leaves every existing installation on the old bridge.
 
 ## Choosing the version
 
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html), read for 0.x as follows:
+During 0.x, GeckoBridge follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+with a minor release for each completed feature milestone. A single pull request never
+triggers a minor bump.
 
 | Unreleased contains | Next version |
 |---|---|
-| Only `Fixed` or `Security` lines, or `Changed` lines that keep every existing call, config and command working | patch: 0.1.0 → 0.1.1 |
-| Any `Added` line, or any **Breaking:** line | minor: 0.1.0 → 0.2.0 |
+| Only backward-compatible bug, security or browser compatibility fixes | patch (0.5.0 → 0.5.1) |
+| A completed feature milestone, including any breaking changes | minor (0.5.x → 0.6.0, then 0.7.0) |
 
 A change is breaking when something that worked stops working or means something else:
 a removed or renamed tool, parameter, result field, permission operation, config key, CLI
@@ -49,23 +51,27 @@ line. From then on breaking changes need a major version.
 
 ## When to release
 
-The contents of `## [Unreleased]` decide when to release, not the calendar or a mood:
+Review `## [Unreleased]` against these triggers. A patch must meet the criteria above.
 
 | Unreleased contains | Release |
 |---|---|
 | A `Security` line | a patch as soon as the fix is on `main` and the checks in step 1 pass |
 | A `Fixed` line for something that worked in the last release and broke | a patch within a few days |
 | Other `Fixed` lines | with the next release, or a patch within two weeks |
-| `Added` or `Changed` lines | a minor (or patch) once the feature is finished and documented; don't hold finished work back for more than two weeks |
+| Feature work | a minor once the milestone is complete, tested and documented |
 | Nothing | no release |
 
-A release ships everything in Unreleased; versions are cumulative, so nobody needs the ones
-in between. When a trigger above is met, an agent says so and proposes the version. The
-owner approves; agents never bump the version, tag or publish on their own.
+A release ships everything in Unreleased. When a trigger above is met or notable changes
+have waited two weeks, an agent flags them for review and proposes a version when ready.
+The owner approves each version bump, tag and publication.
 
-Large commit-driven release tools (semantic-release, release-please, Changesets) were
-considered and not adopted. This is one package with a hand-written changelog that is
-already updated in the same commit as the change, and a tag-triggered workflow publishes it.
+## Release draft
+
+On each push to `main`, [Release Drafter](../.github/workflows/release-drafter.yml)
+updates a draft GitHub release with merged pull requests since the last release, grouped
+by [PR labels](../.github/release-drafter.yml). It suggests the next patch even for
+`enhancement` PRs. Override that suggestion for a completed milestone in step 5 below.
+The workflow leaves the package version, Git tags and npm publishing to the release steps.
 
 ## Nightly
 
@@ -96,7 +102,9 @@ manual updates and switching back.
      `npm ci`, `npm run build` and `node dist/cli.js --version`.
    - `npm pack --dry-run` lists only the expected files, and installing that tarball in an
      empty folder gives a working `geckobridge --version`.
-2. Pick the version from the table above. Rename `## [Unreleased]` to
+2. Compare the draft with `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). Add any
+   missing user-visible changes to the changelog and leave out internal work. Follow
+   [Choosing the version](#choosing-the-version) and rename `## [Unreleased]` to
    `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it and update the
    compare links at the bottom.
 3. Run `npm version X.Y.Z --no-git-tag-version` (updates `package.json` and
@@ -106,9 +114,10 @@ manual updates and switching back.
    `.github/workflows/publish.yml`, which checks that the tag matches `package.json`, runs
    the CI matrix and publishes to npm through trusted publishing (OIDC, no token), with
    provenance.
-5. When the workflow is green, check `npm view geckobridge version`, then create the
-   GitHub release with the version's changelog section as its notes:
-   `gh release create vX.Y.Z --title "X.Y.Z" --notes-file <section.md> --verify-tag`.
+5. Once Publish and Release Drafter are green, verify `npm view geckobridge version` shows
+   `X.Y.Z`. Edit the draft in GitHub Releases, select the existing `vX.Y.Z` tag from step 4,
+   set the title to `X.Y.Z` and replace the draft notes with the version's changelog section.
+   Publish the reviewed draft.
 
 The very first version of the package (0.2.0) was published by hand: npm only accepts a
 trusted publisher for a package that already exists. After `npm login` and `npm publish` from

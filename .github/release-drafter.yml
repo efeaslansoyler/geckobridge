@@ -1,0 +1,27 @@
+name-template: $RESOLVED_VERSION
+tag-template: v$RESOLVED_VERSION
+categories:
+  - title: Security & Compatibility
+    exclusive: true
+    when:
+      labels: ["area: security", "area: compat"]
+  - title: Bug Fixes
+    exclusive: true
+    when:
+      label: bug
+  - title: Features
+    exclusive: true
+    when:
+      label: enhancement
+  - title: Documentation
+    exclusive: true
+    when:
+      label: documentation
+  - title: Maintenance
+    when:
+      labels: [refactor, dependencies, github_actions]
+  - title: Other Changes
+  - type: version-resolver
+    semver-increment: patch
+template: |
+  $CHANGES

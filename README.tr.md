@@ -11,7 +11,7 @@ Yaptıkları işlemleri tarayıcı penceresinden izleyebilir, onaylayabilir veya
 
 [Web sitesi](https://geckobridge.efeaslansoyler.com) · [Dokümantasyon](docs/README.md) · [Uyumluluk](docs/browser-compatibility.md) · [Değişiklik günlüğü](CHANGELOG.md) · [English](README.md) / **[Türkçe](README.tr.md)**
 
-[![Zen'de sayfa öğelerini bir ajanla paylaşma ve bir görevi kaydetme](docs/media/demo.tr.gif)](docs/media/demo.tr.mp4)
+[![Zen'de sayfa öğelerini bir ajanla paylaşma ve bir görevi kaydetme](docs/media/demo.tr.gif)](https://geckobridge.efeaslansoyler.com/media/demo.tr.mp4)
 
 *Videoyu izlemek için görsele tıklayın veya [interaktif demoyu deneyin](https://geckobridge.efeaslansoyler.com).*
 
