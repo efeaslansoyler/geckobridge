@@ -241,6 +241,7 @@ export function parseConfig(text) {
 }
 
 export function stripJsonComments(text) {
+  // why: Keep token offsets intact so the tab menu can edit the original JSONC.
   let out = "";
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -250,15 +251,16 @@ export function stripJsonComments(text) {
       out += text.slice(i, j + 1);
       i = j;
     } else if (c === "/" && text[i + 1] === "/") {
+      const start = i;
       while (i < text.length && text[i] !== "\n") i++;
-      out += "\n";
+      out += " ".repeat(i - start) + (i < text.length ? "\n" : "");
     } else if (c === "/" && text[i + 1] === "*") {
       const end = text.indexOf("*/", i + 2);
       if (end < 0) throw new Error("Unterminated block comment");
-      out += " ";
+      out += " ".repeat(end + 2 - i);
       i = end + 1;
     } else {
-      if (c === "}" || c === "]") out = out.replace(/,\s*$/, "");
+      if (c === "}" || c === "]") out = out.replace(/,(\s*)$/, " $1");
       out += c;
     }
   }

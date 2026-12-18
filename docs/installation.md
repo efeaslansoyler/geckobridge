@@ -62,8 +62,10 @@ gives editors completion and validation without a network connection.
 If you already have `config.json`, the bridge and CLI read it until `config.jsonc` exists.
 The next settings write, **Show config file…** or `config edit` creates the new file from
 your existing settings and leaves the original in place. Both files accept comments and
-trailing commas. CLI and browser writes restore the standard comments and preserve unknown
-keys. Your own comments and formatting are replaced. Run `geckobridge config` or
+trailing commas. Choosing **UI layout** from the tab menu edits only `ui.layout` in an
+existing `config.jsonc`, keeping your comments and formatting. Other browser and CLI writes
+preserve unknown keys but replace custom formatting and comments with the standard ones.
+Run `geckobridge config` or
 `geckobridge doctor` to find misspelled keys.
 
 ```sh

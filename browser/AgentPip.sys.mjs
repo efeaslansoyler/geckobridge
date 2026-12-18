@@ -453,20 +453,13 @@ export class AgentPip {
       if (e.button !== 0 || e.target.closest?.("button")) return;
       const bounds = this.#bounds(win);
       if (!bounds) return;
-      const rect = el.getBoundingClientRect();
       if (e.target === resizeHandle) {
         e.preventDefault();
-        parts.resize = {
-          startX: e.clientX,
-          startWidth: rect.width || this.#geometry.width,
-          startLeft: rect.left,
-          startTop: rect.top,
-          right: this.#geometry.right,
-          bottom: this.#geometry.bottom,
-        };
+        parts.resize = { startX: e.clientX, saved: { ...this.#geometry } };
         el.toggleAttribute("resizing", true);
       } else {
         e.preventDefault();
+        const rect = el.getBoundingClientRect();
         parts.drag = {
           startX: e.clientX,
           startY: e.clientY,
@@ -485,21 +478,19 @@ export class AgentPip {
       if (parts.resize) {
         const aspect = parts.canvas.width && parts.canvas.height ? parts.canvas.height / parts.canvas.width : 10 / 16;
         const clampedAspect = Math.max(0.45, Math.min(0.85, aspect));
-        const maxWidthRight = bounds.right - MARGIN - parts.resize.startLeft;
-        const maxWidthBottom = (bounds.bottom - MARGIN - parts.resize.startTop) / clampedAspect;
-        const maxAllowed = Math.min(
-          MAX_WIDTH,
-          Math.max(MIN_WIDTH, maxWidthRight, 0),
-          Math.max(MIN_WIDTH, maxWidthBottom, 0),
+        // why: A card may shrink the visible pop-out. Only horizontal movement changes its aspect-locked size.
+        const { startX, saved } = parts.resize;
+        const room = Math.min(
+          MAX_WIDTH - saved.width,
+          bounds.width - MARGIN * 2 - saved.width,
+          (bounds.height - MARGIN * 2) / clampedAspect - saved.width,
+          saved.right - MARGIN,
+          (saved.bottom - MARGIN) / clampedAspect,
         );
-        const nextWidth = Math.max(
-          MIN_WIDTH,
-          Math.min(maxAllowed, Math.round(parts.resize.startWidth + (e.clientX - parts.resize.startX))),
-        );
-        const delta = nextWidth - parts.resize.startWidth;
-        this.#geometry.width = nextWidth;
-        this.#geometry.right = Math.max(MARGIN, parts.resize.right - delta);
-        this.#geometry.bottom = Math.max(MARGIN, parts.resize.bottom - Math.round(delta * clampedAspect));
+        const delta = Math.max(MIN_WIDTH - saved.width, Math.min(Math.max(0, room), Math.round(e.clientX - startX)));
+        this.#geometry.width = saved.width + delta;
+        this.#geometry.right = saved.right - delta;
+        this.#geometry.bottom = saved.bottom - Math.round(delta * clampedAspect);
         this.#place(win, parts);
       } else if (parts.drag) {
         const { startX, startY, right, bottom, saved } = parts.drag;

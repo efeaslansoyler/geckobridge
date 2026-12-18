@@ -45,7 +45,10 @@ try {
   closeTo(initial.card.top, initial.panel.top + 8);
   closeTo(initial.card.left + initial.card.width / 2, initial.panel.left + initial.panel.width / 2);
 
-  fs.writeFileSync(CONFIG_FILE, JSON.stringify({ ...readConfig(), ui: { layout: "corner" } }));
+  const custom =
+    "// Keep this comment\r\n" +
+    JSON.stringify({ ...readConfig(), ui: { layout: "corner" } }, null, "\t").replaceAll("\n", "\r\n");
+  fs.writeFileSync(CONFIG_FILE, custom);
   await sleep(2500);
   const corner = await measure();
   assert.equal(corner.layout, "corner");
@@ -75,6 +78,7 @@ try {
     return true;`);
   assert(await menu("sidebar"));
   assert.equal(readConfig().ui.layout, "sidebar");
+  assert.equal(fs.readFileSync(CONFIG_FILE, "utf8"), custom.replace('"layout": "corner"', '"layout": "sidebar"'));
   const sidebar = await measure();
   assert(sidebar.folded);
   closeTo(sidebar.card.top, sidebar.panel.top + 12);

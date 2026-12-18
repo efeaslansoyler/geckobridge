@@ -327,7 +327,9 @@ export class TabMenu {
     item.addEventListener("command", onCommand);
     release.addEventListener("command", onRelease);
     pip.addEventListener("command", onPip);
-    this.cleanups.add(() => {
+    const cleanup = () => {
+      this.cleanups.delete(cleanup);
+      win.removeEventListener("unload", cleanup);
       this.builders.delete(win);
       menu.removeEventListener("popupshowing", onShowing);
       item.remove();
@@ -337,6 +339,8 @@ export class TabMenu {
       permissionsMenu.remove();
       layoutMenu.remove();
       historyMenu.remove();
-    });
+    };
+    this.cleanups.add(cleanup);
+    win.addEventListener("unload", cleanup);
   }
 }

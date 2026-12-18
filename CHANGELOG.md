@@ -20,7 +20,8 @@ change tool names, parameters or results.
 ### Added
 
 - Choose the top-center island, bottom-right corner or right sidebar from the tab menu or
-  `ui.layout` in `config.jsonc`. The agent pop-out moves out of the way automatically.
+  `ui.layout` in `config.jsonc`. Switching layouts from the menu preserves comments and formatting.
+  The agent pop-out moves out of the way without losing its saved size or position.
 - On macOS, `geckobridge doctor` reports Gatekeeper quarantine and `codesign` status for
   loaded `.app` bundles (distinguishing the expected autoconfig resource-seal change from
   unexpected signature errors), and `geckobridge install` avoids modifying a newly downloaded

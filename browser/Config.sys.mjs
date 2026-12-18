@@ -1,3 +1,41 @@
+function editLayout(text, json, layout) {
+  const tokens = [...json.matchAll(/"(?:[^"\\]|\\.)*"|[{}:]/g)];
+  function property(open, key) {
+    let depth = 0;
+    let value;
+    for (let i = open + 1; i < tokens.length; i++) {
+      const token = tokens[i][0];
+      if (token === "{") depth++;
+      else if (token === "}") {
+        if (!depth) break;
+        depth--;
+      } else if (!depth && token === ":" && JSON.parse(tokens[i - 1][0]) === key) {
+        // why: JSON.parse uses the last occurrence of duplicate keys.
+        value = i + 1;
+      }
+    }
+    return value;
+  }
+
+  const ui = property(0, "ui");
+  const value = ui === undefined ? undefined : property(ui, "layout");
+  const quoted = JSON.stringify(layout);
+  if (value !== undefined) {
+    const token = tokens[value];
+    return text.slice(0, token.index) + quoted + text.slice(token.index + token[0].length);
+  }
+
+  const open = ui ?? 0;
+  const index = tokens[open].index + 1;
+  const rest = text.slice(index);
+  const empty = tokens[open + 1][0] === "}";
+  let gap = /^(?:[ \t]*\r?\n)?[ \t]*/.exec(rest)[0];
+  if (empty && gap.includes("\n") && rest[gap.length] === "}") gap += /\n([ \t]+)"/.exec(text)?.[1] ?? "  ";
+  const field = '"layout": ' + quoted;
+  const entry = ui === undefined ? '"ui": { ' + field + " }" : field;
+  return text.slice(0, index) + gap + entry + (empty ? "" : ",") + rest;
+}
+
 export function config(ctx) {
   const DEFAULT = ctx.normalizeConfig({});
   let current = DEFAULT;
@@ -59,9 +97,23 @@ export function config(ctx) {
   }
 
   function writeConfig(changes) {
-    const next = ctx.normalizeConfig({ ...readConfig(), ...changes });
     const file = ctx.localFile(ctx.configPath);
-    ctx.writeTextFile(file, ctx.renderConfig(next, raw), { atomic: true });
+    let text;
+    let base;
+    if (changes.ui?.layout && Object.keys(changes).length === 1 && file.exists()) {
+      text = ctx.readTextFile(file);
+      raw = ctx.policy.parseConfig(text);
+      base = ctx.normalizeConfig(raw);
+    } else {
+      base = readConfig();
+    }
+    const next = ctx.normalizeConfig({ ...base, ...changes });
+    const output =
+      text !== undefined
+        ? editLayout(text, ctx.policy.stripJsonComments(text), next.ui.layout)
+        : ctx.renderConfig(next, raw);
+    ctx.writeTextFile(file, output, { atomic: true });
+    error = null;
     apply(next);
     source = file.path;
     modified = file.lastModifiedTime;
