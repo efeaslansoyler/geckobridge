@@ -45,6 +45,11 @@ leaves a shared tab, the others can keep using it.
 - **Across the browser:** use [Stop](island.md#take-control). Review the page
   before resuming. An action may already have reached the site.
 
+![The island confirms you have control and offers a note field beside Give back](../../media/island-give-back.png)
+
+When you see **you have control**, hover over the row to leave an optional
+note. Check the page for anything private before you give it back.
+
 Taking back a tab leaves the site available in other tabs. To restrict the
 whole domain, use [site rules](../permissions/sites.md).
 

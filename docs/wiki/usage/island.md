@@ -4,6 +4,11 @@ The island is the strip that appears at the top of your browser while an
 agent works. Click the activity to jump to the agent's tab, or hover over it
 to see the page without leaving your own tab.
 
+![Island showing the active agent, two session icons, auto mode, Take over and the square Stop button](../../media/island-working.png)
+
+The square at the far right stops all agents. The arrows switch between
+active agents without changing which browser tab you're viewing.
+
 ## Watch a task from another tab
 
 1. Hover over the island. If several agents are working, use the arrows or
@@ -29,6 +34,11 @@ If the agent asks you to do something yourself, such as entering a one-time
 code, complete the step on the page and press **Done**. Choose **Cancel** if
 you can't complete it.
 
+![Codex asking a question above a separate tab that the user has taken over](../../media/island-question.png)
+
+Check the agent name above the question. In this example, Codex is asking
+for a choice while you still control Claude's tab.
+
 ## Take control
 
 | Your goal | Control | What happens |
@@ -41,7 +51,10 @@ Before choosing **Give back**, check what's visible on the page. Hover over
 the row to leave a note such as “I'm signed in now. Continue from the orders
 page.” The agent will need to read the page again.
 
-**Resume** lets agents use the browser again. It won't undo a click or replay
+![Stopped island with separate Resume and Give back controls](../../media/island-stopped.png)
+
+If you stopped automation during a takeover, **Resume** and **Give back**
+are separate decisions. **Resume** lets agents use the browser again. It won't undo a click or replay
 an interrupted task. Check the page before asking the agent to retry.
 
 ## Check the running version

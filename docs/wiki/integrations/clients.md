@@ -9,9 +9,17 @@ depends on the conversation and the client's delivery options.
 
 Open the [picker](../sharing/element-picker.md) on a public page, select
 one heading and open **Note / Send**. Check the destination and its delivery
-hint. If delivery waits for your next message, ask “Which heading did I
-send?” If it waits for a browser tool call, ask the agent to check its
-GeckoBridge tabs. Use **Clipboard** to paste manually if the destination
+hint before sending.
+
+| Destination label | What to do |
+|---|---|
+| **now** | Send the pick and check the conversation. Codex can queue it for a later turn. |
+| **when you write** | Send a follow-up in that conversation, such as “Which heading did I send?” |
+| **on its next action** | Ask the agent to list its GeckoBridge tabs. The pick arrives with the next browser tool result. |
+
+Check the island after sending. If immediate delivery fails, the notice
+tells you whether to write a message, request a browser action or paste
+from the clipboard. Choose **Clipboard** yourself when the destination
 is missing.
 
 ## Claude Code
@@ -41,7 +49,8 @@ Add GeckoBridge as a local stdio server for the provider you use. Start a
 browser task from the intended thread. When the client supplies its own T3
 thread context, a pick can arrive as the thread's next turn. A separate
 client launched inside a terminal can lack that connection. Check the
-destination before sending or use **Clipboard**.
+destination before sending or use **Clipboard**. On Windows, direct T3
+delivery is unavailable. Follow the destination hint instead.
 
 ## OpenCode
 
@@ -50,12 +59,19 @@ installer adds an OpenCode plugin. Send a message in the intended session
 before sending a pick. The plugin uses the session you most recently wrote
 to, so check which one that is when switching projects.
 
+## Antigravity CLI
+
+Start Antigravity CLI once so its configuration directory exists. Connect
+GeckoBridge as a local stdio server, then run `geckobridge hooks install`.
+Send a pick to that client and follow up in the same running CLI process.
+Delivery uses the next invocation. If you restarted the CLI, check the
+destination again before sending.
+
 ## Other MCP clients
 
 Use the [JSON examples](#json-configuration) if
 your client uses a server list. Without immediate delivery or a prompt
 hook, pending items can arrive with the next browser tool result.
-Antigravity CLI supports next-message delivery through its hook.
 
 ## Hooks and skills
 

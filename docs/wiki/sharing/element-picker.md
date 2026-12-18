@@ -59,6 +59,10 @@ selectors, CSS rules and component details. On development builds it may
 also include a source file, line number and nearby code. The available
 [source details depend on the framework](#source-locations).
 
+If a queued pick expires when the session ends or its inbox overflows,
+GeckoBridge can copy it to the system clipboard. Other apps can then
+read it.
+
 Check the highlighted area and the destination before sending. A small crop
 can still include private text, and the URL can contain account details.
 Choose **Cancel** to leave without sending.

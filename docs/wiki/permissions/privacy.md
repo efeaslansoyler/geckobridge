@@ -14,16 +14,34 @@ See the [security model](../../development/security-model.md) for details.
 | A pick you send | The snapshot and [included context](../sharing/element-picker.md#what-the-agent-receives), even if you keep the tab private. |
 | Browser settings and privileged internal pages | Closed to page access, even when shared. |
 
+**Private windows:** In Zen, the agent's tab list can include titles and
+URLs from private windows in the connected browser. Keep sensitive pages
+in a separate, unconnected browser profile if their addresses must stay
+private. Page contents still require access to the tab.
+
 A new tab can use an existing login. Choose a [separate profile](../configuration/browsers.md)
 to work with different accounts. Use [site rules](sites.md) for domains you
 want to exclude.
+
+## Cookies and site storage
+
+Outside `together` mode, the agent can use `cookies.list` and `storage.get`
+on eligible tabs. Both built-in templates allow these reads without an
+approval prompt. Results can include HttpOnly cookie values and session
+tokens.
+
+To disable those tools, set both operations to `deny` in your
+[custom rules](approvals.md#customize-individual-actions) and check for
+[site overrides](sites.md#change-one-sites-approval-mode). Denying those
+tools still leaves the agent able to use an account through the page.
 
 ## Limit saved history
 
 Right-click a tab and choose **Agent history → Full history…** to inspect
 recorded activity. Entries can include URLs, action descriptions and errors.
 Run `geckobridge config set activity.enabled false` to stop new entries.
-Existing files remain. To keep logging with a smaller rotation threshold,
+Existing files remain. Look for both `activity.jsonl` and its rotated
+copy, `activity.1.jsonl`, in the [state directory](../reference/files.md). To keep logging with a smaller rotation threshold,
 set `activity.maxSizeMB` in [configuration](../configuration/settings.md).
 
 ## Before sharing a report

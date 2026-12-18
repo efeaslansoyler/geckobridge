@@ -95,7 +95,7 @@ after changing the browser, profile or browser mode.
 | `notifications.when` | `background` | `background` for unfocused windows or `always` for both. |
 | `shortcuts.stop` | `Ctrl+Shift+Escape` | Stop browser automation. |
 | `shortcuts.pick` | `Ctrl+Shift+F` | Start or cancel a pick. |
-| `timeouts.approvalSeconds` | `120` | Whole seconds from 15 to 600. |
+| `timeouts.approvalSeconds` | `120` | Wait 15–600 whole seconds. An unanswered approval is denied. |
 | `activity.enabled` | `true` | Set to `false` to stop writing new history entries. |
 | `activity.maxSizeMB` | `5` | Rotate the activity log at 1–50 MB, in whole numbers. |
 

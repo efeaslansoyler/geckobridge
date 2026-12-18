@@ -21,7 +21,7 @@ respective parent directories. On macOS the content actor also uses
 | `config.schema.json` | Settings | Local editor suggestions, refreshed by install. |
 | `permissions.jsonc` | Settings | Rules used in custom mode. |
 | `user.css` | Settings | [Theme tokens](../customization/themes.md). |
-| `activity.jsonl` | History and recipes | Activity entries, rotated at the configured size. |
+| `activity.jsonl` | History and recipes | Activity entries. At the size threshold the previous log becomes `activity.1.jsonl` in the same directory. |
 | `recipes/` | History and recipes | Recorded workflows and their images. |
 
 ## Per-client overrides

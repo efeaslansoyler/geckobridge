@@ -7,6 +7,14 @@ what you asked for, decline it and review the page.
 See [what agents can access](privacy.md) and the [security model](../../development/security-model.md)
 for local files, privileged pages and trust boundaries.
 
+## Before your first task
+
+1. Start with [a public page](../getting-started/first-session.md). Keep personal tabs private.
+2. If the agent should start signed out, [choose a fresh profile](../configuration/browsers.md)
+   before connecting. A new tab in your usual profile can use your accounts.
+3. [Block sensitive domains](sites.md#block-a-domain) and choose **ask**
+   if you want to review clicks. Keep **Ctrl+Shift+Esc** handy to stop all agents.
+
 ## Choose a mode
 
 Right-click a tab and open **Agent settings**, or run
@@ -16,6 +24,7 @@ the default.
 | Action on an accessible tab | auto | ask |
 |---|---|---|
 | Read text or take a screenshot | Allow | Allow |
+| Read [cookies or site storage](privacy.md#cookies-and-site-storage) outside `together` mode | Allow | Allow |
 | Navigate, click or type ordinary text | Allow | Ask |
 | Submit a recognized form or enter a recognized secret | Ask | Ask |
 | Upload files or run arbitrary JavaScript | Ask | Ask |
@@ -24,6 +33,9 @@ the default.
 A custom button can send a message or buy something without a recognizable
 form submission. Use **ask** to review clicks. To prevent access entirely,
 [block the site](sites.md).
+
+An unanswered approval expires after 120 seconds by default. The pending
+action is denied. Steps already completed stay in effect.
 
 An approval covers the listed steps in their current context. A navigation
 or change of access can require another prompt. When an agent asks you to
@@ -63,6 +75,11 @@ In a headless autonomous session, actions that normally ask become allowed,
 including form submission and JavaScript. System clipboard access stays
 blocked. Local files and uploads require explicit custom allows. Site
 restrictions and applicable denials remain in force.
+
+No one can answer questions, take a handoff or demonstrate a task in
+these modes. The tools `ask_user`, `hand_to_user` and `show_me` return an
+error. If a site requires a one-time code, sign in using the visible
+`agent` profile first. Close it before switching to `autonomous-agent`.
 
 Before an unattended run, check the [profile](../configuration/browsers.md),
 limit sites and review custom rules. The MCP client can still ask before

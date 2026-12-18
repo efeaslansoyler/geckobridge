@@ -9,13 +9,17 @@ share with your agent.
 2. [Installation](getting-started/installation.md) — check your [browser](getting-started/compatibility.md), install the bridge and connect your client.
 3. [Your first session](getting-started/first-session.md) — try a task, review it and take back the tab.
 
-## Using GeckoBridge
+## Common tasks
 
 | I want to… | Guide |
 |---|---|
 | Watch an agent while I keep browsing | [The island and pop-out](usage/island.md) |
 | Sign in myself or stop automation | [Take control](usage/island.md#take-control) |
-| Grant or revoke access | [Working with tabs](usage/tabs.md) |
+| Share a signed-in tab or revoke access | [Working with tabs](usage/tabs.md) |
+| Review clicks before they happen | [Choose a permission mode](permissions/approvals.md#choose-a-mode) |
+| Keep agents off a site | [Block a domain](permissions/sites.md#block-a-domain) |
+| Show a broken layout | [Send a pick](sharing/element-picker.md#send-your-first-pick) |
+| Find a missing browser | [Troubleshooting](help/troubleshooting.md#browser-not-found) |
 | Coordinate two conversations | [Multiple agents](usage/tabs.md#work-with-multiple-agents) |
 | Check what happened on a tab | [Activity history](usage/tabs.md#review-activity) |
 
@@ -46,7 +50,7 @@ share with your agent.
 
 [Claude Code](integrations/clients.md#claude-code) · [Codex](integrations/clients.md#codex) ·
 [T3 Code](integrations/clients.md#t3-code) · [OpenCode](integrations/clients.md#opencode) ·
-[Other MCP clients](integrations/clients.md#other-mcp-clients) · [Hooks and skills](integrations/clients.md#hooks-and-skills)
+[Antigravity CLI](integrations/clients.md#antigravity-cli) · [Other MCP clients](integrations/clients.md#other-mcp-clients) · [Hooks and skills](integrations/clients.md#hooks-and-skills)
 
 ## Advanced usage
 
@@ -61,7 +65,12 @@ share with your agent.
 
 ## Reference
 
-[CLI commands](reference/cli.md) · [MCP tools](reference/tools.md) ·
-[Environment variables and files](reference/files.md) · [Permission operations](reference/permissions.md) ·
-[Tool workflows](reference/workflows.md) · [Diagnostics](reference/diagnostics.md) ·
-[Developer guides](../development/README.md)
+[CLI commands](reference/cli.md) · [Environment variables and files](reference/files.md) ·
+[Permission operations](reference/permissions.md)
+
+### Agent tool reference
+
+[MCP tools](reference/tools.md) · [Tool workflows](reference/workflows.md) ·
+[Diagnostics](reference/diagnostics.md)
+
+For bridge internals and contributing, see the [developer guides](../development/README.md).

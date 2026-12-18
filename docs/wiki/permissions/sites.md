@@ -4,6 +4,10 @@ Use a blocklist to exclude specific domains, or an allowlist to restrict
 agents to a short list. Both lists are saved. Only the active list controls
 access. Check it with `geckobridge config site list` before making changes.
 
+Domain lists apply to hosts. Pages without a host, such as `data:` and
+`about:blank`, fall outside these lists. Opening a local file uses the
+separate `navigate.local_file` rule. Both interactive templates ask first.
+
 ## Block a domain
 
 In the default blocklist mode, right-click a web tab and choose **Agent
@@ -51,6 +55,10 @@ The closest matching domain wins. A rule on `app.example.org` takes
 precedence over one on `example.org`. Clear it with
 `geckobridge config site rule app.example.org clear` to inherit the parent
 rule again. Clear the parent the same way to return to the global mode.
+
+When the agent navigates directly to an HTTP or HTTPS URL, the stricter of the current and destination
+rules applies. For example, leaving a site set to `ask` for one set to
+`auto` can still prompt you. A new blank tab uses the destination rule.
 
 **An override replaces the whole permission template**, including custom
 denials. It cannot grant access to a site excluded by the active list.

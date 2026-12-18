@@ -9,9 +9,31 @@ follow the [migration guide](../help/maintenance.md#migrate-from-zen-browser-mcp
 - Check that `node --version` reports **22 or newer** and that npm is available.
 - Use a writable installation of Zen, Firefox, Firefox ESR, LibreWolf, Floorp
   or Waterfox. Flatpak and Snap packages are read-only and unsupported.
-- On macOS, open a newly downloaded browser once from Finder and quit it.
-  Review the [macOS installation notes](#macos) before
-  proceeding. Adding the loader changes the app's code signing resource seal.
+
+The installer adds a startup loader to the browser. New agent tabs can
+use your logins, and the default mode allows ordinary clicks and typing.
+[Review access before your first task](../permissions/approvals.md#before-your-first-task).
+
+### Linux and Windows
+
+For a single browser, find the folder containing `application.ini` before
+running the installer. Common Firefox locations are `/usr/lib/firefox` on
+Linux and `C:\Program Files\Mozilla Firefox` on Windows. Quote paths with
+spaces. On Linux, check that the folder belongs to a writable installation.
+
+### macOS
+
+On macOS, open a newly downloaded browser once from Finder and quit it before running
+`geckobridge install` so Gatekeeper completes its first-launch check while the app bundle is
+still untouched. To target a specific bundle, pass its `Contents/Resources` folder, for
+example `geckobridge install --browser /Applications/Zen.app/Contents/Resources`.
+The autoconfig loader changes files under `Contents/Resources`, which invalidates
+the app's code signing resource seal (`geckobridge doctor` notes this expected change and
+warns if `com.apple.quarantine` still awaits approval or if an unexpected signature error
+appears). GeckoBridge never re-signs `.app` bundles or strips quarantine attributes. A full
+app replacement can remove the loader — run `install` again if that happens. The content
+actor lives under `~/Library/Application Support/geckobridge/Extensions/child/`, so ordinary
+bridge updates and reloads need no write access to the app.
 
 ## Install the browser bridge
 
@@ -59,7 +81,16 @@ geckobridge doctor
 Look for **loader installed** beside your browser and check which running
 browser GeckoBridge selected. If several browsers are open, you can
 [set a preferred browser](../configuration/browsers.md#choose-a-browser).
-You can try your first session without installing hooks or a skill.
+For example, these lines from a Zen setup show that the loader is installed
+and the browser answered. Your path and versions will differ.
+
+```text
+✓ Zen: loader installed (/opt/zen-browser-bin)
+...
+✓ bridge running in Zen 1.26b (files 0.6.0)
+```
+
+If you see only the loader line, [check the running browser](../help/troubleshooting.md#browser-not-found).
 
 ## Connect your agent
 
@@ -87,24 +118,10 @@ if your client uses JSON.
 Reconnect your client and check that GeckoBridge appears in its list of MCP
 servers. The island stays hidden until there's activity.
 
-**Next:** [Try your first session](first-session.md).
-
 For an existing installation, see [updates](../help/maintenance.md#update),
 [optional hooks and skills](../integrations/clients.md#hooks-and-skills)
 or [removal](../help/maintenance.md#uninstall).
 
-## macOS
-
-On macOS, open a newly downloaded browser once from Finder before running
-`geckobridge install` so Gatekeeper completes its first-launch check while the app bundle is
-still untouched. To target a specific bundle, pass its `Contents/Resources` folder, for
-example `geckobridge install --browser /Applications/Zen.app/Contents/Resources`.
-The autoconfig loader changes files under `Contents/Resources`, which invalidates
-the app's code signing resource seal (`geckobridge doctor` notes this expected change and
-warns if `com.apple.quarantine` still awaits approval or if an unexpected signature error
-appears). GeckoBridge never re-signs `.app` bundles or strips quarantine attributes. A full
-app replacement can remove the loader — run `install` again if that happens. The content
-actor lives under `~/Library/Application Support/geckobridge/Extensions/child/`, so ordinary
-bridge updates and reloads need no write access to the app.
+**Next:** [Try your first session](first-session.md).
 
 [Back to the wiki](../README.md)
