@@ -10,6 +10,10 @@ protocol, the island, tab access, permissions, downloads, the Codex watcher and 
 real bridge and actor code against small in-memory DOM fixtures; no browser needed. If a
 sandbox blocks child processes, run `npm run build && node --test --test-isolation=none test/*.test.mjs`.
 
+After a build, run `node --test test/documentation.test.mjs` to check local
+links and wiki tables against settings, permission rules, MCP tools and the
+CSS starter. These checks also run in `npm test`.
+
 Bridge tests build the same `ctx` as `main.js` with `bridgeContext()` from
 `test/support/bridge.mjs`: the real modules, plus the fakes you pass in. Because modules call
 each other through `ctx`, a fake replaces the real function everywhere. Tool groups can also
