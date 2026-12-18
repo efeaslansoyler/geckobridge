@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as agentModule from "../browser/Agent.sys.mjs";
+import { bridgeContext } from "./support/bridge.mjs";
 import { importESModule } from "./support/modules.mjs";
 
 class Element {
@@ -11,12 +12,13 @@ class Element {
   listeners = new Map();
   hidden = false;
   textContent = "";
+  value = "";
   width = 0;
   height = 0;
   drawn = 0;
   append(...nodes) {
     for (const n of nodes) {
-      n.parentNode = this;
+      if (typeof n === "object") n.parentNode = this;
       this.children.push(n);
     }
   }
@@ -27,6 +29,9 @@ class Element {
   focus() {}
   contains() {
     return false;
+  }
+  getAttribute(k) {
+    return this.attrs.get(k);
   }
   setAttribute(k, v) {
     this.attrs.set(k, v);
@@ -62,6 +67,12 @@ class Element {
       },
     };
   }
+  get offsetWidth() {
+    return this.getBoundingClientRect().width;
+  }
+  get offsetHeight() {
+    return this.getBoundingClientRect().height;
+  }
   getBoundingClientRect() {
     const w = parseFloat(this.style.width) || 360;
     const h = parseFloat(this.children[0]?.style?.height) || 225;
@@ -92,6 +103,7 @@ function makeWindow(selectedBrowser) {
     devicePixelRatio: 1,
     document: {
       documentElement,
+      getElementById: (id) => documentElement.children.find((el) => el.id === id),
       createElementNS(_ns, tag) {
         const el = new Element();
         el.tagName = tag;
@@ -314,4 +326,106 @@ test("island hover preview pop-out button opens the pop-out for the previewed br
     globalThis.Services = originalServices;
     globalThis.ChromeUtils = originalChromeUtils;
   }
+});
+
+test("live layout changes keep the island, drafts and saved pop-out geometry across windows", async (t) => {
+  const { Services, ChromeUtils } = globalThis;
+  globalThis.Services = { io: { newURI: (x) => x } };
+  globalThis.ChromeUtils = { importESModule };
+  t.after(() => Object.assign(globalThis, { Services, ChromeUtils }));
+  const { Island } = await import("../browser/Island.sys.mjs");
+  const { AgentPip } = await import("../browser/AgentPip.sys.mjs");
+  const { win, documentElement } = makeWindow({});
+  const browser = makeBrowser(win, "layout.test");
+  const saved = { width: 360, right: 40, bottom: 30 };
+  const geometry = { ...saved };
+  const timers = { setTimeout: () => 1, clearTimeout() {} };
+  const pip = new AgentPip({ agentBrowsers: () => [{ browser, agent: { id: "codex" } }] }, timers, geometry);
+  let source = "{}";
+  const ctx = bridgeContext({
+    configPath: "config.jsonc",
+    localFile: (path) => ({ path, exists: () => true, lastModifiedTime: 1, fileSize: source.length }),
+    readTextFile: () => source,
+  });
+  ctx.readConfig();
+  const island = new Island({ onRender: () => pip.refresh() }, timers);
+  ctx.island = island;
+  island.setLayout(ctx.currentConfig().ui.layout);
+  let resize;
+  const observed = new Set();
+  win.ResizeObserver = class {
+    constructor(callback) {
+      resize = callback;
+    }
+    observe(node) {
+      observed.add(node);
+    }
+    disconnect() {
+      observed.clear();
+    }
+  };
+  island.attach(win);
+  pip.attach(win);
+  const [el, popup] = documentElement.children;
+  el.offsetTop = 600;
+  el.offsetLeft = 800;
+  assert(observed.has(el));
+  assert.equal(el.getAttribute("data-geckobridge-layout"), "island");
+  island.recording(browser, "Record", "First step");
+  pip.open(browser);
+  const initial = popup.getBoundingClientRect();
+  const change = (layout) => {
+    source = JSON.stringify({ ui: { layout } });
+    ctx.readConfig();
+    assert.equal(documentElement.children[0], el);
+    assert.equal(el.getAttribute("data-geckobridge-layout"), layout);
+    assert.deepEqual(geometry, saved);
+  };
+  change("corner");
+  assert.equal(el.getAttribute("state"), "recording");
+  assert.equal(popup.getBoundingClientRect().bottom, 590);
+  el.offsetTop = 470;
+  resize([{ target: el }]);
+  assert.equal(popup.getBoundingClientRect().bottom, 460);
+  el.offsetTop = 160;
+  resize([{ target: el }]);
+  assert.equal(popup.getBoundingClientRect().right, 788);
+  assert.deepEqual(geometry, saved);
+  const second = makeWindow({});
+  island.attach(second.win);
+  const other = second.documentElement.children[0];
+  assert.equal(other.attrs.get("data-geckobridge-layout"), "corner");
+  island.askEnded();
+  assert(el.hidden);
+  assert.deepEqual(popup.getBoundingClientRect(), initial);
+  const id = island.ask(browser, "permission", "Continue?", true);
+  const note = el.querySelector(".answer-note");
+  note.value = "Keep this draft";
+  el.listeners.get("mouseenter")[0]();
+  change("sidebar");
+  assert.equal(other.attrs.get("data-geckobridge-layout"), "sidebar");
+  assert.equal(popup.getBoundingClientRect().right, 788);
+  assert.equal(popup.getBoundingClientRect().bottom, initial.bottom);
+  assert(el.attrs.has("previewing"));
+  assert.equal(el.querySelector(".answer-note"), note);
+  assert.equal(note.value, "Keep this draft");
+  const stage = popup.querySelector(".stage");
+  stage.emit("mousedown", { button: 0, target: stage, clientX: 600, clientY: 600, preventDefault() {} });
+  win.emit("mousemove", { clientX: 620, clientY: 580 });
+  assert.equal(popup.getBoundingClientRect().right, 788);
+  assert.deepEqual(geometry, { ...saved, bottom: saved.bottom + 20 });
+  win.emit("mousemove", { clientX: 600, clientY: 600 });
+  win.emit("mouseup");
+  assert.deepEqual(geometry, saved);
+  el.offsetLeft = 300;
+  pip.refresh();
+  assert.equal(popup.getBoundingClientRect().left, 14);
+  assert.equal(popup.getBoundingClientRect().right, 288);
+  change("island");
+  assert.deepEqual(popup.getBoundingClientRect(), initial);
+  island.askEnded(id);
+  win.emit("unload");
+  assert.equal(observed.size, 0);
+  island.destroy();
+  pip.destroy();
 });

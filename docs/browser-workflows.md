@@ -6,6 +6,12 @@ schemas are in [src/tools.ts](../src/tools.ts).
 
 ## Tabs and the island
 
+Right-click a tab and choose **UI layout** to switch between **Island** (top center),
+**Corner** (opens upward from the bottom right) and **Sidebar** (a scrollable right panel).
+The choice is saved as `ui.layout` in [config.jsonc](installation.md) and applies to all
+windows without interrupting work or clearing drafts. All three hide when idle. The
+pop-out moves clear of the corner or sidebar and returns to its saved position afterward.
+
 Hover over the working island to see the running bridge version. **In sync** means it matches
 the version installed on disk. The island never checks npm. **Update pending** waits for
 browser work to finish. **Reload bridge** requests the same safe reload when different files
@@ -17,8 +23,9 @@ automation. When several agents are active, use the arrows or agent icons to
 switch between them.
 
 Hover over the island to see a live preview of the agent's tab with a collapsible
-**Recent steps** bar below it (collapsed by default; click to unfold the last six actions
-with status, target or error, and duration, or click **History ↗** for the full log). Click **Pop out**
+**Recent steps** bar below it. The sidebar expands this list by default. It shows the last
+six actions with status, target or error, and duration. Click **History ↗** for the full log.
+Click **Pop out**
 (or choose **Watch in pop-out** from an agent tab's context menu) to detach a draggable,
 resizable floating view that follows you across tabs and Zen workspaces. The pop-out hides
 automatically when you view the mirrored tab itself, closes if you take over or take back
@@ -32,9 +39,9 @@ to write an optional note for the agent before you give the tab back. The agent 
 to read the page again before it acts. The button is only on the tab you are looking at;
 elsewhere, and to end everything, use **Stop**.
 
-A request opens on the island for a few seconds while you look at its tab, then
-shrinks to one pulsing line so the page stays free. Hover over the line to open
-it again; it stays open while you type a note. When an agent hands you a step,
+The sidebar keeps requests open. In Island and Corner, a request opens for a few seconds
+while you look at its tab, then shrinks to one pulsing line so the page stays free.
+Hover over the line to open it again. It stays open while you type a note. When an agent hands you a step,
 **Cancel** and **Done** stay on the line.
 
 `tabs_context_mcp` separates the caller's tabs, other sessions' agent tabs

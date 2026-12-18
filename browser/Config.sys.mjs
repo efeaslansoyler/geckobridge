@@ -15,6 +15,7 @@ export function config(ctx) {
       ctx.pip?.localize();
     }
     ctx.island?.setMode(current.mode);
+    if (current.ui.layout !== previous.ui.layout) ctx.island?.setLayout(current.ui.layout);
     if (
       current.language !== previous.language ||
       current.shortcuts.stop !== previous.shortcuts.stop ||

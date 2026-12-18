@@ -634,6 +634,22 @@ test("session menu pins explicit fixture tabs even when native context points el
   clean().listeners.get("command")();
   assert.equal(settings.container, "Agent");
   const rebuild = () => h.context.prepareTabMenu(win, [h.tabs.get(tabId)]);
+  const layoutMenu = menu.find((node) => node.getAttribute("label") === "UI layout");
+  const layouts = () => layoutMenu.children[0].children;
+  assert.deepEqual(
+    layouts().map((item) => item.getAttribute("label")),
+    ["Island", "Corner", "Sidebar"],
+  );
+  for (const [index, layout] of ["island", "corner", "sidebar"].entries()) {
+    assert.equal(layouts()[index].getAttribute("type"), "radio");
+    layouts()[index].listeners.get("command")();
+    rebuild();
+    assert.equal(settings.ui.layout, layout);
+    assert.deepEqual(
+      layouts().filter((item) => item.attrs.has("checked")),
+      [layouts()[index]],
+    );
+  }
   rebuild();
   assert.equal(clean().getAttribute("checked"), "true");
   clean().listeners.get("command")();

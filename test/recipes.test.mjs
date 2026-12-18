@@ -336,10 +336,10 @@ test("Play zooms in around the element and keeps it in the frame", async () => {
   const { zoomOn } = await import("../browser/RecordingReview.sys.mjs");
   assert.deepEqual(zoomOn(undefined), { backgroundSize: "contain", backgroundPosition: "center" });
   const small = zoomOn({ x: 0.02, y: 0.01, width: 0.03, height: 0.02, aspect: 0.6 });
-  assert.equal(small.backgroundSize, `${Math.round((290 / 0.6) * 3)}px auto`);
+  assert.equal(small.backgroundSize, "290% auto");
   assert.equal(small.backgroundPosition, "0.0% 0.0%");
   assert.deepEqual(zoomOn({ x: 0.2, y: 0.3, width: 0.6, height: 0.4, aspect: 0.6 }), {
-    backgroundSize: `${Math.round(290 / 0.6)}px auto`,
+    backgroundSize: "96.6% auto",
     backgroundPosition: "50.0% 50.0%",
   });
 });

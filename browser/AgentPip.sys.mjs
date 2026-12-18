@@ -461,6 +461,8 @@ export class AgentPip {
           startWidth: rect.width || this.#geometry.width,
           startLeft: rect.left,
           startTop: rect.top,
+          right: this.#geometry.right,
+          bottom: this.#geometry.bottom,
         };
         el.toggleAttribute("resizing", true);
       } else {
@@ -470,6 +472,7 @@ export class AgentPip {
           startY: e.clientY,
           right: bounds.right - rect.right,
           bottom: bounds.bottom - rect.bottom,
+          saved: { ...this.#geometry },
         };
         el.toggleAttribute("dragging", true);
       }
@@ -493,16 +496,20 @@ export class AgentPip {
           MIN_WIDTH,
           Math.min(maxAllowed, Math.round(parts.resize.startWidth + (e.clientX - parts.resize.startX))),
         );
-        const nextHeight = Math.round(nextWidth * clampedAspect);
+        const delta = nextWidth - parts.resize.startWidth;
         this.#geometry.width = nextWidth;
-        this.#geometry.right = bounds.right - (parts.resize.startLeft + nextWidth);
-        this.#geometry.bottom = bounds.bottom - (parts.resize.startTop + nextHeight);
+        this.#geometry.right = Math.max(MARGIN, parts.resize.right - delta);
+        this.#geometry.bottom = Math.max(MARGIN, parts.resize.bottom - Math.round(delta * clampedAspect));
         this.#place(win, parts);
       } else if (parts.drag) {
-        const dx = e.clientX - parts.drag.startX;
-        const dy = e.clientY - parts.drag.startY;
-        this.#geometry.right = parts.drag.right - dx;
-        this.#geometry.bottom = parts.drag.bottom - dy;
+        const { startX, startY, right, bottom, saved } = parts.drag;
+        // why: Dragging against a card or returning to the starting point must not save the card's offset.
+        const moved = (start, original, delta, limit) =>
+          !delta || (start > original && delta > 0)
+            ? original
+            : Math.max(MARGIN, Math.min(limit - MARGIN, start - delta));
+        this.#geometry.right = moved(right, saved.right, e.clientX - startX, bounds.width - el.offsetWidth);
+        this.#geometry.bottom = moved(bottom, saved.bottom, e.clientY - startY, bounds.height - el.offsetHeight);
         this.#place(win, parts);
       }
     };
@@ -703,18 +710,30 @@ export class AgentPip {
   #place(win, parts) {
     const bounds = this.#bounds(win);
     if (!bounds) return;
-    const width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, bounds.width - MARGIN * 2, this.#geometry.width));
     const aspect = parts.canvas.width && parts.canvas.height ? parts.canvas.height / parts.canvas.width : 10 / 16;
-    const height = Math.round(width * Math.max(0.45, Math.min(0.85, aspect)));
+    const ratio = Math.max(0.45, Math.min(0.85, aspect));
+    let width = Math.min(MAX_WIDTH, bounds.width - MARGIN * 2, Math.max(MIN_WIDTH, this.#geometry.width));
+    let right = MARGIN;
+    let bottom = MARGIN;
+    const island = win.document.getElementById("geckobridge-island");
+    const layout = island && !island.hidden && island.getAttribute("data-geckobridge-layout");
+    if (layout === "corner" || layout === "sidebar") {
+      // why: Offsets exclude the slide-in animation. Reserve space without changing the saved drag position.
+      const above = bounds.bottom - island.offsetTop + 10;
+      const beside = bounds.right - island.offsetLeft + 12;
+      if (layout === "corner" && above + Math.round(width * ratio) + MARGIN <= bounds.height) bottom = above;
+      else {
+        right = beside;
+        width = Math.min(width, bounds.width - right - MARGIN);
+      }
+    }
+    const height = Math.min(Math.round(width * ratio), bounds.height - MARGIN * 2);
+    parts.el.style.visibility = height > 0 ? "" : "hidden";
+    if (height <= 0) return;
     parts.el.style.width = `${width}px`;
     parts.stage.style.height = `${height}px`;
-    const maxRight = Math.max(MARGIN, bounds.width - width - MARGIN);
-    const maxBottom = Math.max(MARGIN, bounds.height - height - MARGIN);
-    const right = Math.max(MARGIN, Math.min(maxRight, this.#geometry.right));
-    const bottom = Math.max(MARGIN, Math.min(maxBottom, this.#geometry.bottom));
-    this.#geometry.width = width;
-    this.#geometry.right = right;
-    this.#geometry.bottom = bottom;
+    right = Math.max(right, Math.min(bounds.width - width - MARGIN, this.#geometry.right));
+    bottom = Math.max(bottom, Math.min(bounds.height - height - MARGIN, this.#geometry.bottom));
     parts.el.style.left = `${Math.round(bounds.right - width - right)}px`;
     parts.el.style.top = `${Math.round(bounds.bottom - height - bottom)}px`;
   }

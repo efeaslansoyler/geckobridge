@@ -19,6 +19,8 @@ change tool names, parameters or results.
 
 ### Added
 
+- Choose the top-center island, bottom-right corner or right sidebar from the tab menu or
+  `ui.layout` in `config.jsonc`. The agent pop-out moves out of the way automatically.
 - On macOS, `geckobridge doctor` reports Gatekeeper quarantine and `codesign` status for
   loaded `.app` bundles (distinguishing the expected autoconfig resource-seal change from
   unexpected signature errors), and `geckobridge install` avoids modifying a newly downloaded

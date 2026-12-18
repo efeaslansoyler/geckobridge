@@ -117,6 +117,10 @@ test("island mini timeline records up to 6 live steps newest-first, formats dura
     assert(!el.attrs.has("timeline-open"));
     assert.equal(list.children.length, 0);
     assert.equal(el.querySelector(".tl-toggle").textContent, "▸ Recent steps (6)");
+    island.setLayout("sidebar");
+    assert.equal(list.children.length, 6);
+    island.setLayout("island");
+    assert.equal(list.children.length, 0);
 
     el.querySelector(".tl-toggle").listeners.get("click")({ stopPropagation() {} });
     assert(timeline.attrs.has("open"));
@@ -148,6 +152,8 @@ test("island mini timeline records up to 6 live steps newest-first, formats dura
     assert(!timeline.attrs.has("open"));
     assert.equal(list.children.length, 0);
 
+    island.setLayout("sidebar");
+    assert(!timeline.attrs.has("open"));
     island.release(browser);
     assert.equal(island.stepsOf(browser).length, 0);
     assert(!timeline.attrs.has("has-steps"));

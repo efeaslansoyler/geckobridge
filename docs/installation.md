@@ -70,6 +70,7 @@ keys. Your own comments and formatting are replaced. Run `geckobridge config` or
 geckobridge config path                     # active file
 geckobridge config --json                   # effective settings with defaults
 geckobridge config edit                     # VISUAL, then EDITOR, then vi or Notepad
+geckobridge config set ui.layout corner
 geckobridge config get notifications.when
 geckobridge config set notifications.when always
 geckobridge config set shortcuts.pick null
@@ -84,6 +85,7 @@ menu under **Agent settings → Show config file…**.
 | Setting | Default | Choices |
 |---|---|---|
 | `language` | `auto` | Follow the browser and shell locales or force `en` or `tr` for both |
+| `ui.layout` | `island` | [Agent overlay](browser-workflows.md#tabs-and-the-island) at the top center (`island`), bottom right (`corner`) or along the right edge (`sidebar`) |
 | `notifications.enabled`, `notifications.when` | `true`, `background` | Disable desktop alerts or use `always` to include focused windows |
 | `shortcuts.stop`, `shortcuts.pick` | `Ctrl+Shift+Escape`, `Ctrl+Shift+F` | Use a modifier and key such as `Alt+Shift+S` or `Meta+Shift+K`. Set either to `null` or `""` to disable it |
 | `timeouts.approvalSeconds` | `120` | Wait 15–600 seconds for approval |
