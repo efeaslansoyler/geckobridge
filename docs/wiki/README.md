@@ -1,44 +1,65 @@
 # GeckoBridge Wiki
 
-New to GeckoBridge? Start with the [introduction](getting-started/introduction.md),
-[install the bridge](getting-started/installation.md) and
-[try your first session](getting-started/first-session.md) on a public page.
+Start with a public page, then decide which tabs, accounts and actions to
+share with your agent.
+
+## Getting started
+
+1. [Introduction](getting-started/introduction.md) — choose between a pick, a new tab and a shared tab.
+2. [Installation](getting-started/installation.md) — check your [browser](../browser-compatibility.md), install the bridge and connect your client.
+3. [Your first session](getting-started/first-session.md) — try a task, review it and take back the tab.
 
 ## Using GeckoBridge
 
 | I want to… | Guide |
 |---|---|
-| Watch an agent while I keep browsing | [The agent island](usage/island.md) |
+| Watch an agent while I keep browsing | [The island and pop-out](usage/island.md) |
 | Sign in myself or stop automation | [Take control](usage/island.md#take-control) |
-| Share a tab or revoke access | [Working with tabs](getting-started/first-session.md#take-back-or-share-a-tab) |
-| Show a layout problem to my agent | [Element picker](sharing/element-picker.md) |
-| Teach my agent a sequence of steps | [Recording recipes](../browser-workflows.md#send-an-element-or-a-recipe) |
-| Check what happened on a tab | [Activity history](getting-started/first-session.md#review-the-work) |
+| Grant or revoke access | [Working with tabs](usage/tabs.md) |
+| Coordinate two conversations | [Multiple agents](usage/tabs.md#work-with-multiple-agents) |
+| Check what happened on a tab | [Activity history](usage/tabs.md#review-activity) |
 
-## Configuration and customization
+## Showing your agent
 
-- [Settings and keyboard shortcuts](../installation.md#settings)
-- [Browser selection, profiles and containers](../browsers.md)
+- [Pick an element or region](sharing/element-picker.md)
+- [Send a pick to a conversation](integrations/clients.md#send-a-pick-to-a-conversation)
+- [Record, reuse and manage recipes](sharing/recipes.md)
+
+## Configuration
+
+- [Find and edit your config](configuration/settings.md) · [All options](configuration/settings.md#all-options)
+- [Browser selection and profiles](configuration/browsers.md) · [Containers and Zen workspaces](configuration/browsers.md#containers-and-zen-workspaces)
+- [Keyboard shortcuts](configuration/settings.md#keyboard-shortcuts) · [Notifications](configuration/settings.md#notifications)
+
+## Customization
+
 - [Island, Corner and Sidebar](usage/island.md#move-the-island)
-- [Colors and corners with user.css](../installation.md#customize-the-island-and-pop-out)
+- [Style with user.css](customization/themes.md) · [Theme examples](customization/themes.md#theme-examples)
 
 ## Permissions and privacy
 
-- [What agents can access](getting-started/introduction.md#choose-what-to-share)
-- [Approval modes](../permissions.md#permission-modes) and [custom permissions](../permissions.md#custom-rules)
-- [Block or allow sites](../permissions.md#site-rules)
-- [Unattended browsing](../permissions.md#autonomous-browser-modes)
+- [What agents can access and what stays on disk](permissions/privacy.md)
+- [Approvals and requests](permissions/approvals.md) · [Custom permissions](permissions/approvals.md#customize-individual-actions)
+- [Site rules](permissions/sites.md) · [Autonomous browsing](permissions/approvals.md#autonomous-browsing)
 
-## Integrations and advanced usage
+## Integrations
 
-- [Connect your agent](getting-started/installation.md#connect-your-agent) and [set up hooks](../installation.md#connect-your-mcp-client)
-- [Clipboard and extensions](../browser-workflows.md#clipboard-and-extensions) and [downloads](../browser-workflows.md#downloads)
-- [Screenshots, video, network inspection and Web Vitals](../browser-diagnostics.md)
+[Claude Code](integrations/clients.md#claude-code) · [Codex](integrations/clients.md#codex) ·
+[T3 Code](integrations/clients.md#t3-code) · [OpenCode](integrations/clients.md#opencode) ·
+[Other MCP clients](integrations/clients.md#other-mcp-clients) · [Hooks and skills](integrations/clients.md#hooks-and-skills)
+
+## Advanced usage
+
+- [Screenshots, PDF and video](advanced/capture.md) · [Downloads](advanced/capture.md#downloads) · [Clipboard and extensions](advanced/capture.md#clipboard-and-extensions)
+- [Mobile emulation and accessibility](advanced/inspection.md) · [Local Web Vitals](advanced/inspection.md#local-web-vitals)
+- [Network inspection and HAR](advanced/network.md) · [Block or mock requests](advanced/network.md#block-or-mock-a-request)
 
 ## Help
 
-- [Supported browsers and known limits](../browser-compatibility.md)
-- [First session troubleshooting](getting-started/first-session.md#if-the-exercise-didnt-work)
-- [Update](../installation.md#update), [migrate](../installation.md#migrating-from-zen-browser-mcp) or [uninstall](../installation.md#uninstall)
+- [FAQ](help/faq.md) · [Troubleshooting](help/troubleshooting.md)
+- [Update](help/maintenance.md) · [Migrate](help/maintenance.md#migrate-from-zen-browser-mcp) · [Uninstall](help/maintenance.md#uninstall)
 
-See [all documentation](../README.md) for technical references and contributor guides.
+## Reference
+
+[CLI commands](reference/cli.md) · [MCP tools](reference/tools.md) ·
+[Environment variables and files](reference/files.md) · [Technical and contributor guides](../README.md)

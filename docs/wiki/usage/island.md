@@ -52,4 +52,6 @@ immediately, even during a task.
 | Corner | Bottom right, opens upward | Keep the top of the page clear. |
 | Sidebar | Right edge | Keep requests open and recent steps expanded. |
 
-All three hide when idle. You can also [change the colors and corners](../../installation.md#customize-the-island-and-pop-out).
+All three hide when idle. You can also [change the colors and corners](../customization/themes.md).
+
+[Back to the wiki](../README.md)

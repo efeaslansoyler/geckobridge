@@ -21,7 +21,7 @@ live access to the tab.
    send a follow-up in that conversation.
 
 If your conversation is missing, choose **Clipboard** and paste the pick
-into the chat yourself. See [delivery by client](../../browser-workflows.md#send-an-element-or-a-recipe)
+into the chat yourself. See [delivery by client](../integrations/clients.md)
 for hooks and other delivery options.
 
 ## Pick the right area
@@ -60,5 +60,7 @@ Check the highlighted area and the destination before sending. A small crop
 can still include private text, and the URL can contain account details.
 Choose **Cancel** to leave without sending.
 
-To let the agent interact with the page, [share the tab](../getting-started/first-session.md#take-back-or-share-a-tab)
+To let the agent interact with the page, [share the tab](../usage/tabs.md)
 separately.
+
+[Back to the wiki](../README.md)

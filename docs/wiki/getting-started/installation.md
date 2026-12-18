@@ -47,7 +47,7 @@ geckobridge doctor
 
 Look for **loader installed** beside your browser and check which running
 browser GeckoBridge selected. If several browsers are open, you can
-[set a preferred browser](../../browsers.md#which-browser-a-session-uses).
+[set a preferred browser](../configuration/browsers.md#choose-a-browser).
 You can try your first session without installing hooks or a skill.
 
 ## Connect your agent
@@ -78,6 +78,8 @@ servers. The island stays hidden until there's activity.
 
 **Next:** [Try your first session](first-session.md).
 
-For an existing installation, see [updates](../../installation.md#update),
-[optional hooks and skills](../../installation.md#connect-your-mcp-client)
-or [removal](../../installation.md#uninstall).
+For an existing installation, see [updates](../help/maintenance.md#update),
+[optional hooks and skills](../integrations/clients.md#hooks-and-skills)
+or [removal](../help/maintenance.md#uninstall).
+
+[Back to the wiki](../README.md)

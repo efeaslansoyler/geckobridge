@@ -22,8 +22,8 @@ By default, new agent tabs use your browser profile. If you're signed in to a
 site, the agent may be signed in there too. Keeping a tab private still lets the
 agent open the same site in its own tab with your login.
 
-For a different set of logins, use a [separate profile or container](../../browsers.md#browser-modes).
-To keep a site off limits, [block its domain](../../permissions.md#site-rules).
+For a different set of logins, use a [separate profile or container](../configuration/browsers.md).
+To keep a site off limits, [block its domain](../permissions/sites.md).
 
 ## Stay in control
 
@@ -33,7 +33,9 @@ over a tab to sign in yourself or stop all browser automation with
 
 The default permission mode lets agents click and type without prompting for
 every action. Some buttons can place an order or send a message with a single
-click. Choose [ask mode](../../permissions.md#permission-modes) if you want to
+click. Choose [ask mode](../permissions/approvals.md) if you want to
 review clicks before they happen.
 
 **Next:** [Install GeckoBridge](installation.md) or [try your first session](first-session.md).
+
+[Back to the wiki](../README.md)

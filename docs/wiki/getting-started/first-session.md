@@ -39,8 +39,10 @@ agent to request the tab and review the request in the browser.
 |---|---|
 | The agent answered without opening a tab | Check that your client lists GeckoBridge as a connected MCP server. Reconnect it and ask the agent to use GeckoBridge again. |
 | No browser connected | Fully quit and reopen the browser, then [check the installation](installation.md#check-the-browser). |
-| A different browser opened the page | [Choose a browser and profile](../../browsers.md#which-browser-a-session-uses), then reconnect the client. |
+| A different browser opened the page | [Choose a browser and profile](../configuration/browsers.md#choose-a-browser), then reconnect the client. |
 | The page opened but you missed the island | Check **Agent history** on that tab. The island appears again on the next request. |
 
 **Next:** [Watch and control your agent](../usage/island.md) or
 [send it part of a page](../sharing/element-picker.md).
+
+[Back to the wiki](../README.md)
