@@ -7,15 +7,7 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
-### Changed
-
-- Manage per-site permissions, language, notifications, shortcuts, approval timeouts and activity
-  logging in commented `config.jsonc` with an editor schema, new CLI commands and tab menu controls.
-  Existing `config.json` is read until the first write. Startup now defaults to asking in every mode.
-  Move `browser.launch` from `permissions.jsonc` to `launch` in `config.jsonc`.
-- Report when no browser is running and suggest `geckobridge doctor` instead of trying the old
-  shared socket. Explicit `GECKOBRIDGE_SOCKET` overrides still work.
-- Prefix messages delivered to T3 Code with `[geckobridge]` instead of `[zen]`.
+## [0.6.0] - 2026-12-18
 
 ### Added
 
@@ -29,6 +21,22 @@ change tool names, parameters or results.
   loaded `.app` bundles (distinguishing the expected autoconfig resource-seal change from
   unexpected signature errors), and `geckobridge install` avoids modifying a newly downloaded
   `.app` that still awaits first Gatekeeper approval (#143).
+
+### Changed
+
+- Manage per-site permissions, language, notifications, shortcuts, approval timeouts and activity
+  logging in commented `config.jsonc` with an editor schema, new CLI commands and tab menu controls.
+  Existing `config.json` is read until the first write.
+- **Breaking:** Browser startup now defaults to asking in every mode. Move `browser.launch`
+  from `permissions.jsonc` to `launch` in `config.jsonc` (`ask`, `allow` or `deny`). Replace
+  `geckobridge config launch default` with `geckobridge config launch ask`.
+- Report when no browser is running and suggest `geckobridge doctor` instead of trying the old
+  shared socket. Explicit `GECKOBRIDGE_SOCKET` overrides still work.
+- Prefix messages delivered to T3 Code with `[geckobridge]` instead of `[zen]`.
+
+### Fixed
+
+- Reload network filters with the bridge so updates take effect without restarting the browser.
 
 ## [0.5.0] - 2026-12-17
 
@@ -449,7 +457,8 @@ the commit log.
 - Auto/ask modes, sensitive sites, the activity log, the CLI and package layout, README and
   MIT license.
 
-[Unreleased]: https://github.com/efeaslansoyler/geckobridge/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/efeaslansoyler/geckobridge/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/efeaslansoyler/geckobridge/compare/v0.2.0...v0.3.0
