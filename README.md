@@ -142,6 +142,10 @@ trust boundary. Report vulnerabilities privately as described in [SECURITY.md](S
 
 ## Documentation
 
+Start with the [GeckoBridge Wiki](docs/wiki/README.md) for a walkthrough of
+your [first session](docs/wiki/getting-started/first-session.md), the
+[island](docs/wiki/usage/island.md) and the [element picker](docs/wiki/sharing/element-picker.md).
+
 | Guide | What it covers |
 |---|---|
 | [Installation](docs/installation.md) | Requirements, clients, hooks, the skill, updates and removal |
