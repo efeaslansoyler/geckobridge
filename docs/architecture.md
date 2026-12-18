@@ -5,7 +5,7 @@ Zen or Firefox-based browser with your window and logins. Input reaches pages as
 trusted events through the page actor without starting the remote agent or WebDriver.
 
 ```
-MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser/main.js (browser parent process)
+MCP client ──stdio──▶ src/server.ts ──local link───▶ browser/main.js (browser parent process)
 (Claude, Codex…)      tool schemas,     $XDG_RUNTIME_DIR/   ├─ Island.sys.mjs   status island, prompts
                       agent identity    geckobridge/<id>.sock  ├─ TabMenu, Picks   tab menu, element picker
                                                             ├─ *Tools.sys.mjs   tool implementations
@@ -32,7 +32,7 @@ MCP client ──stdio──▶ src/server.ts ──Unix socket──▶ browser
 | `elevated-files.ts` | Checks loader paths and writes or removes files with sudo or Windows UAC when required |
 | `processes.ts` | Checks whether a process is alive for instance discovery, profile cleanup and OpenCode sockets |
 | `install.ts`, `doctor.ts`, `config.ts` | Loader installation, health checks, `~/.config/geckobridge/config.jsonc` |
-| `config-file.ts` | Reads and writes `config.jsonc` while keeping its comments, falls back to a legacy `config.json`, and refreshes the editor schema next to it |
+| `config-file.ts` | Reads and writes `config.jsonc` with standard comments, falls back to a legacy `config.json`, and refreshes the editor schema next to it |
 | `legacy.ts` | `doctor` findings for what `zen-browser-mcp` left behind (loader, hooks, skill, client entries), each with the command that resolves it |
 | `mac-child.ts`, `mac-signing.ts` | macOS only: staging immutable child-actor snapshots outside the `.app` bundle; read-only Gatekeeper quarantine and `codesign` checks that `install` and `doctor` use |
 | `codex-watch.ts` | Watches the Codex service and connects open Codex conversations (see [codex.md](codex.md)) |
@@ -255,9 +255,9 @@ The CLI and browser share the [settings](installation.md#settings) format in
 `Config.sys.mjs` reads the current file and chooses the most specific applicable
 `sites.overrides` template before applying autonomous restrictions.
 
-- **Operations and templates** (`Policy.sys.mjs`, shared with the CLI): every tool call is an
-  operation (`operationOf`: a tool, or `tool.action` for `computer`, `clipboard`,
-  `extensions`, `browser_settings`, `handle_dialog`, `network_capture`, `recipes`), plus `submit`,
+- **Operations and templates** (`Policy.sys.mjs`, shared with the CLI): calls map to operations (`operationOf`: a tool, or `tool.action` for `computer`, `clipboard`,
+  `extensions`, `browser_settings`, `handle_dialog`, `network_capture`, `network_control`,
+  `cookies`, `storage`, `record`, `recipes`), plus `submit`,
   `secret_field` and `request_tab.agent_tab`. A mode gives each one a rule: `allow`, `ask` or
   `deny`. The `ask` and `auto` columns of `SECTIONS` are the built-in templates; `custom`
   reads `permissions.jsonc` (a base template plus the user's rules, parsed by
@@ -282,7 +282,7 @@ The CLI and browser share the [settings](installation.md#settings) format in
 
 ## Sending to a session (browser → agent)
 
-Element picks (Ctrl+Shift+F or the page menu; Ctrl/Cmd-click or Shift-click selects up to 8 elements; the island
+Element picks (Ctrl+Shift+F or the page menu; click to add or remove up to eight items; the island
 asks for a note and a target session) and recipes the user recorded go through
 `Inbox.sys.mjs`:
 
@@ -376,7 +376,7 @@ works; a call refused by a hold says to start one instead of retrying. A hold wa
 ## Other files at runtime
 
 - `$XDG_RUNTIME_DIR/geckobridge.log`: bridge errors (the browser's stderr goes nowhere).
-- `~/.local/state/geckobridge/activity.jsonl`: one line per tool call (time, tool, tab, site, session name, island label, action description, destination, error); rotated at 5 MB. The tab menu's **Agent history** reads its tail (`ActivityView.sys.mjs`); **Full history…** renders it to `$XDG_RUNTIME_DIR/geckobridge-history.html` (0600) with every field HTML-escaped and opens it in a new user tab.
+- `~/.local/state/geckobridge/activity.jsonl`: one line per tool call (time, tool, tab, site, session name, island label, action description, destination, error); rotated at `activity.maxSizeMB` (5 MB by default) when logging is enabled. The tab menu's **Agent history** reads its tail (`ActivityView.sys.mjs`); **Full history…** renders it to `$XDG_RUNTIME_DIR/geckobridge-history.html` (0600) with every field HTML-escaped and opens it in a new user tab.
 - `$XDG_RUNTIME_DIR/geckobridge-picks/`: pick screenshots (last 20).
 
 ## Frames

@@ -62,7 +62,7 @@ Unchecking the item clears the name. New tabs then use your logins by default.
 
 ## Starting the browser on demand
 
-On Linux and macOS, a tool call can open the selected browser when it isn't running. With
+On Linux, macOS and Windows, a tool call can open the selected browser when it isn't running. With
 automatic selection and no running browser, it opens the first installed one it finds (Zen
 first) with its default profile. The browser needs the loader installed.
 

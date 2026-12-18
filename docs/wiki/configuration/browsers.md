@@ -56,9 +56,9 @@ to restore the respective defaults.
 
 ## Start a closed browser
 
-On Linux and macOS, the client can ask to open the browser on demand.
+On Linux, macOS and Windows, the client can ask to open the browser on demand.
 Choose **Open** for one launch or **Always open** to remember it.
-Use `geckobridge config launch ask` to restore the prompt. On Windows,
-start the browser yourself. See [startup details](../../browsers.md#starting-the-browser-on-demand).
+Use `geckobridge config launch ask` to restore the prompt.
+See [startup details](../../browsers.md#starting-the-browser-on-demand).
 
 [Back to the wiki](../README.md)
