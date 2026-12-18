@@ -35,7 +35,7 @@ CLS has no unit. A missing value doesn't mean zero. Browser support,
 visibility and recent interactions affect what's available.
 
 These measurements describe this page load on your machine. See
-[diagnostic details](../../browser-diagnostics.md#local-web-vitals) and
-[browser compatibility](../../browser-compatibility.md).
+[diagnostic details](../reference/diagnostics.md#local-web-vitals) and
+[browser compatibility](../getting-started/compatibility.md).
 
 [Back to the wiki](../README.md)

@@ -21,7 +21,7 @@ between frames. Encoding requires ffmpeg on the browser process's PATH.
 Wait for encoding to finish before opening the file.
 
 PDFs and videos are temporary. Copy the result to a folder you want to
-keep within about five minutes. See [capture limits](../../browser-diagnostics.md#reload-pdf-and-tab-video).
+keep within about five minutes. See [capture limits](../reference/diagnostics.md#reload-pdf-and-tab-video).
 
 ## Downloads
 
@@ -42,6 +42,6 @@ workflow.
 
 The built-in interactive modes ask separately for clipboard actions.
 Check the destination before approving a paste. Copying can replace
-clipboard contents shared with other apps. See [extension controls](../../browser-workflows.md#clipboard-and-extensions).
+clipboard contents shared with other apps. See [extension controls](../reference/workflows.md#clipboard-and-extensions).
 
 [Back to the wiki](../README.md)

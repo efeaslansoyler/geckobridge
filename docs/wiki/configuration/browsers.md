@@ -30,6 +30,11 @@ Reconnect the client. To return to automatic selection, run
 same browser, check the client's [arguments and environment](../reference/files.md).
 They take priority over your settings.
 
+You can also use the installation folder containing `application.ini`
+as the browser name. The profile can be a registered name or an absolute
+directory. A running, unregistered profile also matches its folder name.
+An existing session stays with its browser and reports replacement.
+
 ## Use a dedicated profile
 
 Run `geckobridge config browser-mode agent` and reconnect. Sign in only to
@@ -49,6 +54,9 @@ agent tabs in clean container**. New agent tabs use a container called
 History and extensions still belong to the profile. Tabs in the same
 container can share logins with one another.
 
+Set a custom container with `geckobridge config container Work`. For a
+single clean tab, ask the agent to open one with `clean: true`.
+
 In Zen, use `geckobridge config workspace Agents` to keep new agent tabs in
 a separate space. A workspace organizes tabs without separating accounts.
 Use `geckobridge config workspace current` or `geckobridge config container off`
@@ -59,6 +67,14 @@ to restore the respective defaults.
 On Linux, macOS and Windows, the client can ask to open the browser on demand.
 Choose **Open** for one launch or **Always open** to remember it.
 Use `geckobridge config launch ask` to restore the prompt.
-See [startup details](../../browsers.md#starting-the-browser-on-demand).
+With automatic selection and no running browser, the first detected
+installation (Zen first) opens with its default profile. It needs the loader.
+If your client can't display the prompt, open the browser manually or
+choose a startup rule.
+
+Use `geckobridge config launch allow` to start automatically or
+`geckobridge config launch deny` to prevent startup. This setting applies
+in every mode. Old `browser.launch` entries in `permissions.jsonc` are
+ignored. See [visible startup in Codex](../../development/integrations/codex.md#starting-a-visible-browser-from-codex).
 
 [Back to the wiki](../README.md)

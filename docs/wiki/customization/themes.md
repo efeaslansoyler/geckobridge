@@ -46,6 +46,22 @@ buttons in both their normal and hovered states.
 }
 ```
 
+### High contrast
+
+Use a black surface, white text and square corners. The lighter hover
+color makes it easier to see which control is under the pointer.
+
+```css
+:root {
+  --geckobridge-surface: #000000;
+  --geckobridge-text: #ffffff;
+  --geckobridge-fill: #242424;
+  --geckobridge-fill-hover: #505050;
+  --geckobridge-line: #ffffff;
+  --geckobridge-radius: 0px;
+}
+```
+
 ## Supported tokens
 
 | Token | Controls |

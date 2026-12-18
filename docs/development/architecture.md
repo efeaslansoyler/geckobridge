@@ -35,7 +35,7 @@ MCP client ──stdio──▶ src/server.ts ──local link───▶ brows
 | `config-file.ts` | Reads and writes `config.jsonc` with standard comments, falls back to a legacy `config.json`, and refreshes the editor schema next to it |
 | `legacy.ts` | `doctor` findings for what `zen-browser-mcp` left behind (loader, hooks, skill, client entries), each with the command that resolves it |
 | `mac-child.ts`, `mac-signing.ts` | macOS only: staging immutable child-actor snapshots outside the `.app` bundle; read-only Gatekeeper quarantine and `codesign` checks that `install` and `doctor` use |
-| `codex-watch.ts` | Watches the Codex service and connects open Codex conversations (see [codex.md](codex.md)) |
+| `codex-watch.ts` | Watches the Codex service and connects open Codex conversations (see [codex.md](integrations/codex.md)) |
 | `codex-hooks.ts`, `codex-relay.ts`, `delivery.ts` | Codex lifecycle hooks (fallback), per-thread receiver, `codex queue` and `t3 thread send` delivery |
 | `hooks.ts` | `hooks install`: prompt hooks for Claude Code and Antigravity CLI, plus the Codex hooks and the OpenCode plugin |
 | `opencode.ts` | The OpenCode plugin (push socket and `chat.message`) and the MCP process's push to it |
@@ -186,7 +186,7 @@ when the selected instance has no queued picks.
 
 - Every request carries a `session`. For Claude and generic clients it is the MCP process
   UUID. Codex sends the conversation id in each tool call's `_meta.threadId`, so Codex calls
-  use `codex:<thread>` when the metadata supplies a valid ID. See [Codex integration](codex.md).
+  use `codex:<thread>` when the metadata supplies a valid ID. See [Codex integration](integrations/codex.md).
 - A session sees and touches only the tabs it is a member of: the ones it opened, joined, or
   the user handed to it from the tab menu (`givenByUser`). A tab can have several members.
   `tabs_context_mcp` also lists the tabs other sessions work in (`agentTabs`) and the user's
@@ -250,14 +250,15 @@ when the selected instance has no queued picks.
 
 ## Permissions
 
-The CLI and browser share the [settings](installation.md#settings) format in
+The CLI and browser share the [settings](../wiki/configuration/settings.md) format in
 `SiteRules.sys.mjs`. Its schema supplies the canonical comments, defaults and validation.
 `Config.sys.mjs` reads the current file and chooses the most specific applicable
 `sites.overrides` template before applying autonomous restrictions.
 
-- **Operations and templates** (`Policy.sys.mjs`, shared with the CLI): calls map to operations (`operationOf`: a tool, or `tool.action` for `computer`, `clipboard`,
+- **Operations and templates** (`Policy.sys.mjs`, shared with the CLI): `operationOf` maps a call
+  to a tool or a specific operation for `computer`, `clipboard`,
   `extensions`, `browser_settings`, `handle_dialog`, `network_capture`, `network_control`,
-  `cookies`, `storage`, `record`, `recipes`), plus `submit`,
+  `cookies`, `storage`, `record` and `recipes`. Additional checks include `submit`,
   `secret_field` and `request_tab.agent_tab`. A mode gives each one a rule: `allow`, `ask` or
   `deny`. The `ask` and `auto` columns of `SECTIONS` are the built-in templates; `custom`
   reads `permissions.jsonc` (a base template plus the user's rules, parsed by
@@ -294,7 +295,7 @@ asks for a note and a target session) and recipes the user recorded go through
      flag on the client's own process, declares `claude/channel` and forwards events as
      `notifications/claude/channel`. Claude Code ignores the flag in `-p` mode and under the
      Agent SDK (stream-json input, e.g. T3 Code), so those sessions have no push path.
-   - **Codex** through `codex queue` (see [codex.md](codex.md)).
+   - **Codex** through `codex queue` (see [codex.md](integrations/codex.md)).
    - **T3 Code** threads (`T3CODE_THREAD_ID` and `T3CODE_CLI_PATH` in the environment) through
      `t3 thread send <thread> -`: the message arrives as the thread's next turn, marked as
      coming from zen. Agents started inside a T3 session (from an agent's shell or T3's terminal)

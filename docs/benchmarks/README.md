@@ -2,7 +2,7 @@
 
 On November 20, 2026, we ran Codex attempts on three browser tools using
 the same Zen build: five per tool and task. The suite tests browser tool usage
-on local fixtures. See [feature comparison](feature-comparison.md) for
+on local fixtures. See [feature comparison](comparison.md) for
 differences in how the tools connect to a browser and work with the user.
 
 ## Results
@@ -39,8 +39,8 @@ snapshot in the same call, so a lookup takes one MCP call. Its earlier run
 (revision 84b4b25) used separate tab, navigation and read calls and had a
 median input of 92.7k.
 
-Per-attempt data: [first run](benchmarks/codex-zen-2026-11-20.jsonl) and
-[zen-browser-mcp rerun](benchmarks/codex-zen-2026-11-20-rerun.jsonl). They
+Per-attempt data: [first run](data/codex-zen-2026-11-20.jsonl) and
+[zen-browser-mcp rerun](data/codex-zen-2026-11-20-rerun.jsonl). They
 contain outcomes, usage, call counts and durations, but no conversation
 transcripts.
 
@@ -119,7 +119,7 @@ three-task token comparison above is unchanged.
 
 Both scenarios flag repeated clicks. Run the deterministic grader controls without a
 browser, login or model using `python3 scripts/eval-browser.py --self-test`. The headless
-suite in [Testing](testing.md#live-checks) checks tool behavior separately.
+suite in [Testing](../development/testing.md#live-checks) checks tool behavior separately.
 Neither produces agent success rates.
 
 For actual agent attempts, build the checkout and use an extracted Zen executable,

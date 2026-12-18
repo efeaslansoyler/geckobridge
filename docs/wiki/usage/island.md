@@ -13,6 +13,9 @@ to see the page without leaving your own tab.
 3. Click **Pop out** to keep the preview in view as you switch tabs or Zen
    workspaces. Drag the floating window to move it or resize it to fit.
 
+You can also right-click an agent tab and choose **Watch in pop-out**.
+Double-click the preview or choose **Go to tab** to switch to it.
+
 The pop-out hides while you're looking at the tab it mirrors. Switch away
 to see it again. Taking over or taking back that tab closes the pop-out.
 
@@ -40,6 +43,12 @@ page.” The agent will need to read the page again.
 
 **Resume** lets agents use the browser again. It won't undo a click or replay
 an interrupted task. Check the page before asking the agent to retry.
+
+## Check the running version
+
+Hover over the active island. **In sync** compares the running version to
+the installed files. **Update pending** waits for work to finish. Use
+**Reload bridge** to retry an idle reload after a failure. See [updates](../help/maintenance.md).
 
 ## Move the island
 

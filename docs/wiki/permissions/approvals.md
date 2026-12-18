@@ -4,6 +4,9 @@ When the island asks for approval, check the site, tab and action. A page
 can contain instructions aimed at your agent. If the request goes beyond
 what you asked for, decline it and review the page.
 
+See [what agents can access](privacy.md) and the [security model](../../development/security-model.md)
+for local files, privileged pages and trust boundaries.
+
 ## Choose a mode
 
 Right-click a tab and open **Agent settings**, or run
@@ -31,13 +34,15 @@ perform a step yourself, follow the [island instructions](../usage/island.md#res
 Suppose you want the usual prompts but never want agents to upload files.
 
 1. Run `geckobridge config permissions init` to create the template if you
-   don't have one. Use `init ask` for a stricter starting point.
+   don't have one. Use `geckobridge config permissions init ask` for a stricter starting point.
 2. Open `permissions.jsonc` next to your config. Find `file_upload` inside
    `rules` and change its value to `"deny"`. Keep the other entries.
 3. Run `geckobridge config permissions` to inspect the file, then
    `geckobridge config mode custom` to activate it.
 4. Check [site overrides](sites.md#change-one-sites-approval-mode). An
    override replaces your custom rules on that host, including this denial.
+
+See [all permission operations](../reference/permissions.md) for the exact keys and defaults.
 
 A minimal file for this example looks like this:
 

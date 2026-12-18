@@ -23,7 +23,7 @@ be included.
 Stop the capture and inspect the local file within 15 minutes, or cancel
 to discard it. The capture can include actions by anyone using the
 attached tabs. Even a redacted export can reveal hostnames and paths.
-See [HAR limits](../../browser-diagnostics.md#cross-host-har-capture).
+See [HAR limits](../reference/diagnostics.md#cross-host-har-capture).
 
 ## Block or mock a request
 
@@ -42,6 +42,6 @@ can match several URLs.
 Verify that a fresh request reached the rule. Cached resources and service
 workers can bypass it. Some Gecko builds lack response mocking. Always
 clear the rules after the test and verify normal behavior returns.
-See [HTTP controls](../../browser-diagnostics.md#per-tab-http-control).
+See [HTTP controls](../reference/diagnostics.md#per-tab-http-control).
 
 [Back to the wiki](../README.md)

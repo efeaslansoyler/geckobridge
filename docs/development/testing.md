@@ -1,7 +1,7 @@
 # Testing and debugging
 
 How to run the unit tests and the live checks, and where to look when something breaks. For the
-edit loop and the pull request rules, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+edit loop and the pull request rules, see [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## Tests
 
@@ -24,6 +24,17 @@ resolves the modules the island loads to the real ones.
 
 `test/main-smoke.test.mjs` loads all of `main.js` with stubs and starts it, which catches
 temporal dead zone mistakes and missing wiring.
+
+## Diagnostic fixtures
+
+The live fixtures include [agent tools](../../scripts/check-agent-tools.ts), [screenshots](../../scripts/check-screenshots.ts),
+[page read diffs](../../scripts/check-read-diff.ts),
+[network and HAR](../../scripts/check-network-diagnostics.ts),
+[opened tabs](../../scripts/check-opened-tabs.ts),
+[inspection](../../scripts/check-inspection.ts),
+[input and emulation](../../scripts/check-input.ts), and
+[Web Vitals](../../scripts/check-web-vitals.ts). Follow the
+[testing guide](#live-checks) for isolation and setup.
 
 ## Live checks
 
@@ -91,10 +102,10 @@ These are not live checks of the bridge:
 | Script | Purpose |
 |---|---|
 | `check-comments.ts` | Part of `npm run lint`: fails on a comment in `src/`, `browser/`, `scripts/` or `test/` that isn't a `// why: …` line |
-| `compat-ci.ts run\|record-error\|merge` | Runs the shared live checks against one browser installation and writes a JSON result (`run`), records an installation failure (`record-error`) or merges the results of all browsers and systems (`merge`). The compatibility workflow calls it; see [Browser compatibility](browser-compatibility.md) |
+| `compat-ci.ts run\|record-error\|merge` | Runs the shared live checks against one browser installation and writes a JSON result (`run`), records an installation failure (`record-error`) or merges the results of all browsers and systems (`merge`). The compatibility workflow calls it; see [Browser compatibility](../wiki/getting-started/compatibility.md) |
 | `nightly.ts <previous-sha>` | Prints `publish` or `skip` for the nightly workflow by comparing `src/`, `browser/`, `skills/`, `tsconfig.json`, `config.schema.json` and package inputs between the previous push tip and `HEAD` ([Nightly](releasing.md#nightly)) |
-| `eval-browser.py` | Python evaluator for Zen workflows and Codex token use on loopback fixtures; `--self-test` runs its grader controls without a browser or model ([Browser benchmark](browser-benchmark.md#reliability-scenarios)) |
-| `benchmark-browser.py` | Compares this package with other browser MCPs on loopback fixtures using isolated Codex and Zen instances ([Browser benchmark](browser-benchmark.md)) |
+| `eval-browser.py` | Python evaluator for Zen workflows and Codex token use on loopback fixtures; `--self-test` runs its grader controls without a browser or model ([Browser benchmark](../benchmarks/README.md#reliability-scenarios)) |
+| `benchmark-browser.py` | Compares this package with other browser MCPs on loopback fixtures using isolated Codex and Zen instances ([Browser benchmark](../benchmarks/README.md)) |
 
 The source stack check uses Linux `ss` and `ps` to verify that each loopback listener
 belongs to the fixture's process group. Cleanup signals only that group. If a listener

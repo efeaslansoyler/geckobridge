@@ -13,7 +13,7 @@ npm run format:check
 ```
 
 After editing `src/`, rebuild and reconnect the MCP client. For Gecko behavior, run the
-matching [live checks](docs/testing.md#live-checks) in an isolated headless sandbox.
+matching [live checks](docs/development/testing.md#live-checks) in an isolated headless sandbox.
 Use the env file and directory printed by `up` in the same shell. In PowerShell,
 use the printed dot-source command in place of `source`.
 
@@ -67,7 +67,7 @@ Each `gbctl` call starts a new session unless you pass `--session <name>`.
   contradiction explicitly. Check [Gecko pitfalls](docs/gecko-pitfalls.md) before debugging
   browser behavior and record new pitfalls there.
 - Keep the relevant [docs](docs/README.md) current. Leave dated history to commits.
-- For [visible changes](docs/releasing.md#changelog), add a line under `## [Unreleased]`
+- For [visible changes](docs/development/releasing.md#changelog), add a line under `## [Unreleased]`
   in [CHANGELOG.md](CHANGELOG.md) in the same commit.
 
 ## Issues and labels

@@ -1,6 +1,6 @@
 # Codex integration
 
-Use the Codex registration command in [installation](installation.md#connect-your-mcp-client).
+Use the Codex registration command in [installation](../../wiki/getting-started/installation.md#connect-your-agent).
 This page covers how GeckoBridge associates a tool call with a conversation and sends
 element picks back to Codex.
 
@@ -39,7 +39,7 @@ the service. The watcher leaves existing hook receivers in place. The hook recei
 SessionEnd or after 24 idle hours. Codex asks the user to trust new hooks once in `/hooks`.
 
 The UserPromptSubmit hook also adds what the user sent from the browser and couldn't be queued
-to their next message (see [architecture.md](architecture.md#sending-to-a-session-browser--agent)).
+to their next message (see [architecture.md](../architecture.md#sending-to-a-session-browser--agent)).
 
 `connect_session` is a manual last resort: the agent reads `CODEX_THREAD_ID` from its command
 environment and binds picks to it.

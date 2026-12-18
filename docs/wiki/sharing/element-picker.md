@@ -24,6 +24,9 @@ If your conversation is missing, choose **Clipboard** and paste the pick
 into the chat yourself. See [delivery by client](../integrations/clients.md)
 for hooks and other delivery options.
 
+If you need to add another item after writing a note, fold the drawer
+with its arrow. The island keeps your draft while you continue picking.
+
 ## Pick the right area
 
 If the highlight covers only the icon inside a button, press **↑** to move
@@ -54,7 +57,7 @@ request that applies to both.
 An element pick can include the page URL, a cropped screenshot, HTML,
 selectors, CSS rules and component details. On development builds it may
 also include a source file, line number and nearby code. The available
-[source details depend on the framework](../../browser-workflows.md#send-an-element-or-a-recipe).
+[source details depend on the framework](#source-locations).
 
 Check the highlighted area and the destination before sending. A small crop
 can still include private text, and the URL can contain account details.
@@ -62,5 +65,37 @@ Choose **Cancel** to leave without sending.
 
 To let the agent interact with the page, [share the tab](../usage/tabs.md)
 separately.
+
+## Source locations
+
+On a development page of a React 19 app (for example Vite, or the Next.js app
+router with server and client components), each element also
+carries its **source location**: the file and line of its JSX, the call sites
+of up to three components above it (code in `node_modules` is skipped), and a
+few lines of the original source from the page's source maps (for Next.js
+server components, from its dev server's `/__nextjs_source-map` endpoint). The
+HTML is then shortened. Source maps are read only from the page's own origin,
+only when your site rules allow it, and within two seconds; otherwise the pick says
+`Source: unknown` and keeps its full HTML. Production pages and stacks without such metadata
+get no `Source:` line: the pick has the full HTML and the CSS rules below.
+
+Other stacks give the location their development build records, without a
+snippet. The pick names the framework and whether the location points at the
+element itself or only at its component:
+
+| Stack | Location |
+| --- | --- |
+| React 18 | element: the JSX file, line and column, plus component call sites |
+| Svelte 5 | element: the file, line and column, plus component call sites |
+| Astro (dev toolbar on) | element: the `.astro` file and line |
+| Vue 3 | component: the nearest component's file, without a line |
+| Angular | component: the component class's file and line |
+
+Each element also lists up to eight CSS rules of the page that style it, most
+specific first, with their stylesheet file and line; browser default styles are
+left out. Vite dev styles name their original file; their lines are the
+original ones only with a CSS source map (Vite's `css.devSourcemap`), and
+otherwise the pick says the line is in the injected CSS. Rules from an inline
+`<style>` and rules created by script are reported as such, without a file.
 
 [Back to the wiki](../README.md)

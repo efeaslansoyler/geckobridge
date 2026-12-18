@@ -14,7 +14,7 @@ the [tool schemas](../../../src/tools.ts).
 | `tab_work` | Coordinate work and reserve a shared tab briefly. |
 | `ask_user`, `hand_to_user`, `highlight` | Ask a question, let you perform a step or point out a control. |
 | `show_me`, `recipes` | Request a demonstration or work with saved recipes. |
-| `connect_session` | Bind picks to the current Codex conversation as a [manual fallback](../../codex.md#hooks-fallback). |
+| `connect_session` | Bind picks to the current Codex conversation as a [manual fallback](../../development/integrations/codex.md#hooks-fallback). |
 
 ## Page actions
 
@@ -41,7 +41,7 @@ the [tool schemas](../../../src/tools.ts).
 | `save_pdf`, `record` | Print a PDF or capture a short silent video. |
 | `cookies`, `storage` | Inspect or change site data in eligible agent profiles. |
 
-See [browser workflows](../../browser-workflows.md#read-and-act-on-a-page)
-and [diagnostics](../../browser-diagnostics.md) for detailed examples and limits.
+See [browser workflows](../reference/workflows.md#read-and-act-on-a-page)
+and [diagnostics](../reference/diagnostics.md) for detailed examples and limits.
 
 [Back to the wiki](../README.md)

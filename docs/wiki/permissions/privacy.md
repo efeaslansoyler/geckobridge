@@ -2,7 +2,7 @@
 
 GeckoBridge runs with browser privileges. Use clients you trust. Other
 programs running as your OS user may also be able to connect to the bridge.
-See the [security model](../../permissions.md) for details.
+See the [security model](../../development/security-model.md) for details.
 
 ## What can an agent see?
 

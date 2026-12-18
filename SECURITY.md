@@ -3,7 +3,7 @@
 ## Supported versions
 
 Only the latest release gets security fixes. Before 1.0.0 a fix ships as the next patch or
-minor version (see [docs/releasing.md](docs/releasing.md)).
+minor version (see [docs/development/releasing.md](docs/development/releasing.md)).
 
 ## Reporting a vulnerability
 
@@ -27,10 +27,10 @@ The bridge runs with browser privileges, so these are in scope:
 - Page content, network responses, extension UI or clipboard text that makes the bridge
   (not the model) act, or that passes as trusted text in a tool result.
 - Another OS user, a web page or a remote host reaching the bridge socket or its files.
-- Secrets or page data written where [docs/permissions.md](docs/permissions.md) says they are
+- Secrets or page data written where [docs/development/security-model.md](docs/development/security-model.md) says they are
   not, such as logs, task notes or HAR files.
 
-Out of scope, by design (see [permissions and security](docs/permissions.md)):
+Out of scope, by design (see [permissions and security](docs/development/security-model.md)):
 
 - Programs running as your own OS user connecting to the socket.
 - An agent doing what your current rules allow, including following instructions it read on a

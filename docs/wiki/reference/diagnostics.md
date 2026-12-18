@@ -1,7 +1,7 @@
 # Browser diagnostics
 
-Diagnostics run on tabs the MCP session can access. See [src/tools.ts](../src/tools.ts)
-for full schemas and [permissions](permissions.md) for policy and site rules.
+Diagnostics run on tabs the MCP session can access. See [src/tools.ts](../../../src/tools.ts)
+for full schemas and [permissions](../../development/security-model.md) for policy and site rules.
 
 ## Page reads and screenshots
 
@@ -92,7 +92,7 @@ reports navigation milestones, TTFB, FCP, LCP, INP and CLS when Gecko exposes
 the required entries. LCP and INP can be provisional. Interaction coverage,
 visibility and back-forward cache restores can limit the measurements.
 Times are in milliseconds and CLS is unitless. These are local tab
-measurements. See the [compatibility matrix](browser-compatibility.md)
+measurements. See the [compatibility matrix](../getting-started/compatibility.md)
 for observed metric support.
 
 ## Reload, PDF and tab video
@@ -153,13 +153,4 @@ events. These rules work on future observable channels, so existing
 connections, in-memory resource hits and service-worker responses may bypass
 them. Use a fresh request when checking a rule.
 
-## Verification
-
-The live fixtures include [agent tools](../scripts/check-agent-tools.ts), [screenshots](../scripts/check-screenshots.ts),
-[page read diffs](../scripts/check-read-diff.ts),
-[network and HAR](../scripts/check-network-diagnostics.ts),
-[opened tabs](../scripts/check-opened-tabs.ts),
-[inspection](../scripts/check-inspection.ts),
-[input and emulation](../scripts/check-input.ts), and
-[Web Vitals](../scripts/check-web-vitals.ts). Follow the
-[testing guide](testing.md#live-checks) for isolation and setup.
+[Back to the wiki](../README.md)

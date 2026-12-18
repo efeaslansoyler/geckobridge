@@ -35,6 +35,41 @@ file when the editor exits. Run `geckobridge config` for unknown keys and
 Most CLI and browser writes restore standard comments and formatting. The
 layout menu preserves custom formatting in an existing JSONC file.
 
+## Example configuration
+
+For a visible agent profile, prompts before clicks and a separate workspace
+in Zen, start with this complete example. Replace the browser name if needed.
+The blocklist entry covers the example domain and its subdomains.
+
+```json
+{
+  "$schema": "./config.schema.json",
+  "mode": "ask",
+  "browser": "Zen",
+  "profile": null,
+  "browserMode": "agent",
+  "launch": "ask",
+  "workspace": "Agents",
+  "container": null,
+  "sites": {
+    "mode": "blocklist",
+    "blocklist": ["example.org"],
+    "allowlist": [],
+    "overrides": {}
+  },
+  "language": "auto",
+  "ui": { "layout": "sidebar" },
+  "notifications": { "enabled": true, "when": "background" },
+  "shortcuts": { "stop": "Ctrl+Shift+Escape", "pick": "Ctrl+Shift+F" },
+  "timeouts": { "approvalSeconds": 120 },
+  "activity": { "enabled": true, "maxSizeMB": 5 }
+}
+```
+
+If you still have `config.json`, the next settings write, **Show config file…**
+or `geckobridge config edit` creates `config.jsonc` from it. The original
+stays in place. Install refreshes the local schema for offline completion.
+
 ## All options
 
 A dot separates nested keys. For example, `ui.layout` means `layout` inside

@@ -11,10 +11,18 @@ files, running browser and selected profile. Then try the
   and Snap builds are unsupported.
 - **Loader installed, no running browser:** fully quit and reopen the
   browser. Run `doctor` again. On macOS, check the
-  [first-launch notes](../../installation.md#install).
+  [first-launch notes](../getting-started/installation.md#macos).
 - **Stopped working after a browser update:** a full app replacement can
   remove the loader. If it's missing, reinstall it for that browser and
   restart. Reconnect your client.
+
+## Platform checks
+
+| Platform | What to try |
+|---|---|
+| Windows | If the loader is missing, check the installation folder and run the installer again. Watch for the UAC prompt. For a download stuck on user input, check for a native Save dialog. |
+| macOS | Complete the first launch from Finder. If a browser update replaced the app, check the loader again. See [macOS setup](../getting-started/installation.md#macos). |
+| Linux | Use a writable installation outside Flatpak and Snap. If Codex can connect to an open window but can't launch one, check the [display environment](../../development/integrations/codex.md#starting-a-visible-browser-from-codex). |
 
 ## Wrong window or no island
 

@@ -30,7 +30,10 @@ Give each agent a separate tab for independent work. Separate tabs can still
 share a login and cart. Use [different profiles](../configuration/browsers.md)
 when the accounts must stay separate.
 
-An agent can reserve a shared tab briefly to finish a sequence. If one agent
+An agent can hold a shared tab for 1–10 minutes to finish a sequence.
+If the other agent reports a hold, let the first finish or choose **Remove
+hold** in the tab menu. Ask the second agent to read the page again before
+continuing. A hold can also cover other tabs on the same origin. If one agent
 leaves a shared tab, the others can keep using it.
 
 ## Take over or end access

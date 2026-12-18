@@ -4,8 +4,8 @@ geckobridge is an MCP bridge for working with an agent in an open Zen or
 Firefox-based window. Its browser UI covers approval, tab sharing and take-back,
 element picks sent to a conversation, and recording tasks as recipes. The
 autoconfig loader requires write access to the browser installation and runs the
-bridge with browser privileges. See [browser workflows](browser-workflows.md)
-and [permissions and security](permissions.md).
+bridge with browser privileges. See [browser workflows](../wiki/reference/workflows.md)
+and [permissions and security](../development/security-model.md).
 
 ## When to use each tool
 
@@ -32,8 +32,8 @@ are separate decisions.
   element back to a conversation or save steps as a recipe.
 - **Gecko diagnostics.** The bridge supports viewport diffs across deploys,
   full-page screenshots, redacted HAR, local Web Vitals, React and axe
-  inspection, and download tracking. See [browser diagnostics](browser-diagnostics.md)
-  and the [tested browser builds](browser-compatibility.md).
+  inspection, and download tracking. See [browser diagnostics](../wiki/reference/diagnostics.md)
+  and the [tested browser builds](../wiki/getting-started/compatibility.md).
 
 ## Agent-browser capabilities
 
@@ -46,10 +46,10 @@ are separate decisions.
 | Request mocking and offline | `network_control` operates on agent-opened tabs with Gecko's HTTP hooks. |
 | Trace/profiler and pushstate | Outside the scope of these tools. |
 
-See [browser diagnostics](browser-diagnostics.md) for arguments and limits.
+See [browser diagnostics](../wiki/reference/diagnostics.md) for arguments and limits.
 
 ## Token benchmark
 
-See [the Codex and Zen benchmark](browser-benchmark.md) for measured usage on
+See [the Codex and Zen benchmark](README.md) for measured usage on
 common browser tasks in isolated profiles. The measurements do not cover
 the sharing and approval workflows described above.

@@ -6,7 +6,7 @@ share with your agent.
 ## Getting started
 
 1. [Introduction](getting-started/introduction.md) — choose between a pick, a new tab and a shared tab.
-2. [Installation](getting-started/installation.md) — check your [browser](../browser-compatibility.md), install the bridge and connect your client.
+2. [Installation](getting-started/installation.md) — check your [browser](getting-started/compatibility.md), install the bridge and connect your client.
 3. [Your first session](getting-started/first-session.md) — try a task, review it and take back the tab.
 
 ## Using GeckoBridge
@@ -62,4 +62,6 @@ share with your agent.
 ## Reference
 
 [CLI commands](reference/cli.md) · [MCP tools](reference/tools.md) ·
-[Environment variables and files](reference/files.md) · [Technical and contributor guides](../README.md)
+[Environment variables and files](reference/files.md) · [Permission operations](reference/permissions.md) ·
+[Tool workflows](reference/workflows.md) · [Diagnostics](reference/diagnostics.md) ·
+[Developer guides](../development/README.md)

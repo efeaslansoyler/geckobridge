@@ -7,12 +7,12 @@ The version also updates users' browsers. `install` copies `browser/` into the d
 directory with a `.version` file, and when an MCP client starts the server, it copies the
 package's `browser/` if the package is newer and requests an idle reload in the selected browser
 (`syncBrowserFiles` in `src/install.ts`). Older bridges require a one-time restart
-(see [Update](installation.md#update)). A release that changes `browser/` without a new
+(see [Update](../wiki/help/maintenance.md#update)). A release that changes `browser/` without a new
 version leaves every existing installation on the old bridge.
 
 ## Changelog
 
-[CHANGELOG.md](../CHANGELOG.md) follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+[CHANGELOG.md](../../CHANGELOG.md) follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - A commit that changes what users or agents see adds its line under `## [Unreleased]` in the
   same commit. Use the headings `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` and
@@ -67,9 +67,9 @@ The owner approves each version bump, tag and publication.
 
 ## Release draft
 
-On each push to `main`, [Release Drafter](../.github/workflows/release-drafter.yml)
+On each push to `main`, [Release Drafter](../../.github/workflows/release-drafter.yml)
 updates a draft GitHub release with merged pull requests since the last release, grouped
-by [PR labels](../.github/release-drafter.yml). It suggests the next patch even for
+by [PR labels](../../.github/release-drafter.yml). It suggests the next patch even for
 `enhancement` PRs. Override that suggestion for a completed milestone in step 5 below.
 The workflow leaves the package version, Git tags and npm publishing to the release steps.
 
@@ -87,7 +87,7 @@ The runner sets the next minor prerelease version (for example `0.5.0-nightly.20
 `0.4.0`) with the Publish run’s UTC creation date and run number, then publishes with
 `--tag nightly`. It creates
 no commit, Git tag or GitHub release. Main runs queue separately from stable tags. Rerunning
-a successful publish skips the existing version. See [Nightly](installation.md#nightly) for
+a successful publish skips the existing version. See [Nightly](../wiki/help/maintenance.md#nightly) for
 manual updates and switching back.
 
 ## Releasing
@@ -102,7 +102,7 @@ manual updates and switching back.
      `npm ci`, `npm run build` and `node dist/cli.js --version`.
    - `npm pack --dry-run` lists only the expected files, and installing that tarball in an
      empty folder gives a working `geckobridge --version`.
-2. Compare the draft with `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). Add any
+2. Compare the draft with `## [Unreleased]` in [CHANGELOG.md](../../CHANGELOG.md). Add any
    missing user-visible changes to the changelog and leave out internal work. Follow
    [Choosing the version](#choosing-the-version) and rename `## [Unreleased]` to
    `## [X.Y.Z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it and update the

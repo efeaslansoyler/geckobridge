@@ -16,7 +16,7 @@ without arguments to serve browser tools.
 | `recipes list` / `recipes show <id>` | Find and inspect [saved recipes](../sharing/recipes.md). |
 | `recipes rm <id>` | Permanently remove a saved recipe. |
 | `reset-agent-profile --browser <name>` | Delete the closed persistent agent profile, including its logins and site data. |
-| `uninstall` | Remove the browser loader and bridge files. See [full removal](../../installation.md#uninstall). |
+| `uninstall` | Remove the browser loader and bridge files. See [full removal](../help/maintenance.md#uninstall). |
 
 ## Configuration commands
 

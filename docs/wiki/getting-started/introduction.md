@@ -1,7 +1,7 @@
 # Introduction
 
 GeckoBridge lets you work with a coding agent in Zen, Firefox or another
-[supported browser](../../browser-compatibility.md). You give instructions in your
+[supported browser](../getting-started/compatibility.md). You give instructions in your
 usual chat. In the browser, you can watch the agent work, answer questions and
 take control of a tab.
 
