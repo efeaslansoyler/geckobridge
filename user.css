@@ -1,0 +1,22 @@
+/* GeckoBridge reads only the tokens below in :root. Uncomment a line to override it.
+   Save to apply within two seconds. Comment it again to restore the built-in style.
+   Colors accept hex, rgb(), rgba(), hsl() or hsla(). Use contrasting text and surfaces. */
+:root {
+  /* Island, corner, sidebar and pop-out backgrounds. */
+  /* --geckobridge-surface: #191d2b; */
+
+  /* Main text and pop-out controls. */
+  /* --geckobridge-text: #f0f3ff; */
+
+  /* Buttons, recording name field and step cards. */
+  /* --geckobridge-fill: #ffffff1a; */
+
+  /* Hovered controls and recording steps. */
+  /* --geckobridge-fill-hover: #ffffff33; */
+
+  /* Island and sidebar dividers. */
+  /* --geckobridge-line: #ffffff26; */
+
+  /* Outer corners of the island and pop-out. Use whole pixels from 0px to 24px. */
+  /* --geckobridge-radius: 12px; */
+}

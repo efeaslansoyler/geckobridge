@@ -66,7 +66,7 @@ directory other than your own; import `./support/require-sandbox.ts` in a new on
 | `check-shadow.ts` | Reads, searches, clicks, fields, uploads, iframes, hand-overs and selectors in open, closed and nested shadow roots; slots; reading times |
 | `check-read-depth.ts` | Reads at any depth, the notice when a depth leaves something out, a very deep page |
 | `check-island.ts` | Requests that shrink to a line, hover, notes, the time a request stays open, a hand-over's buttons |
-| `check-layouts.ts` | Live layout changes from config and the tab menu, pop-out clearance and recording review playback |
+| `check-layouts.ts` | Live theme edits, isolation and reset, layout changes from config and the tab menu, pop-out clearance and recording review playback |
 | `check-takeover.ts [dir]` | Take over and Give back: the island's states (pictures in `dir`), interrupted and waiting calls, watch, network log, video, the read owed, reload, Stop, take back; takes about 90 s |
 | `check-dialogs.ts` | Calls right after an answered alert, confirm or prompt, dialogs opened one after another |
 | `check-stale-refs.ts` | Refs from before navigations, back/forward, reloads and iframe navigations, or from another tab, send no input |

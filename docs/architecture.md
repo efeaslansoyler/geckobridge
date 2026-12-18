@@ -72,6 +72,7 @@ shared context lets tests replace helpers with fakes (see `test/support/bridge.m
 | `TabTools`, `ReadTools`, `InputTools`, `BrowserTools.sys.mjs` | Tool groups |
 | `Island.sys.mjs` | The island: the agents at work on one row (one shown, ◀ their icons ▶, hold lock), question cards (`ask` returns a card id, `askEnded(id)`; a new card never replaces the one on screen; cards stay open in the sidebar and otherwise shrink to a line after a few seconds until hover or keyboard focus opens them), Stop/Resume, dialogs, the recording and its review, pick note box |
 | `IslandView.sys.mjs` | The island's DOM in one window: `build` creates it and turns events into the hooks `Island` passes in, `render` applies the model `Island` computes. Holds no agent state and never imports `Island` |
+| `UserStyle.sys.mjs` | Reads supported `user.css` tokens and applies them to the island and pop-out roots |
 | `IslandStyle.sys.mjs` | The island's element id and stylesheet for the island, corner and sidebar layouts, positioned using the tab panel bounds |
 | `AgentPip.sys.mjs` | In-browser floating pop-out view for watching an agent tab across tabs and workspaces: draggable, resizable HiDPI canvas stream, moves clear of the corner and sidebar without saving temporary offsets, auto-hides on its own tab, closes on take-over or release, multi-tab switcher and auto-follow |
 | `Agent.sys.mjs` | Agent identity, theme and icon (`assets/`: Claude, Codex, Antigravity, OpenCode, several agents; others a drawn `>_`); shared by Node and Gecko |

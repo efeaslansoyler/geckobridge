@@ -248,11 +248,16 @@ test("install generates a default only when needed and refreshes the editor sche
     );
   install();
   assert.equal(fs.readFileSync(file, "utf8"), renderConfig(normalizeConfig()));
+  const css = path.join(dir, "user.css");
+  assert.match(fs.readFileSync(css, "utf8"), /--geckobridge-surface/);
+  const theme = ":root { --geckobridge-surface: #16162a; }";
+  fs.writeFileSync(css, theme);
   const localSchema = path.join(dir, "config.schema.json");
   fs.writeFileSync(localSchema, "{}");
   fs.renameSync(file, legacy);
   install();
   assert(!fs.existsSync(file));
+  assert.equal(fs.readFileSync(css, "utf8"), theme);
   assert.deepEqual(JSON.parse(fs.readFileSync(localSchema)), schema);
   fs.writeFileSync(file, '{"mode":"ask"}');
   install();

@@ -41,4 +41,6 @@ export function writeConfig(config: Config, original = readRawConfig()) {
 export function installConfig() {
   if (fs.existsSync(activeConfigPath())) refreshSchema();
   else writeConfig(normalizeConfig(), {});
+  const css = path.join(directory, "user.css");
+  if (!fs.existsSync(css)) fs.copyFileSync(path.join(PACKAGE_DIR, "user.css"), css, fs.constants.COPYFILE_EXCL);
 }

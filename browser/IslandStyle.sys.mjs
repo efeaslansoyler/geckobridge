@@ -18,12 +18,12 @@ export const ISLAND_CSS = `
     --geckobridge-agent-hover: #e08667;
     --geckobridge-agent-rgb: 217, 119, 87;
     --geckobridge-agent-foreground: #fff;
-    --island-surface: rgba(14, 14, 14, 0.94);
-    --island-text: #f3f3f3;
+    --island-surface: var(--geckobridge-surface, rgba(14, 14, 14, 0.94));
+    --island-text: var(--geckobridge-text, #f3f3f3);
     --island-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-    --island-fill: rgba(255, 255, 255, 0.1);
-    --island-fill-hover: rgba(255, 255, 255, 0.2);
-    --island-line: rgba(255, 255, 255, 0.07);
+    --island-fill: var(--geckobridge-fill, rgba(255, 255, 255, 0.1));
+    --island-fill-hover: var(--geckobridge-fill-hover, rgba(255, 255, 255, 0.2));
+    --island-line: var(--geckobridge-line, rgba(255, 255, 255, 0.07));
 
     position: fixed;
     z-index: 1001;
@@ -34,7 +34,7 @@ export const ISLAND_CSS = `
     flex-direction: column;
     box-sizing: border-box;
     max-width: min(520px, 70vw);
-    border-radius: 17px;
+    border-radius: var(--geckobridge-radius, 17px);
     background: var(--island-surface);
     color: var(--island-text);
     /* inner edge: keeps the pill apart from dark pages (e.g. YouTube's header) */
@@ -722,7 +722,7 @@ ${REVIEW_CSS}
         transition: max-height 0.24s ease-out;
       }
       &[state="working"][previewing]:not([taken]) .body { max-height: 520px; }
-      & .body { border-radius: 17px 17px 0 0; }
+      & .body { border-radius: var(--geckobridge-radius, 17px) var(--geckobridge-radius, 17px) 0 0; }
       & :is(.detail, .review-host, .compose, .holdline), &[giving] .back-note { padding-top: 10px; }
       & .preview { padding-top: 6px; }
       & .preview button.popout { top: 14px; }

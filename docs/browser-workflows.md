@@ -11,6 +11,7 @@ Right-click a tab and choose **UI layout** to switch between **Island** (top cen
 The choice is saved as `ui.layout` in [config.jsonc](installation.md) and applies to all
 windows without interrupting work or clearing drafts. All three hide when idle. The
 pop-out moves clear of the corner or sidebar and returns to its saved position afterward.
+[Customize colors and corners](installation.md#customize-the-island-and-pop-out) in `user.css`.
 
 Hover over the working island to see the running bridge version. **In sync** means it matches
 the version installed on disk. The island never checks npm. **Update pending** waits for

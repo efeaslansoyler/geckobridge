@@ -19,10 +19,10 @@ const CSS = `
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    border-radius: 14px;
+    border-radius: var(--geckobridge-radius, 14px);
     overflow: hidden;
-    background: rgba(14, 14, 14, 0.94);
-    color: #f3f3f3;
+    background: var(--geckobridge-surface, rgba(14, 14, 14, 0.94));
+    color: var(--geckobridge-text, #f3f3f3);
     box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
     font: menu;
     font-size: 12px;
@@ -66,7 +66,7 @@ const CSS = `
       max-width: calc(100% - 16px);
       padding: 3px 9px 3px 7px;
       border-radius: 999px;
-      background: rgba(14, 14, 14, 0.78);
+      background: var(--geckobridge-surface, rgba(14, 14, 14, 0.78));
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
       pointer-events: none;
       transition: opacity 0.15s ease;
@@ -163,7 +163,7 @@ const CSS = `
       align-self: center;
       padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(14, 14, 14, 0.86);
+      background: var(--geckobridge-surface, rgba(14, 14, 14, 0.86));
       box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
       font-weight: 600;
       font-size: 11.5px;
@@ -195,15 +195,15 @@ const CSS = `
       border-radius: 8px;
       height: 24px;
       padding: 0 8px;
-      background: rgba(255, 255, 255, 0.13);
-      color: #f3f3f3;
+      background: var(--geckobridge-fill, rgba(255, 255, 255, 0.13));
+      color: var(--geckobridge-text, #f3f3f3);
       font: inherit;
       font-size: 11.5px;
       cursor: pointer;
       white-space: nowrap;
 
       &:hover {
-        background: rgba(255, 255, 255, 0.24);
+        background: var(--geckobridge-fill-hover, rgba(255, 255, 255, 0.24));
       }
       &:disabled {
         opacity: 0.35;
