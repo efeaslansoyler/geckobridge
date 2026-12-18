@@ -2,7 +2,7 @@
 
 ## Use GeckoBridge
 
-Start with the [user wiki](wiki/README.md). [Install GeckoBridge](wiki/getting-started/installation.md),
+Start with the [user wiki](wiki/README.md) ([Türkçe](wiki-tr/README.md)). [Install GeckoBridge](wiki/getting-started/installation.md),
 [try your first session](wiki/getting-started/first-session.md) or
 [troubleshoot a connection](wiki/help/troubleshooting.md).
 

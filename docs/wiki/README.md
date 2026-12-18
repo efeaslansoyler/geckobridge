@@ -1,5 +1,7 @@
 # GeckoBridge Wiki
 
+**English** · [Türkçe](../wiki-tr/README.md)
+
 Start with a public page, then decide which tabs, accounts and actions to
 share with your agent.
 
