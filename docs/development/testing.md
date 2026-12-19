@@ -112,8 +112,8 @@ These are not live checks of the bridge:
 | `check-comments.ts` | Part of `npm run lint`: fails on a comment in `src/`, `browser/`, `scripts/` or `test/` that isn't a `// why: …` line |
 | `compat-ci.ts run\|record-error\|merge` | Runs the shared live checks against one browser installation and writes a JSON result (`run`), records an installation failure (`record-error`) or merges the results of all browsers and systems (`merge`). The compatibility workflow calls it; see [Browser compatibility](../wiki/getting-started/compatibility.md) |
 | `nightly.ts <previous-sha>` | Prints `publish` or `skip` for the nightly workflow by comparing `src/`, `browser/`, `skills/`, `tsconfig.json`, `config.schema.json` and package inputs between the previous push tip and `HEAD` ([Nightly](releasing.md#nightly)) |
-| `eval-browser.py` | Python evaluator for Zen workflows and Codex token use on loopback fixtures; `--self-test` runs its grader controls without a browser or model ([Browser benchmark](../benchmarks/README.md#reliability-scenarios)) |
-| `benchmark-browser.py` | Compares this package with other browser MCPs on loopback fixtures using isolated Codex and Zen instances ([Browser benchmark](../benchmarks/README.md)) |
+| `eval-browser.py` | Python evaluator for Zen workflows and Codex or Claude token use on loopback fixtures; `--self-test` runs its grader controls without a browser or model ([Browser benchmark](../benchmarks/README.md#reliability-scenarios)) |
+| `benchmark-browser.py` | Compares this package with other browser MCPs on loopback fixtures using fresh Zen profiles and Codex or Claude sessions ([Browser benchmark](../benchmarks/README.md)) |
 
 The source stack check uses Linux `ss` and `ps` to verify that each loopback listener
 belongs to the fixture's process group. Cleanup signals only that group. If a listener

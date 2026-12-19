@@ -1,5 +1,11 @@
 # Browser token benchmark
 
+See the [Claude Code pilot](claude-zen.md) for GeckoBridge 0.6.0, including a no-MCP
+control, tool discovery on and off, and separate reliability checks. The measurements
+below are historical and use a different client.
+
+## November Codex run
+
 On November 20, 2026, we ran Codex attempts on three browser tools using
 the same Zen build: five per tool and task. The suite tests browser tool usage
 on local fixtures. See [feature comparison](comparison.md) for
@@ -80,13 +86,14 @@ Kitsune's scripting-enabled default has a different tool surface. Vercel
 Agent Browser uses Chrome by default and is outside this same-Zen run.
 The other tools in the feature comparison have no usage figures here.
 
-## Reproduce
+## Run the current Codex harness
 
-Use local checkouts of the pinned competitor revisions and an extracted Zen
-distribution. The harness copies the distribution into scratch space.
-It needs Python 3.12 or newer, Codex CLI, Node.js and a Codex login file.
-The harness uses authentication only in temporary Codex homes. Keep the
-credential file outside the result directory.
+Use the [current competitor revisions](claude-zen.md#setup) and an extracted Zen
+distribution. The harness copies the distribution into scratch space. It needs Python
+3.12 or newer, Node.js and a signed-in Codex CLI. It uses an ephemeral session with
+user config, plugins, hooks, web search and shell disabled. Codex handles login in its
+usual home. This does not guarantee the same context as an empty Codex installation.
+The original November revisions and CLI flags are recorded in the history of this file.
 
 ```sh
 npm ci
@@ -98,13 +105,13 @@ uv sync --directory /absolute/path/to/zenpilot --frozen
   --browser /absolute/path/to/zen/zen \
   --kitsune /absolute/path/to/kitsune \
   --zenpilot /absolute/path/to/zenpilot \
-  --auth /path/to/codex/auth.json \
   --output /tmp/zen-browser-benchmark
 ```
 
-Pass `--tools zen-browser-mcp` to measure only this repository, as in the
-rerun. Use a new output directory. Each run writes Codex events, fixture evidence
-and browser logs there. `results.jsonl` records the metrics in run order.
+Pass `--tools geckobridge` to measure only this repository or `--tasks startup` to
+include a no-MCP control and measure catalog sizes. Use a new output directory
+outside the repository. Keep raw client events, fixture evidence and browser logs private.
+`results.jsonl` records the metrics in run order.
 
 ## Reliability scenarios
 
@@ -129,9 +136,13 @@ outside the checkout and keep its raw session logs private.
 ```sh
 npm run build
 python3 scripts/eval-browser.py --scenarios details recovery --repeats 3 --jobs 1 \
-  --browser /absolute/path/to/zen/zen --auth /path/to/codex/auth.json \
+  --browser /absolute/path/to/zen/zen --ephemeral \
   --output /tmp/zen-reliability-run
 ```
+
+With `--ephemeral`, only turn totals are available. Per-request token reconciliation
+requires the legacy Codex rollout mode. The [Claude pilot](claude-zen.md#reproduction)
+uses the same two graders with an isolated Claude Code session.
 
 The summary separates infrastructure failures from scored attempts. Inspect
 `results.jsonl` alongside the fixture events and MCP traces for each attempt.
