@@ -84,6 +84,7 @@ directory other than your own; import `./support/require-sandbox.ts` in a new on
 | `check-scrollers.ts` | Elements, iframes and boxless controls clipped by a scroller inside the window: clicks, `scroll_to`, hover, `highlight`, `ask_user`; covered and collapsed ones stay refused; labels and `(off-screen)` |
 | `check-shadow.ts` | Reads, searches, clicks, fields, uploads, iframes, hand-overs and selectors in open, closed and nested shadow roots; slots; reading times |
 | `check-read-depth.ts` | Reads at any depth, the notice when a depth leaves something out, a very deep page |
+| `check-large-table.ts` | Reads, refs and diffs of a 150-row table, escaping and iframes in cells; prints tree sizes. Set `READ_OUT=<dir>` to keep the trees and compare two checkouts. |
 | `check-island.ts` | Requests that shrink to a line, hover, notes, the time a request stays open, a hand-over's buttons |
 | `check-layouts.ts` | Live theme edits, isolation and reset, layout changes from config and the tab menu, pop-out clearance and recording review playback |
 | `check-takeover.ts [dir]` | Take over and Give back: the island's states (pictures in `dir`), interrupted and waiting calls, watch, network log, video, the read owed, reload, Stop, take back; takes about 90 s |
