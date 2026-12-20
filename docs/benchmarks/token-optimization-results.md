@@ -1,11 +1,11 @@
 # Token optimization trial
 
 The candidate reduced the GeckoBridge catalog from 47,265 to 44,496 bytes
-(5.9%). It missed the [plan](token-optimization-plan.md)'s 10% weighted
-savings goal. On the three shared Claude Code tasks the median weighted
-total fell 2.4% with tools up front and rose 4.2% with ToolSearch. Treat
-this as a comparison of the combined changes. It cannot attribute a change
-to form feedback or to shorter descriptions individually.
+(5.9%), short of the [plan](token-optimization-plan.md)'s 15–20% goal. It
+also missed the 10% weighted savings goal. On the three shared Claude Code
+tasks the median weighted total fell 2.4% with tools up front and rose 4.2%
+with ToolSearch. Treat this as a comparison of the combined changes. It cannot
+attribute a change to form feedback or to shorter descriptions individually.
 
 ## Setup and scoring
 
@@ -20,7 +20,8 @@ The [341 attempts](data/token-optimization-2026-12-20.jsonl) contain only
 controlled labels and metrics. Group names distinguish independent runs.
 The `cod` prefix marks Codex. The `eval`, `other` and `recovery` suffixes
 mark reliability runs. The `probe` group omits both metadata fields.
-The `formonly` group isolates form feedback.
+The `formonly` group isolates form feedback. The private logs were not
+retained, so these attempts cannot be regraded.
 
 The browser comparison counts a correct result
 and the required fixture events as a task pass. Strict success also requires
@@ -134,6 +135,7 @@ competitor groups use `--tools kitsune zenpilot`, omit startup and select
 `--repeats 2`. The [plan](token-optimization-plan.md) lists the reliability
 scenarios and metadata switches. To run Codex comparisons use the pinned
 Kitsune virtual environment and invoke `scripts/benchmark-browser.py` directly
-with `--client codex --browser`, the same browser path, `--kitsune`, `--zenpilot`
-and `--output` paths, and two repeats. Use `scripts/eval-browser.py --ephemeral`
-for Codex reliability checks. Model runs consume quota. Keep private logs outside the repository.
+with `--client codex`, the same `--browser`, `--kitsune`, `--zenpilot`,
+`--output`, `--tools geckobridge` and `--tasks` arguments, and `--repeats 2`.
+Use `scripts/eval-browser.py --ephemeral` for Codex reliability checks. Model
+runs consume quota. Keep private logs outside the repository.
