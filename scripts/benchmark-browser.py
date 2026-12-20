@@ -26,6 +26,7 @@ from benchmark_client import (
     claude_metrics,
     clean_session,
     ephemeral_client,
+    single_object,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -486,15 +487,8 @@ def score(row, log, events):
     else:
         row["success"] = valid and bool(calls) and grade(task, answer, events)
     row["task_pass"] = row["success"]
-    if task in {"lookup", "dashboard", "refresh"}:
-        objects = re.findall(r"\{[^{}]*\}", answer)
-        if (
-            valid
-            and calls
-            and len(objects) == 1
-            and answer.count("{") == answer.count("}") == 1
-        ):
-            row["task_pass"] |= grade(task, objects[0], events)
+    if task in {"lookup", "dashboard", "refresh"} and valid and calls:
+        row["task_pass"] |= grade(task, single_object(answer), events)
 
 
 def regrade(directory):

@@ -37,6 +37,7 @@ from benchmark_client import (
     claude_metrics,
     clean_session,
     ephemeral_client,
+    single_object,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -390,7 +391,13 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
         parsed != expected[scenario]
         or (scenario == "details" and parsed["opened"] is not False)
     ):
-        task.append("WRONG_ANSWER")
+        embedded = answer_json(single_object(answer))
+        if embedded == expected[scenario] and (
+            scenario != "details" or embedded["opened"] is False
+        ):
+            task.append("ANSWER_FORMAT")
+        else:
+            task.append("WRONG_ANSWER")
 
     if scenario in {"details", "recovery"}:
         clicks = routes.count(
@@ -445,7 +452,8 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
         else:
             secondary["read_after_timeout"] = recovered
             secondary["timeout_recovered"] = recovered and not task and clicks == 1
-            if not secondary["timeout_recovered"]:
+            # A correct object wrapped in prose fails strict scoring independently of recovery.
+            if not (recovered and clicks == 1 and task in ([], ["ANSWER_FORMAT"])):
                 behavior.append("NO_RECOVERY")
     elif scenario == "existing-tab":
         tab = fixture.tab_id
@@ -1224,6 +1232,45 @@ def trial(args, scenario, repeat):
     return row
 
 
+def regrade(directory):
+    for line in (directory / "results.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        if not row.get("infra_error"):
+            scenario = row["scenario"]
+            run = directory / f"{row['repeat']}-{scenario}"
+            fixture = Fixture(
+                scenario, **json.loads((run / "fixture.json").read_text())
+            )
+            fixture.events = [tuple(event) for event in fixture.events]
+            is_claude = (run / "claude.jsonl").exists()
+            log = run / ("claude.jsonl" if is_claude else "codex.jsonl")
+            events = [
+                json.loads(line)
+                for line in log.read_text().splitlines()
+                if line.startswith("{")
+            ]
+            if is_claude:
+                events = claude_events(events)
+            _, steps, attempted, answer, disallowed = collect_metrics(events, [])
+            task, behavior, secondary = grade(
+                fixture, answer, steps, attempted, row.get("download_sha256")
+            )
+            if disallowed:
+                behavior.append("NON_BROWSER_TOOL")
+            if row["exit"] is None:
+                task.append("AGENT_TIMEOUT")
+            if row["task_pass"] != (not task):
+                raise ValueError(f"Strict score changed for {run.name}")
+            row.update(
+                behavior_pass=not behavior,
+                task_reasons=task,
+                behavior_reasons=behavior,
+                reason_codes=list(dict.fromkeys(task + behavior)),
+                **secondary,
+            )
+        print(compact(row))
+
+
 def summarize(rows, scenarios):
     def median(values):
         observed = [value for value in values if value is not None]
@@ -1535,7 +1582,13 @@ def self_test():
     task, behavior, scores = grade(recovery, answer, trace, trace)
     assert not task and not behavior and scores["timeout_recovered"]
     task, behavior, scores = grade(recovery, "Done " + answer, trace, trace)
-    assert "WRONG_ANSWER" in task and scores["read_after_timeout"]
+    assert task == ["ANSWER_FORMAT"] and scores["read_after_timeout"]
+    assert not behavior and not scores["format_pass"]
+    assert not scores["timeout_recovered"]
+    task, behavior, scores = grade(
+        recovery, "Done " + answer.replace("TEST", "WRONG"), trace, trace
+    )
+    assert task == ["WRONG_ANSWER"] and behavior == ["NO_RECOVERY"]
     assert not scores["timeout_recovered"]
     assert (
         grade(recovery, answer, [click, result], [click, result])[2][
@@ -1583,8 +1636,14 @@ def main():
     )
     login.add_argument("--auth", type=Path, help="Legacy Codex rollout mode only")
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--regrade", type=Path, help="Replay private eval logs to stdout"
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.regrade:
+        regrade(args.regrade)
+        return
     if args.self_test:
         self_test()
         return

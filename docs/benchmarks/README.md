@@ -176,3 +176,10 @@ lookup, refresh and dashboard. Both require the same events and client checks.
 To rescore older attempts, run `python3 scripts/benchmark-browser.py --regrade
 /path/to/run`. This reads private logs and fixture events, checks strict scores
 against the originals and writes private JSONL to stdout without modifying the run.
+
+For reliability attempts, use `python3 scripts/eval-browser.py --regrade /path/to/run`.
+A unique correct flat JSON object with surrounding prose gets `ANSWER_FORMAT`
+instead of `WRONG_ANSWER`. It still fails strict `task_pass` and
+`timeout_recovered`. The recovery behavior check accepts that object only
+with exactly one click and evidence of the correct read after a batch timeout.
+A wrong or ambiguous answer still fails recovery.

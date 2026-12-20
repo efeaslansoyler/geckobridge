@@ -80,13 +80,24 @@ Wire bytes alone cannot justify client-specific behavior.
 
 ## 3. Compact page reads
 
-Benchmark a single-line leaf such as `cell [ref_11] text="GeckoBridge"`.
-Preserve accessible names separately, quoting, states, refs, depth limits,
-interactive descendants, frames and subtree reads. Compare an uncapped read
-and the 8,000-character navigation read. At a cap, more useful content may fit
-without reducing result length. Keep the navigation header and frame-marker
-protection. Defer automatic diff baselines and lower default limits until
-multi-read evidence supports them.
+Keep the current format. The [large-table check](../../scripts/check-large-table.ts)
+exercised a 150-row, seven-column table. An experimental one-line leaf
+(`cell [ref_11] text="GeckoBridge"`) reduced the full tree from 67,474 to
+62,064 characters. Estimated o200k token counts showed the tradeoff.
+
+| Read | Existing | Experiment |
+| --- | ---: | ---: |
+| Full table | 24,546 | 23,643 |
+| Default 50,000-character cap | 18,194 | 19,060 |
+| Three changed cells, diff | 180 | 264 |
+| Article | 3,164 | 3,104 |
+
+The capped read fit 122 rows instead of 112. Its token count rose, as did
+the cost of a small diff. The full-table reduction was only 3.7%. These are
+local tokenizer estimates, separate from model usage. The experimental patch
+is excluded. Keep the navigation header and frame-marker protection. Defer
+automatic diff baselines and lower default limits until multi-read evidence
+supports them.
 
 ## 4. Validate candidates
 

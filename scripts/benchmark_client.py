@@ -238,3 +238,10 @@ def claude_metrics(messages):
             weighted_total=round(weighted + 5 * usage["output_tokens"], 2),
         )
     return metrics
+
+
+def single_object(text):
+    """Extract a single flat fixture answer, rejecting competing or nested objects."""
+    if text.count("{") == text.count("}") == 1 and text.index("{") < text.index("}"):
+        return text[text.index("{") : text.index("}") + 1]
+    return ""
