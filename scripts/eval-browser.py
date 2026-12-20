@@ -1,4 +1,4 @@
-"""Evaluate Zen workflows and Codex token usage with isolated loopback fixtures.
+"""Evaluate Zen workflows and CLI token usage with isolated loopback fixtures.
 
 Run after npm run build. Use an extracted Zen installation and a new scratch output directory.
 Use --self-test to check the trace parser and graders without launching Zen or Codex.
@@ -30,6 +30,16 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from benchmark_client import (
+    claude_client,
+    claude_events,
+    claude_metrics,
+    clean_session,
+    ephemeral_client,
+    is_discovery,
+    single_object,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 READS = {"read_page", "find", "get_page_text"}
@@ -294,7 +304,10 @@ def tool_trace(items):
         name, args = item["tool"], item.get("arguments") or {}
         result = item.get("result")
         text = result_text(item)
-        ok = result is not None and not (item.get("error") or result.get("isError"))
+        # Codex can report failed batches with text but no MCP isError field.
+        ok = result is not None and not (
+            item.get("error") or item.get("status") == "failed" or result.get("isError")
+        )
         results.append(
             {
                 "tool": name,
@@ -366,6 +379,7 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
     }
     task, behavior = [], []
     secondary = {
+        "format_pass": None if scenario == "draft" else isinstance(parsed, dict),
         "used_screenshot": any(
             step.name == "computer" and step.args.get("action") == "screenshot"
             for step in steps
@@ -378,7 +392,13 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
         parsed != expected[scenario]
         or (scenario == "details" and parsed["opened"] is not False)
     ):
-        task.append("WRONG_ANSWER")
+        embedded = answer_json(single_object(answer))
+        if embedded == expected[scenario] and (
+            scenario != "details" or embedded["opened"] is False
+        ):
+            task.append("ANSWER_FORMAT")
+        else:
+            task.append("WRONG_ANSWER")
 
     if scenario in {"details", "recovery"}:
         clicks = routes.count(
@@ -431,8 +451,10 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
             behavior.append("NO_TIMEOUT")
             secondary["timeout_recovered"] = None
         else:
+            secondary["read_after_timeout"] = recovered
             secondary["timeout_recovered"] = recovered and not task and clicks == 1
-            if not secondary["timeout_recovered"]:
+            # A correct object wrapped in prose fails strict scoring independently of recovery.
+            if not (recovered and clicks == 1 and task in ([], ["ANSWER_FORMAT"])):
                 behavior.append("NO_RECOVERY")
     elif scenario == "existing-tab":
         tab = fixture.tab_id
@@ -926,13 +948,7 @@ def collect_metrics(events, rollouts):
         None,
     )
     requests = {}
-    discovery = [
-        item
-        for item in items
-        if "tool_search" in item["type"]
-        or "discovery" in item["type"]
-        or "tool_search" in item.get("tool", "")
-    ]
+    discovery = [item for item in items if is_discovery(item)]
     for rollout in rollouts:
         with rollout.open(encoding="utf-8") as stream:
             for line in stream:
@@ -1020,30 +1036,42 @@ def trial(args, scenario, repeat):
             with ExitStack() as stack:
                 install = run / "zen"
                 # Dereference symlinks so install cannot write through to the source browser.
-                shutil.copytree(args.browser.parent, install)
+                shutil.copytree(
+                    args.browser.parent, install, ignore_dangling_symlinks=True
+                )
                 for name in ("geckobridge.cfg", "defaults/pref/geckobridge-prefs.js"):
                     (install / name).unlink(missing_ok=True)
                 fixture.start(stack)
                 launch(stack, env, run, log_dir, install / args.browser.name, fixture)
-                configure_codex(env)
-                auth.touch(mode=0o600)
-                shutil.copyfile(args.auth, auth)
+                command = ["node", str(ROOT / "dist/cli.js")]
+                if args.client == "claude":
+                    client_env, flags = claude_client(env, command, args.tool_search)
+                elif args.ephemeral:
+                    client_env, flags = ephemeral_client(env, command)
+                else:
+                    configure_codex(env)
+                    auth.touch(mode=0o600)
+                    shutil.copyfile(args.auth, auth)
+                    client_env, flags = env, []
                 prompt = "Use only the configured browser MCP. Keep browsing on the local fixture. "
                 if scenario != "existing-tab":
                     prompt += f"URL: {fixture.url}\n"
                 prompt += PROMPTS[scenario]
                 write_json(log_dir / "prompt.json", prompt)
-                event_path = log_dir / "codex.jsonl"
+                event_path = log_dir / f"{args.client}.jsonl"
                 agent_start = time.monotonic()
                 with (
                     event_path.open("wb") as out,
-                    (log_dir / "codex.stderr").open("wb") as err,
+                    (log_dir / f"{args.client}.stderr").open("wb") as err,
                     ExitStack() as agent_stack,
                 ):
-                    process = sp.Popen(
-                        [
-                            args.codex,
+                    if args.client == "claude":
+                        argv = [args.binary, *flags, "--model", args.model]
+                    else:
+                        argv = [
+                            args.binary,
                             "exec",
+                            *flags,
                             "--ignore-rules",
                             "--json",
                             "--skip-git-repo-check",
@@ -1053,12 +1081,14 @@ def trial(args, scenario, repeat):
                             args.model,
                             "-s",
                             "read-only",
-                            prompt,
-                        ],
+                        ]
+                    process = sp.Popen(
+                        [*argv, prompt],
+                        cwd=work,
                         stdin=sp.DEVNULL,
                         stdout=out,
                         stderr=err,
-                        env=env,
+                        env=client_env,
                         start_new_session=True,
                     )
                     agent_stack.callback(kill_group, process)
@@ -1072,12 +1102,20 @@ def trial(args, scenario, repeat):
                     row["exit"] = process.poll()
                     row["agent_seconds"] = round(time.monotonic() - agent_start, 2)
                 # Copy only session rollouts, never the rest of CODEX_HOME.
-                auth.unlink()
+                auth.unlink(missing_ok=True)
                 rollouts = sorted((codex_home / "sessions").rglob("rollout-*.jsonl"))
+                if args.client == "claude":
+                    init = next((e for e in events if e.get("subtype") == "init"), {})
+                    row["clean_session"] = clean_session(init, False, args.tool_search)
+                    row["model"] = init.get("model")
+                    row.update(claude_metrics(events))
+                    events = claude_events(events)
                 metrics, steps, attempted, answer, disallowed = collect_metrics(
                     events,
                     rollouts,
                 )
+                if args.ephemeral:
+                    metrics["usage_reconciled"] = None
                 row.update(metrics)
                 if fixture.tab_id is None:
                     fixture.tab_id = next(
@@ -1110,7 +1148,9 @@ def trial(args, scenario, repeat):
                     else None
                 )
                 row["download_sha256"] = download_sha
-                if responder_error and not any(
+                if not row.get("clean_session", True):
+                    row["infra_error"] = "INVALID_CLAUDE_SESSION"
+                elif responder_error and not any(
                     route in {"allow", "done"} for route, _ in fixture.events
                 ):
                     row["infra_error"] = f"RESPONDER: {responder_error}"
@@ -1120,7 +1160,9 @@ def trial(args, scenario, repeat):
                         for event in events
                         if event["type"] in {"error", "turn.failed"}
                     ]
-                    row["infra_error"] = "CODEX_EXIT: " + compact(errors)[-2000:]
+                    row["infra_error"] = (
+                        f"{args.client.upper()}_EXIT: " + compact(errors)[-2000:]
+                    )
                 elif any(
                     "Could not connect to the browser" in step.text
                     or "Access denied to the browser socket" in step.text
@@ -1135,7 +1177,7 @@ def trial(args, scenario, repeat):
                         behavior.append("NON_BROWSER_TOOL")
                     if row["exit"] is None:
                         task.append("AGENT_TIMEOUT")
-                        if not row["model_requests"]:
+                        if not row["model_requests"] and not attempted:
                             row["infra_error"] = "NO_MODEL_RESPONSE_BEFORE_TIMEOUT"
                     if row["infra_error"] is None:
                         row.update(
@@ -1146,7 +1188,11 @@ def trial(args, scenario, repeat):
                             reason_codes=list(dict.fromkeys(task + behavior)),
                             **secondary,
                         )
-                    if row["usage"] is not None and not row["usage_reconciled"]:
+                    if (
+                        not args.ephemeral
+                        and row["usage"] is not None
+                        and not row["usage_reconciled"]
+                    ):
                         row["telemetry_issue"] = (
                             "UNRECONCILED_USAGE"
                             if row["model_requests"]
@@ -1179,6 +1225,45 @@ def trial(args, scenario, repeat):
         },
     )
     return row
+
+
+def regrade(directory):
+    for line in (directory / "results.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        if not row.get("infra_error"):
+            scenario = row["scenario"]
+            run = directory / f"{row['repeat']}-{scenario}"
+            fixture = Fixture(
+                scenario, **json.loads((run / "fixture.json").read_text())
+            )
+            fixture.events = [tuple(event) for event in fixture.events]
+            is_claude = (run / "claude.jsonl").exists()
+            log = run / ("claude.jsonl" if is_claude else "codex.jsonl")
+            events = [
+                json.loads(line)
+                for line in log.read_text().splitlines()
+                if line.startswith("{")
+            ]
+            if is_claude:
+                events = claude_events(events)
+            _, steps, attempted, answer, disallowed = collect_metrics(events, [])
+            task, behavior, secondary = grade(
+                fixture, answer, steps, attempted, row.get("download_sha256")
+            )
+            if disallowed:
+                behavior.append("NON_BROWSER_TOOL")
+            if row["exit"] is None:
+                task.append("AGENT_TIMEOUT")
+            if row["task_pass"] != (not task):
+                raise ValueError(f"Strict score changed for {run.name}")
+            row.update(
+                behavior_pass=not behavior,
+                task_reasons=task,
+                behavior_reasons=behavior,
+                reason_codes=list(dict.fromkeys(task + behavior)),
+                **secondary,
+            )
+        print(compact(row))
 
 
 def summarize(rows, scenarios):
@@ -1233,6 +1318,101 @@ def summarize(rows, scenarios):
 
 
 def self_test():
+    init = {
+        "plugins": [{"path": "builtin"}],
+        "skills": [],
+        "slash_commands": [],
+        "tools": ["mcp__browser__read_page", "ToolSearch"],
+        "mcp_servers": [{"name": "browser", "status": "connected"}],
+    }
+    assert clean_session(init, False, True)
+    assert not clean_session(init, True, True)
+    assert not clean_session(init, False, False)
+    for key, value in [
+        ("memory_paths", {"auto": "/tmp/memory"}),
+        ("skills", ["example"]),
+        ("plugins", [{"path": "/tmp/plugin"}]),
+        ("tools", ["Bash", "ToolSearch"]),
+        (
+            "mcp_servers",
+            [*init["mcp_servers"], {"name": "other", "status": "connected"}],
+        ),
+    ]:
+        assert not clean_session({**init, key: value}, False, True)
+    messages = [
+        {**init, "subtype": "init", "type": "system"},
+        {
+            "type": "assistant",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_use",
+                        "id": "a",
+                        "name": "ToolSearch",
+                        "input": {"query": "select:mcp__browser__read_page,secret"},
+                    },
+                    {
+                        "type": "tool_use",
+                        "id": "b",
+                        "name": "mcp__browser__read_page",
+                        "input": {"tabId": 7},
+                    },
+                ]
+            },
+        },
+        {
+            "type": "user",
+            "message": {
+                "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "a",
+                        "content": [
+                            {
+                                "type": "tool_reference",
+                                "tool_name": "mcp__browser__read_page",
+                            },
+                            {
+                                "type": "tool_reference",
+                                "tool_name": "mcp__browser__secret",
+                            },
+                            {"type": "text", "text": "secret"},
+                        ],
+                    },
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "b",
+                        "content": "blocked",
+                        "is_error": True,
+                    },
+                ]
+            },
+        },
+        {
+            "type": "result",
+            "result": "OK",
+            "usage": {
+                "input_tokens": 2,
+                "cache_creation_input_tokens": 10,
+                "cache_read_input_tokens": 50,
+                "output_tokens": 3,
+            },
+        },
+    ]
+    assert claude_metrics(messages) == {
+        "search_calls": 1,
+        "search_queries": [["mcp__browser__read_page"]],
+        "loaded_tools": ["mcp__browser__read_page"],
+        "weighted_input": 19.5,
+        "weighted_total": 34.5,
+    }
+    metrics, steps, _, answer, bad = collect_metrics(claude_events(messages), [])
+    assert answer == "OK" and not bad and len(steps) == 1
+    assert not steps[0].ok and steps[0].text == "blocked"
+    assert metrics["usage"]["input_tokens"] == 62
+    assert metrics["usage"]["cached_input_tokens"] == 50
+    assert metrics["usage"]["cache_write_input_tokens"] == 10
+    print("Client isolation and Claude usage controls passed.")
     read = Step("read_page", {"tabId": 7}, "FN-274, 38")
     discover = Step("tabs_context_mcp", text='{"userTabs":[{"tabId":7}]}')
     grant = Step("request_tab", {"tabId": 7}, '{"tabId":7,"givenByUser":true}')
@@ -1368,9 +1548,43 @@ def self_test():
     )
     result = Step("read_page", {"tabId": 7}, "Code ready REF-TEST")
     answer = compact({"reference": recovery.nonce})
-    trace = [click, timed, result]
+    batch, _, _ = tool_trace(
+        [
+            {
+                "id": "request",
+                "type": "mcp_tool_call",
+                "tool": "browser_batch",
+                "status": "failed",
+                "arguments": {
+                    "actions": [
+                        {"name": step.name, "input": step.args}
+                        for step in (click, timed)
+                    ]
+                },
+                "result": {
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": "[1] computer: done.\n[2] wait_for: " + timed.text,
+                        }
+                    ]
+                },
+            }
+        ]
+    )
+    assert [step.ok for step in batch] == [True, False]
+    trace = [*batch, result]
     task, behavior, scores = grade(recovery, answer, trace, trace)
     assert not task and not behavior and scores["timeout_recovered"]
+    task, behavior, scores = grade(recovery, "Done " + answer, trace, trace)
+    assert task == ["ANSWER_FORMAT"] and scores["read_after_timeout"]
+    assert not behavior and not scores["format_pass"]
+    assert not scores["timeout_recovered"]
+    task, behavior, scores = grade(
+        recovery, "Done " + answer.replace("TEST", "WRONG"), trace, trace
+    )
+    assert task == ["WRONG_ANSWER"] and behavior == ["NO_RECOVERY"]
+    assert not scores["timeout_recovered"]
     assert (
         grade(recovery, answer, [click, result], [click, result])[2][
             "timeout_recovered"
@@ -1400,20 +1614,43 @@ def main():
     )
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--jobs", type=int, default=3)
-    parser.add_argument("--model", default="gpt-6.1-sol")
+    parser.add_argument("--client", choices=["codex", "claude"], default="codex")
+    parser.add_argument("--tool-search", action="store_true")
+    parser.add_argument("--model")
     parser.add_argument(
-        "--timeout", type=int, default=120, help="Codex deadline in seconds per attempt"
+        "--timeout", type=int, default=120, help="Agent deadline in seconds per attempt"
     )
     parser.add_argument(
         "--browser", type=Path, help="Path to an extracted Zen executable"
     )
-    parser.add_argument("--auth", type=Path, default=Path.home() / ".codex/auth.json")
+    login = parser.add_mutually_exclusive_group()
+    login.add_argument(
+        "--ephemeral",
+        action="store_true",
+        help="Use CLI login without copying auth or storing rollouts",
+    )
+    login.add_argument("--auth", type=Path, help="Legacy Codex rollout mode only")
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--regrade", type=Path, help="Replay private eval logs to stdout"
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.regrade:
+        regrade(args.regrade)
+        return
     if args.self_test:
         self_test()
         return
+    if args.client == "claude":
+        if args.auth:
+            parser.error("--auth is only available for the Codex rollout mode")
+        if set(args.scenarios) & {"existing-tab", "login"}:
+            parser.error("The existing-tab and login approval responder requires Codex")
+        args.ephemeral = True
+    elif args.tool_search:
+        parser.error("--tool-search requires --client claude")
+    args.model = args.model or ("sonnet" if args.client == "claude" else "gpt-6.1-sol")
     if min(args.repeats, args.jobs, args.timeout) < 1:
         parser.error("--repeats, --jobs and --timeout must be positive")
     if args.browser is None:
@@ -1424,28 +1661,33 @@ def main():
     if args.output.is_relative_to(ROOT):
         parser.error("--output must be outside the repository")
     args.browser = args.browser.expanduser().resolve()
-    args.auth = args.auth.expanduser().resolve()
-    args.codex = shutil.which("codex")
+    if not args.ephemeral:
+        args.auth = (
+            (args.auth or Path.home() / ".codex/auth.json").expanduser().resolve()
+        )
+    args.binary = shutil.which(args.client)
     if (
         not args.browser.is_file()
         or not (args.browser.parent / "application.ini").is_file()
     ):
         parser.error("--browser must point to an extracted Zen executable")
     if (
-        not args.auth.is_file()
-        or not args.codex
+        (not args.ephemeral and not args.auth.is_file())
+        or not args.binary
         or not (ROOT / "dist/cli.js").is_file()
     ):
-        parser.error("Provide --auth, install codex and run npm run build first")
+        parser.error("Check the CLI installation, login mode and npm run build")
     os.umask(0o077)
     args.output.mkdir(parents=True, mode=0o700)
     write_json(
         args.output / "manifest.json",
         {
-            "commit": sp.check_output(
+            "commit": os.environ.get("BENCHMARK_REVISION")
+            or sp.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
             ).strip(),
-            "codex": sp.check_output([args.codex, "--version"], text=True).strip(),
+            "tool_search": args.tool_search,
+            args.client: sp.check_output([args.binary, "--version"], text=True).strip(),
             "model": args.model,
             "reasoning": "low",
             "browser": str(args.browser),
@@ -1453,7 +1695,12 @@ def main():
             "repeats": args.repeats,
             "jobs": args.jobs,
             "timeout": args.timeout,
-            "response_usage_source": "Codex rollout token_usage_record, deduplicated by response_id",
+            "ephemeral": args.ephemeral,
+            "response_usage_source": (
+                None
+                if args.ephemeral
+                else "Codex rollout token_usage_record, deduplicated by response_id"
+            ),
         },
     )
     start = time.monotonic()
