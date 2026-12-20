@@ -245,3 +245,11 @@ def single_object(text):
     if text.count("{") == text.count("}") == 1 and text.index("{") < text.index("}"):
         return text[text.index("{") : text.index("}") + 1]
     return ""
+
+
+def is_discovery(item):
+    return (
+        "tool_search" in item["type"]
+        or "discovery" in item["type"]
+        or "tool_search" in item.get("tool", "")
+    )

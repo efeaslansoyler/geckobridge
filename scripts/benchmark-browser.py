@@ -26,6 +26,7 @@ from benchmark_client import (
     claude_metrics,
     clean_session,
     ephemeral_client,
+    is_discovery,
     single_object,
 )
 
@@ -447,6 +448,15 @@ def score(row, log, events):
         row["model"] = init.get("model", row["model"])
         row.update(claude_metrics(messages))
         messages = claude_events(messages)
+    else:
+        row["search_calls"] = len(
+            {
+                event["item"].get("id", index)
+                for index, event in enumerate(messages)
+                if event.get("type") in {"item.started", "item.completed"}
+                and is_discovery(event["item"])
+            }
+        )
     items = [e["item"] for e in messages if e.get("type") == "item.completed"]
     calls = [i for i in items if i.get("type") == "mcp_tool_call"]
     answers = [i["text"] for i in items if i.get("type") == "agent_message"]
@@ -545,6 +555,27 @@ def self_test():
             assert row["success"] == strict and row["task_pass"] == verified
             score(row, log, events[:1])
             assert not row["task_pass"]
+        row = {"task": "startup", "client": "codex", "tool": "geckobridge", "exit": 0}
+        messages = [
+            {"type": "item.completed", "item": {"type": "agent_message", "text": "OK"}},
+            {"type": "turn.completed", "usage": {"input_tokens": 1}},
+        ]
+        log.write_text("".join(json.dumps(item) + "\n" for item in messages))
+        score(row, log, [])
+        assert row["success"]
+        for state in ("started", "completed"):
+            with log.open("a") as out:
+                print(
+                    json.dumps(
+                        {
+                            "type": "item." + state,
+                            "item": {"type": "tool_search", "id": "a"},
+                        }
+                    ),
+                    file=out,
+                )
+            score(row, log, [])
+            assert not row["success"] and row["search_calls"] == 1
     for variant in ("both", "schema", "execution"):
         tool = {
             "inputSchema": {"$schema": "draft", "type": "object"},
@@ -570,7 +601,10 @@ def main():
         replay.add_argument("--regrade", type=Path, required=True)
         regrade(replay.parse_args().regrade)
         return
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        epilog="Offline modes: --self-test or --regrade RUN_DIRECTORY. Keep replay output private.",
+    )
     for name in ("browser", "kitsune", "zenpilot", "output"):
         parser.add_argument(
             f"--{name}", required=True, type=lambda p: Path(p).resolve()

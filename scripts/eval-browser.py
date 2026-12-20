@@ -37,6 +37,7 @@ from benchmark_client import (
     claude_metrics,
     clean_session,
     ephemeral_client,
+    is_discovery,
     single_object,
 )
 
@@ -947,13 +948,7 @@ def collect_metrics(events, rollouts):
         None,
     )
     requests = {}
-    discovery = [
-        item
-        for item in items
-        if "tool_search" in item["type"]
-        or "discovery" in item["type"]
-        or "tool_search" in item.get("tool", "")
-    ]
+    discovery = [item for item in items if is_discovery(item)]
     for rollout in rollouts:
         with rollout.open(encoding="utf-8") as stream:
             for line in stream:
