@@ -649,14 +649,20 @@ export class GeckoBridgeChild extends JSWindowActorChild {
       return `${ref}: ${el.checked ? "checked" : "unchecked"}.`;
     }
     if (tag === "INPUT" || tag === "TEXTAREA") {
+      const secret = reader.isSecretField(el);
+      const requested = String(value);
       el.focus();
       // why: A chrome-privileged value setter on a file input attaches the named local file, bypassing file_upload. Check after focus, whose handlers can change the type.
       if (el.type === "file") throw new Error(`${ref} is a file input; use file_upload.`);
       // why: The Xray setter bypasses React's value tracker so the input event reports a change.
-      el.value = String(value);
+      el.value = requested;
       fire("input");
       fire("change");
-      return `${ref}: value set.`;
+      if (!el.isConnected || el.ownerDocument !== this.document) return `${ref}: field removed, value unverified.`;
+      if (secret || reader.isSecretField(el)) return `${ref}: value set.`;
+      return el.value === requested
+        ? `${ref}: value matched immediately after change.`
+        : `${ref}: value differed immediately after change.`;
     }
     if (el.isContentEditable) {
       el.focus();

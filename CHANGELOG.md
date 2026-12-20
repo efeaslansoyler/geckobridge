@@ -7,6 +7,11 @@ change tool names, parameters or results.
 
 ## [Unreleased]
 
+### Changed
+
+- `form_input` reports whether a non-secret input or textarea matched the requested value
+  immediately after the change event, without repeating the field contents.
+
 ## [0.6.0] - 2026-12-18
 
 ### Added

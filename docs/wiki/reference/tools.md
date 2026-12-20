@@ -22,7 +22,7 @@ the [tool schemas](../../../src/tools.ts).
 |---|---|
 | `navigate` | Open a URL, go back or forward, or reload. |
 | `read_page`, `get_page_text`, `find` | Inspect controls, extract text or locate an element. |
-| `computer`, `form_input` | Take screenshots, click, scroll, type or fill fields. |
+| `computer`, `form_input` | Take screenshots, click, scroll, type or fill fields. For ordinary inputs and textareas, `form_input` checks the value immediately after the change event. The page can still change it later. |
 | `wait_for`, `watch` | Wait for a condition or monitor changes over time. |
 | `browser_batch` | Run a sequence and stop at the first error. Earlier actions can still take effect. |
 | `handle_dialog`, `file_upload`, `downloads` | Respond to a dialog, provide files or follow downloads. |

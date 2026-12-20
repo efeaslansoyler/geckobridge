@@ -40,6 +40,10 @@ const form = attach("form", "closed", \`<p id=help>Inner help</p><label for=fiel
 <table><tr><td>Lease time</td><td><input id=lease></td></tr></table>
 <div id=editor contenteditable aria-label="Editor">old</div><input id=file type=file aria-label="Upload"><div id=scroller style="height:60px;overflow:auto"><div style="height:600px">Scroll area</div></div>
 <form onsubmit="hits.push('submit');return false"><button id=send>Send it</button></form><div id=clickable>Open menu</div>\`);
+form.getElementById("field").onchange = function () {
+  if (this.value === "normalize") this.value = "NORMALIZED";
+  if (this.value === "later") setTimeout(() => this.value = "reset", 0);
+};
 form.getElementById("clickable").addEventListener("click", () => hits.push("menu"));
 attach("frame", "closed", "<iframe src='/frame' width=300 height=60></iframe><iframe src='" + location.href.replace("127.0.0.1", "localhost") + "frame' width=300 height=60></iframe>");
 const tree = attach("tree", "open", "<x-branch><slot></slot></x-branch>");
@@ -151,7 +155,12 @@ try {
   assert.match(await command("find", { tabId, query: "gone" }), /^No/);
   console.log("✓ find returns them; clicks reach them and name what they hit");
 
-  assert.match(await command("form_input", { tabId, ref: refOf("Inner label"), value: "one" }), /value set/);
+  const fill = (value: string) => command("form_input", { tabId, ref: refOf("Inner label"), value });
+  assert.match(await fill("normalize"), /value differed immediately after change/);
+  assert.match(await fill("later"), /value matched immediately after change/);
+  await pageEval(tabId, "new Promise(resolve => setTimeout(resolve, 0))");
+  await formHas("getElementById('field').value", "reset");
+  assert.match(await fill("one"), /value matched immediately after change/);
   await formHas("getElementById('field').value", "one");
   assert.match(await command("form_input", { tabId, ref: refOf("Editor"), value: "new text" }), /content set/);
   await formHas("getElementById('editor').textContent", "new text");

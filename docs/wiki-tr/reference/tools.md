@@ -21,7 +21,7 @@ sohbette yazın. İstemci argümanları [araç şemalarına](../../../src/tools.
 |---|---|
 | `navigate` | Bir URL açar, geri veya ileri gider ya da yeniden yükler. |
 | `read_page`, `get_page_text`, `find` | Kontrolleri inceler, metin çıkarır veya bir öğeyi bulur. |
-| `computer`, `form_input` | Ekran görüntüsü alır, tıklar, kaydırır, yazar veya alanları doldurur. |
+| `computer`, `form_input` | Ekran görüntüsü alır, tıklar, kaydırır, yazar veya alanları doldurur. `form_input` normal giriş ve metin alanlarında değeri change olayından hemen sonra kontrol eder. Sayfa değeri daha sonra değiştirebilir. |
 | `wait_for`, `watch` | Bir koşulu bekler veya zaman içindeki değişiklikleri izler. |
 | `browser_batch` | Bir diziyi çalıştırır ve ilk hatada durur. Önceki işlemler yine de etkisini gösterebilir. |
 | `handle_dialog`, `file_upload`, `downloads` | Bir iletişim kutusunu yanıtlar, dosya sağlar veya indirmeleri izler. |
