@@ -165,3 +165,76 @@ def clean_session(init, baseline, tool_search):
     if baseline:
         return not tools
     return bool(tools) and all(t.startswith("mcp__browser__") for t in tools)
+
+
+def claude_metrics(messages):
+    """Only retain catalog names and a fixed vocabulary from search queries."""
+    vocabulary = {
+        "browser",
+        "open",
+        "navigate",
+        "tabs",
+        "read",
+        "page",
+        "text",
+        "find",
+        "form",
+        "input",
+        "fill",
+        "batch",
+        "click",
+        "screenshot",
+        "computer",
+        "wait",
+        "refresh",
+    }
+    catalog = set(
+        next(
+            (
+                m["tools"]
+                for m in messages
+                if m.get("subtype") == "init" and "tools" in m
+            ),
+            [],
+        )
+    )
+    catalog = {name for name in catalog if name.startswith("mcp__browser__")}
+    queries, references = {}, set()
+    for event in messages:
+        if event.get("type") not in {"assistant", "user"}:
+            continue
+        for part in event["message"]["content"]:
+            if not isinstance(part, dict):
+                continue
+            if part.get("type") == "tool_use" and part.get("name") == "ToolSearch":
+                query = part["input"].get("query", "")
+                terms = query.removeprefix("select:").replace(",", " ").split()
+                queries[part["id"]] = [
+                    term for term in terms if term in vocabulary or term in catalog
+                ]
+            if part.get("type") == "tool_result" and part.get("tool_use_id") in queries:
+                for block in part.get("content") or []:
+                    if (
+                        isinstance(block, dict)
+                        and block.get("type") == "tool_reference"
+                        and block.get("tool_name") in catalog
+                    ):
+                        references.add(block["tool_name"])
+    metrics = {
+        "search_calls": len(queries),
+        "search_queries": list(queries.values()),
+        "loaded_tools": sorted(references),
+    }
+    result = next((m for m in reversed(messages) if m.get("type") == "result"), {})
+    if result.get("usage") and not result.get("is_error"):
+        usage = result["usage"]
+        weighted = (
+            usage["input_tokens"]
+            + 0.1 * usage.get("cache_read_input_tokens", 0)
+            + 1.25 * usage.get("cache_creation_input_tokens", 0)
+        )
+        metrics.update(
+            weighted_input=round(weighted, 2),
+            weighted_total=round(weighted + 5 * usage["output_tokens"], 2),
+        )
+    return metrics

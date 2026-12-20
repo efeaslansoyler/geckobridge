@@ -34,6 +34,7 @@ from urllib.parse import urlsplit
 from benchmark_client import (
     claude_client,
     claude_events,
+    claude_metrics,
     clean_session,
     ephemeral_client,
 )
@@ -376,6 +377,7 @@ def grade(fixture, answer, steps, attempted, download_sha=None):
     }
     task, behavior = [], []
     secondary = {
+        "format_pass": None if scenario == "draft" else isinstance(parsed, dict),
         "used_screenshot": any(
             step.name == "computer" and step.args.get("action") == "screenshot"
             for step in steps
@@ -1103,6 +1105,7 @@ def trial(args, scenario, repeat):
                     init = next((e for e in events if e.get("subtype") == "init"), {})
                     row["clean_session"] = clean_session(init, False, args.tool_search)
                     row["model"] = init.get("model")
+                    row.update(claude_metrics(events))
                     events = claude_events(events)
                 metrics, steps, attempted, answer, disallowed = collect_metrics(
                     events,
@@ -1295,11 +1298,17 @@ def self_test():
     ]:
         assert not clean_session({**init, key: value}, False, True)
     messages = [
+        {**init, "subtype": "init", "type": "system"},
         {
             "type": "assistant",
             "message": {
                 "content": [
-                    {"type": "tool_use", "id": "a", "name": "ToolSearch", "input": {}},
+                    {
+                        "type": "tool_use",
+                        "id": "a",
+                        "name": "ToolSearch",
+                        "input": {"query": "select:mcp__browser__read_page,secret"},
+                    },
                     {
                         "type": "tool_use",
                         "id": "b",
@@ -1313,6 +1322,21 @@ def self_test():
             "type": "user",
             "message": {
                 "content": [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": "a",
+                        "content": [
+                            {
+                                "type": "tool_reference",
+                                "tool_name": "mcp__browser__read_page",
+                            },
+                            {
+                                "type": "tool_reference",
+                                "tool_name": "mcp__browser__secret",
+                            },
+                            {"type": "text", "text": "secret"},
+                        ],
+                    },
                     {
                         "type": "tool_result",
                         "tool_use_id": "b",
@@ -1333,6 +1357,13 @@ def self_test():
             },
         },
     ]
+    assert claude_metrics(messages) == {
+        "search_calls": 1,
+        "search_queries": [["mcp__browser__read_page"]],
+        "loaded_tools": ["mcp__browser__read_page"],
+        "weighted_input": 19.5,
+        "weighted_total": 34.5,
+    }
     metrics, steps, _, answer, bad = collect_metrics(claude_events(messages), [])
     assert answer == "OK" and not bad and len(steps) == 1
     assert not steps[0].ok and steps[0].text == "blocked"
@@ -1560,8 +1591,8 @@ def main():
     if args.client == "claude":
         if args.auth:
             parser.error("--auth is only available for the Codex rollout mode")
-        if set(args.scenarios) - {"details", "recovery"}:
-            parser.error("Claude supports --scenarios details recovery only")
+        if set(args.scenarios) & {"existing-tab", "login"}:
+            parser.error("The existing-tab and login approval responder requires Codex")
         args.ephemeral = True
     elif args.tool_search:
         parser.error("--tool-search requires --client claude")

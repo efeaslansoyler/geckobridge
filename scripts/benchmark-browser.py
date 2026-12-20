@@ -23,6 +23,7 @@ from urllib.parse import urlsplit
 from benchmark_client import (
     claude_client,
     claude_events,
+    claude_metrics,
     clean_session,
     ephemeral_client,
 )
@@ -72,6 +73,23 @@ form.addEventListener("input", () => {
 }
 
 
+# Keep the original three tasks as the default for historical comparisons.
+DEFAULT_TASKS = list(TASKS)
+table = (
+    "<table><caption>Work orders</caption><tr><th>Order</th><th>Region</th><th>Status</th><th>Items</th></tr>"
+    + "".join(
+        f"<tr><td>WO-{1000 + i}</td><td>{('West', 'East', 'Central')[i % 3]}</td>"
+        f"<td>{('Dispatched', 'Pending')[i % 2]}</td><td>{i % 73 + 1}</td></tr>"
+        for i in range(400)
+    )
+    + "</table>"
+)
+TASKS["dashboard"] = TASKS["refresh"]
+PAGES["dashboard"] = "<h1>Operations dashboard</h1>" + table + PAGES["refresh"]
+TASKS["large-draft"] = TASKS["draft"]
+PAGES["large-draft"] = table + PAGES["draft"]
+
+
 def fixture(task):
     events = []
 
@@ -109,7 +127,7 @@ def fixture(task):
 def grade(task, answer, events):
     if ("page", None) not in events:
         return False
-    if task == "draft":
+    if task in {"draft", "large-draft"}:
         drafts = [body for route, body in events if route == "/draft-event"]
         return bool(
             drafts
@@ -339,6 +357,13 @@ def trial(args, tool, task, repeat, harness, browsers, env_base):
                         args.zenpilot,
                         harness,
                     )
+            if args.strip_metadata and tool == "geckobridge":
+                command = [
+                    sys.executable,
+                    str(ROOT / "scripts/benchmark_metadata.py"),
+                    args.strip_metadata,
+                ]
+                row["strip_metadata"] = args.strip_metadata
             if args.client == "claude":
                 client_env, flags = claude_client(env, command, args.tool_search)
                 argv = [args.claude, *flags, "--model", args.model]
@@ -401,76 +426,156 @@ def trial(args, tool, task, repeat, harness, browsers, env_base):
                 shutil.copyfile(browser_log, log_dir / "browser.log")
         log = log_dir / f"{args.client}.jsonl"
         if log.exists():
-            messages = [
-                json.loads(line)
-                for line in log.read_text().splitlines()
-                if line.startswith("{")
-            ]
             if args.client == "claude":
-                init = next((e for e in messages if e.get("subtype") == "init"), {})
-                row["clean_session"] = clean_session(
-                    init, tool == "none", args.tool_search
-                )
-                row["model"] = init.get("model", args.model)
                 row["tool_search"] = args.tool_search
-                row["search_calls"] = sum(
-                    part.get("type") == "tool_use" and part.get("name") == "ToolSearch"
-                    for event in messages
-                    if event.get("type") == "assistant"
-                    for part in event["message"]["content"]
-                    if isinstance(part, dict)
-                )
-                messages = claude_events(messages)
-            items = [e["item"] for e in messages if e.get("type") == "item.completed"]
-            calls = [i for i in items if i.get("type") == "mcp_tool_call"]
-            answers = [i["text"] for i in items if i.get("type") == "agent_message"]
-            usage = next(
-                (
-                    e["usage"]
-                    for e in reversed(messages)
-                    if e.get("type") == "turn.completed"
-                ),
-                None,
-            )
-            row.update(
-                usage=usage,
-                calls=len(calls),
-                tools=[call["tool"] for call in calls],
-                result_bytes=sum(
-                    len(
-                        json.dumps(
-                            call.get("result", {}).get("content")
-                            if args.client == "claude"
-                            else call.get("result"),
-                            ensure_ascii=False,
-                        ).encode()
-                    )
-                    for call in calls
-                ),
-                success=bool(
-                    row.get("exit") == 0
-                    and usage
-                    and row.get("clean_session", True)
-                    and not any(
-                        i.get("type") in {"command_execution", "web_search"}
-                        for i in items
-                    )
-                    and (
-                        not calls
-                        and not row.get("search_calls")
-                        and answers
-                        and answers[-1].strip() == "OK"
-                        if task == "startup"
-                        else calls
-                        and grade(task, answers[-1] if answers else "", events)
-                    )
-                ),
-            )
+            score(row, log, events)
         (log_dir / "fixture.json").write_text(json.dumps(events))
     return row
 
 
+def score(row, log, events):
+    task, tool = row["task"], row["tool"]
+    messages = [
+        json.loads(line)
+        for line in log.read_text().splitlines()
+        if line.startswith("{")
+    ]
+    if row["client"] == "claude":
+        init = next((e for e in messages if e.get("subtype") == "init"), {})
+        row["clean_session"] = clean_session(init, tool == "none", row["tool_search"])
+        row["model"] = init.get("model", row["model"])
+        row.update(claude_metrics(messages))
+        messages = claude_events(messages)
+    items = [e["item"] for e in messages if e.get("type") == "item.completed"]
+    calls = [i for i in items if i.get("type") == "mcp_tool_call"]
+    answers = [i["text"] for i in items if i.get("type") == "agent_message"]
+    usage = next(
+        (e["usage"] for e in reversed(messages) if e.get("type") == "turn.completed"),
+        None,
+    )
+    row.update(
+        usage=usage,
+        calls=len(calls),
+        tools=[call["tool"] for call in calls],
+        result_bytes=sum(
+            len(
+                json.dumps(
+                    call.get("result", {}).get("content")
+                    if row["client"] == "claude"
+                    else call.get("result"),
+                    ensure_ascii=False,
+                ).encode()
+            )
+            for call in calls
+        ),
+    )
+    valid = bool(
+        row.get("exit") == 0
+        and usage
+        and row.get("clean_session", True)
+        and not any(i.get("type") in {"command_execution", "web_search"} for i in items)
+    )
+    answer = answers[-1] if answers else ""
+    if task == "startup":
+        row["success"] = (
+            valid
+            and not calls
+            and not row.get("search_calls")
+            and answer.strip() == "OK"
+        )
+    else:
+        row["success"] = valid and bool(calls) and grade(task, answer, events)
+    row["task_pass"] = row["success"]
+    if task in {"lookup", "dashboard", "refresh"}:
+        objects = re.findall(r"\{[^{}]*\}", answer)
+        if (
+            valid
+            and calls
+            and len(objects) == 1
+            and answer.count("{") == answer.count("}") == 1
+        ):
+            row["task_pass"] |= grade(task, objects[0], events)
+
+
+def regrade(directory):
+    for line in (directory / "results.jsonl").read_text().splitlines():
+        row = json.loads(line)
+        run = directory / f"{row['repeat']}-{row['tool']}-{row['task']}"
+        log = run / f"{row['client']}.jsonl"
+        if log.is_file():
+            events = [
+                tuple(event) for event in json.loads((run / "fixture.json").read_text())
+            ]
+            original = row["success"]
+            score(row, log, events)
+            if row["success"] != original:
+                raise ValueError(f"Strict score changed for {run.name}")
+        print(json.dumps(row))
+
+
+def self_test():
+    from benchmark_metadata import strip_metadata
+
+    for name in ("dashboard", "large-draft"):
+        assert 20_000 < len(PAGES[name].encode()) < 40_000
+    events = [("page", None), ("/refresh-event", {})]
+    response = '{"before":"QX-532","after":"RT-861"}'
+    with tempfile.TemporaryDirectory() as directory:
+        log = Path(directory) / "codex.jsonl"
+        for answer, strict, verified in [
+            (response, True, True),
+            ("Result: " + response, False, True),
+            (response + response, False, False),
+            ('{"nested":' + response + "}", False, False),
+            (response.replace("861", "999"), False, False),
+        ]:
+            row = {
+                "task": "dashboard",
+                "client": "codex",
+                "tool": "geckobridge",
+                "exit": 0,
+            }
+            messages = [
+                {
+                    "type": "item.completed",
+                    "item": {"type": "mcp_tool_call", "tool": "read_page"},
+                },
+                {
+                    "type": "item.completed",
+                    "item": {"type": "agent_message", "text": answer},
+                },
+                {"type": "turn.completed", "usage": {"input_tokens": 1}},
+            ]
+            log.write_text("".join(json.dumps(item) + "\n" for item in messages))
+            score(row, log, events)
+            assert row["success"] == strict and row["task_pass"] == verified
+            score(row, log, events[:1])
+            assert not row["task_pass"]
+    for variant in ("both", "schema", "execution"):
+        tool = {
+            "inputSchema": {"$schema": "draft", "type": "object"},
+            "execution": {"taskSupport": "forbidden"},
+        }
+        strip_metadata({"result": {"tools": [tool]}}, variant)
+        assert ("$schema" in tool["inputSchema"]) == (variant == "execution")
+        assert ("execution" in tool) == (variant == "schema")
+        assert tool["inputSchema"]["type"] == "object"
+    print(
+        "Large fixtures, strict scoring, task verification and metadata controls passed."
+    )
+
+
 def main():
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+        return
+    if sys.argv[1:2] == ["--regrade"]:
+        replay = argparse.ArgumentParser(
+            description="Replay private benchmark logs to stdout."
+        )
+        replay.add_argument("--regrade", type=Path, required=True)
+        regrade(replay.parse_args().regrade)
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("browser", "kitsune", "zenpilot", "output"):
         parser.add_argument(
@@ -487,9 +592,14 @@ def main():
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("--tools", nargs="+", choices=TOOLS, default=TOOLS)
     parser.add_argument(
-        "--tasks", nargs="+", choices=[*TASKS, "startup"], default=list(TASKS)
+        "--tasks", nargs="+", choices=[*TASKS, "startup"], default=DEFAULT_TASKS
     )
+    parser.add_argument("--strip-metadata", choices=["schema", "execution", "both"])
     args = parser.parse_args()
+    if args.strip_metadata and (
+        args.tasks != ["startup"] or args.tools != ["geckobridge"]
+    ):
+        parser.error("--strip-metadata requires --tasks startup --tools geckobridge")
     if args.tool_search and args.client != "claude":
         parser.error("--tool-search requires --client claude")
     args.model = args.model or (

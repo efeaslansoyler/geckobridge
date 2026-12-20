@@ -159,3 +159,20 @@ The summary separates infrastructure failures from scored attempts. Inspect
 - `used_screenshot` and `used_javascript` record observed screenshot and
   `javascript_tool` steps, including executed batch steps. They measure use without
   inferring why the agent chose a tool.
+
+## Optimization experiments
+
+The [token optimization plan](token-optimization-plan.md) describes the large
+fixtures, startup metadata probe and cache-weighted Claude metrics. Claude
+supports all scenarios except `existing-tab` and `login`, which use a Codex
+approval responder. Set `--scenarios` explicitly. The optional `format_pass`
+field checks for a JSON object with the same code-fence handling as the grader.
+Draft tasks have no required answer format.
+
+Run `python3 scripts/benchmark-browser.py --self-test` for offline comparison
+controls. In browser runs, `success` keeps the original strict grader.
+`task_pass` also accepts one correct flat JSON object surrounded by prose on
+lookup, refresh and dashboard. Both require the same events and client checks.
+To rescore older attempts, run `python3 scripts/benchmark-browser.py --regrade
+/path/to/run`. This reads private logs and fixture events, checks strict scores
+against the originals and writes private JSONL to stdout without modifying the run.
