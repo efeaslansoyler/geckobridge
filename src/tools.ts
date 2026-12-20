@@ -43,35 +43,29 @@ function consentTimeout(name: string, args: any, approvalSeconds: number): numbe
   return undefined;
 }
 
-const tabId = z.number().describe("Tab ID from tabs_create_mcp or tabs_context_mcp.");
+const tabId = z.number().describe("From tabs_create_mcp/tabs_context_mcp.");
 
 const screenshotId = z
   .string()
   .optional()
-  .describe(
-    "ID of the screenshot the coordinates come from (e.g. shot_3); default: your latest viewport screenshot of the tab.",
-  );
+  .describe("Coordinate source (e.g. shot_3). Default: tab's latest viewport screenshot.");
 
 const inputOptions = {
   if_changed: z
     .boolean()
     .optional()
-    .describe(
-      "screenshot: return unchanged metadata instead of repeating an identical image; scoped to session, document, scale and annotations.",
-    ),
+    .describe("Identical screenshot: unchanged metadata only (same session, document, scale and annotations)."),
   annotate: z
     .boolean()
     .optional()
-    .describe("screenshot: label up to 80 visible top-frame controls with refs. Does not annotate iframe contents."),
+    .describe("Screenshot labels with refs on up to 80 visible top-frame controls, not iframes."),
   movement: z
     .enum(["instant", "smooth", "human"])
     .optional()
-    .describe(
-      "Opt-in real pointer path; default retains existing fast input and visual cursor. No detection bypass guarantee.",
-    ),
-  typing: z.enum(["instant", "human"]).optional().describe("type only: human sends characters with variable delays."),
-  delay_ms: z.number().min(0).max(1000).optional().describe("Human typing base delay per character; default 65ms."),
-  duration_ms: z.number().min(0).max(5000).optional().describe("Pointer path duration in milliseconds."),
+    .describe("Opt-in real pointer path (default: fast input with visual cursor). No detection bypass guarantee."),
+  typing: z.enum(["instant", "human"]).optional().describe("type: human varies character delays."),
+  delay_ms: z.number().min(0).max(1000).optional().describe("Human typing: 65 ms/char by default."),
+  duration_ms: z.number().min(0).max(5000).optional().describe("Pointer path duration (ms)."),
   steps: z.number().int().min(1).max(300).optional(),
   seed: z.number().int().optional(),
   hold_ms: z
@@ -80,7 +74,7 @@ const inputOptions = {
     .min(100)
     .max(30000)
     .optional()
-    .describe("Safety release timeout for held keys/buttons; default and max 30 seconds."),
+    .describe("Auto-release held keys/buttons (default 30000 ms)."),
   button: z.enum(["left", "middle", "right"]).optional(),
 };
 
@@ -89,7 +83,7 @@ const readDiff = {
     .boolean()
     .optional()
     .describe(
-      "Opt in to snapshot output. First call returns full text plus snapshot ID; pass since with that ID on the next read for a compact unified line diff or unchanged result. Default false preserves plain text.",
+      "Full text + snapshot ID. Reuse as since for a unified line diff or unchanged. Default false: plain text.",
     ),
   since: z
     .string()
@@ -97,16 +91,14 @@ const readDiff = {
     .max(100)
     .optional()
     .describe(
-      "Exact snapshot ID from your previous diff-enabled read of this tab and same tool/options. Missing, stale, evicted or wrong-scope IDs cause a fresh full response. Navigation, reload and ownership changes reset the baseline.",
+      "Exact ID from a diff-enabled read (same tab, same tool/options). Missing, stale, evicted or wrong-scope IDs return a fresh full response; navigation, reload and ownership changes reset the baseline.",
     ),
 };
 
 const navigationRead = z
   .enum(["all", "interactive"])
   .optional()
-  .describe(
-    "Append read_page output with usable refs (up to 8000 characters). Use all for text and controls or interactive for controls only. No separate read_page needed.",
-  );
+  .describe("Include read_page with refs (8000 chars max): all for text and controls, interactive for controls only.");
 
 tool(
   "tabs_context_mcp",
@@ -290,11 +282,11 @@ tool(
 tool(
   "computer",
   [
-    "Mouse, keyboard and screenshots in a browser tab, as real (trusted) input.",
-    "Coordinates are pixels of your latest viewport screenshot of the tab (not a full-page one), or of the one named in screenshot; after two screenshots of different scales you must name it. Clicks, hover and scroll also take ref (from read_page or find): prefer ref for controls.",
-    'Actions: screenshot, left_click, right_click, double_click, triple_click, hover, left_click_drag (start_coordinate → coordinate), scroll (scroll_direction, scroll_amount), scroll_to (ref), type (text), key (text, e.g. "Return", "ctrl+a", "Tab Tab Return"; repeat), wait (duration in seconds), key_down/key_up (hold one key across calls), mouse_move/mouse_down/mouse_up.',
-    'Click results confirm the hit only. Before retrying or reporting success, verify the expected change with wait_for or a fresh read. "no click handler detected" means the click may have missed. A ref click on a covered, moved or disabled target fails before mouse-down and reports the blocker. Never bypass an obstruction with page JavaScript.',
-    'Held keys and buttons are released on Stop, errors, navigation or after 30 s. For clicks, text can name held modifiers such as "shift" or "ctrl+shift". Human-like input options do not guarantee passing bot detection.',
+    "Trusted mouse and keyboard input, screenshots.",
+    "Use tab viewport screenshot pixels (never full-page). After mixed scales you must specify screenshot. For clicks, hover and scroll, prefer ref for controls.",
+    'left_click_drag (start_coordinate → coordinate), scroll (scroll_direction, scroll_amount), scroll_to (ref), type (text), key (text, e.g. "Return", "ctrl+a", "Tab Tab Return"; repeat), wait (duration in seconds), key_down/key_up (hold one key across calls).',
+    'Clicks confirm hits only. Before retrying or claiming success, verify the expected change via wait_for or fresh read. "no click handler detected" may mean a miss. Ref clicks on covered, moved or disabled targets fail and report the blocker before mouse-down. Never bypass an obstruction with page JavaScript.',
+    'Held keys/buttons release on Stop, errors, navigation or after 30 s. Click modifiers go in text (e.g. "ctrl+shift"). Human-like input options do not guarantee passing bot detection.',
   ].join(" "),
   {
     action: z.enum([
@@ -317,10 +309,7 @@ tool(
       "mouse_up",
     ]),
     ...inputOptions,
-    full_page: z
-      .boolean()
-      .optional()
-      .describe("Capture the full document for inspection without changing click coordinates."),
+    full_page: z.boolean().optional().describe("Inspect full document. Click coordinates stay viewport-based."),
     diff: z.boolean().optional().describe("Screenshot: create or compare a visual baseline."),
     since: z.string().optional().describe("Visual baseline ID from an earlier screenshot."),
     baseline_scope: z
@@ -329,22 +318,14 @@ tool(
       .describe("Deploy baselines can compare across reloads and owned tabs."),
     coordinate: z.array(z.number()).length(2).optional().describe("[x, y] in screenshot pixels."),
     screenshot: screenshotId,
-    ref: z
-      .string()
-      .optional()
-      .describe('Element reference from read_page or find (e.g. "ref_12c"), instead of coordinate.'),
+    ref: z.string().optional().describe('From read_page or find (e.g. "ref_12c") in place of coordinate.'),
     start_coordinate: z.array(z.number()).length(2).optional().describe("Drag start [x, y]."),
     text: z.string().optional().describe("Text to type, keys to press, or click modifiers."),
     scroll_direction: z.enum(["up", "down", "left", "right"]).optional(),
     scroll_amount: z.number().optional().describe("Scroll ticks (100px each). Default 3."),
     duration: z.number().optional().describe("Seconds to wait (max 30)."),
-    scale: z
-      .number()
-      .optional()
-      .describe(
-        "screenshot only: 0.1–1, shrinks the image (tokens ~scale²); coordinates are pixels of the returned image.",
-      ),
-    repeat: z.number().optional().describe("How many times to repeat a key action."),
+    scale: z.number().optional().describe("Screenshot scale 0.1–1 (tokens ~scale²). Use returned image pixels."),
+    repeat: z.number().optional().describe("Key action count."),
     tabId,
   },
 );
@@ -352,10 +333,10 @@ tool(
 tool(
   "read_page",
   [
-    "Get the page as an accessibility-style tree: roles, names, values and states, each element with a ref (e.g. ref_12c) usable in computer, form_input and read_page.",
-    "Cheaper and more precise than a screenshot for finding and operating controls. Refs stay valid until the page navigates.",
-    "Iframes (cross-origin too) are included under [iframe url]; their refs work with every tool.",
-    '"clickable" marks an element without a control role that has a pointer cursor or its own click listener. A name marked (from row) or (hidden text) is inferred from the table row or from text the page hides. filter: "interactive" lists only controls (buttons, links, inputs...) and clickables as a flat list; default "all" includes headings, landmarks and text.',
+    "Accessibility tree with roles, names, values, states and refs (e.g. ref_12c) for computer, form_input and read_page.",
+    "Cheaper and more precise than a screenshot for controls. Refs last until navigation.",
+    "Iframes under [iframe url] include cross-origin refs usable by all tools.",
+    '"clickable" means a non-control with pointer cursor or click listener. Inferred names show (from row) for table rows or (hidden text) for concealed text. "interactive" flattens controls and clickables. Default "all" includes headings, landmarks and text.',
   ].join(" "),
   {
     tabId,
@@ -384,8 +365,8 @@ tool(
 tool(
   "wait_for",
   [
-    "Wait until something is true on the page instead of sleeping: text appears (anywhere, iframes included), an element matching a CSS selector is visible (with text: one that contains it), and/or the network is idle (no requests for 0.5 s).",
-    "gone: true waits for the text/selector to disappear (e.g. a spinner). Keeps waiting across navigations, so it works right after submitting a form. Fails with an error on timeout (stops a browser_batch). Blocks the agent for at most 60 s: for anything that may take longer, use watch.",
+    "Wait instead of sleeping: text anywhere (including iframes), visible CSS selector (with text: must contain it) and/or idle network (0.5 s without requests).",
+    "gone: true waits for text/selector to disappear. Survives navigation after submit. Timeout errors stop browser_batch. Blocks up to 60 s. For longer waits use watch.",
   ].join(" "),
   {
     tabId,
@@ -404,19 +385,16 @@ tool(
 tool(
   "watch",
   [
-    "Watch an agent tab in the background without blocking: report when text appears, an element matching a CSS selector is visible (with text: one containing it), or with gone: true when it disappears; change: true reports every change of the selector's text (a price, a counter, a status).",
-    "Returns an events file of JSON lines: started, matched/changed, then a final line (matched with final: true, or ended with a reason). If you have a background monitor tool, follow the file (e.g. tail -f) and keep working; otherwise check it later. Without repeat the watch ends at the first match.",
-    "hold: true instead reports when another session's hold on the tab (tab_work hold) ends. Use it when a call is refused because a tab is held, instead of retrying. list shows your watches; stop ends one.",
+    "Watch an agent tab without blocking: text appears, CSS selector becomes visible (with text: must contain it), gone: true for disappearance, change: true for every selector text change.",
+    "JSON lines events file: started, matched/changed, finally matched with final: true or ended with reason. Follow with a background monitor (tail -f) or check later. Stops at first match unless repeat.",
+    "If refused due to another session's tab_work hold, use hold: true to watch for release instead of retrying. list shows your watches, stop ends one.",
   ].join(" "),
   {
     tabId: tabId.optional(),
     action: z.enum(["start", "list", "stop"]).optional().describe("Default start (needs tabId)."),
     id: z.number().int().optional().describe("Watch id for stop."),
     text: z.string().optional().describe("Text to watch for (case-insensitive)."),
-    selector: z
-      .string()
-      .optional()
-      .describe("CSS selector to watch for, or whose text to follow with change; also searched in shadow roots."),
+    selector: z.string().optional().describe("CSS selector including shadow roots."),
     gone: z.boolean().optional().describe("Report when text/selector disappears instead."),
     change: z.boolean().optional().describe("Report every change of selector's text instead of a condition."),
     repeat: z.boolean().optional().describe("Keep watching after a match and report each new match."),
@@ -427,9 +405,7 @@ tool(
     live: z
       .boolean()
       .optional()
-      .describe(
-        "Keep the tab running like a foreground tab while the watch runs (costs CPU). Use when the page relies on animation frames or fast timers. Incompatible with hold: true.",
-      ),
+      .describe("Run foreground timers and animation frames during watch (costs CPU). Incompatible with hold: true."),
     interval: z.number().optional().describe("Seconds between checks (default 2, 0.5 to 60)."),
     timeout: z.number().optional().describe("Seconds until the watch ends (default 3600, max 86400)."),
   },
@@ -438,9 +414,9 @@ tool(
 tool(
   "downloads",
   [
-    "Files downloaded from an agent tab (or a popup it opened): state, filename, absolute path, size or progress, sha256 when done.",
-    "action wait: call right after the click or navigation that starts a download; it returns when the next unreported download finishes, so call it once per expected file (id: a specific one). list shows the tab's downloads; cancel stops id and deletes its partial file.",
-    "For long downloads with a background monitor tool: wait with until: start returns an events file (JSON lines at start, every 10% and at the end); follow it and keep working.",
+    "Downloads from an agent tab or its popups: state, filename, absolute path, size/progress and final sha256.",
+    "Call wait immediately after triggering a download, once per expected file. Waits for the next unreported completion or a specific id. list shows downloads. cancel deletes the partial file and stops id.",
+    "For long downloads, monitor the events file from wait with until: start in background (JSON lines at start, every 10% and end).",
     "waiting_for_user means Gecko's Save or Cancel dialog is open: ask the user to answer it, then wait again.",
   ].join(" "),
   {
@@ -505,8 +481,8 @@ tool(
 tool(
   "highlight",
   [
-    "Point elements out to the user: draws frames with short labels around one or more elements in an owned tab (iframes included), e.g. the fields of a login form before hand_to_user, the wrong prices on a page, or the options in an ask_user question.",
-    "Doesn't wait for the user. Each call replaces the tab's highlights; they also go away when the page changes. Pass clear: true to remove them when they no longer help. They don't appear in your screenshots.",
+    "Show labeled frames around elements in an owned tab including iframes, e.g. login fields before hand_to_user or ask_user options.",
+    "Nonblocking. Highlights replace previous ones, disappear on page change and stay out of screenshots. Pass clear: true when done.",
   ].join(" "),
   {
     tabId,
@@ -703,16 +679,16 @@ tool(
 );
 
 const networkFilters = {
-  urlPattern: z.string().optional().describe('Only requests whose URL contains this text, e.g. "/api/".'),
+  urlPattern: z.string().optional().describe('URL substring, e.g. "/api/".'),
   method: z
     .union([z.string(), z.array(z.string()).min(1)])
     .optional()
-    .describe("HTTP method or methods, case insensitive."),
+    .describe("HTTP methods (case insensitive)."),
   status: z.union([z.number().int().min(100).max(599), z.enum(["1xx", "2xx", "3xx", "4xx", "5xx"])]).optional(),
   resource_type: z
     .union([z.string(), z.array(z.string()).min(1)])
     .optional()
-    .describe("Gecko resource type, such as document, subdocument, fetch, xmlhttprequest, script or image."),
+    .describe("Gecko types, e.g. document, subdocument, fetch, xmlhttprequest, script, image."),
 };
 
 tool(
