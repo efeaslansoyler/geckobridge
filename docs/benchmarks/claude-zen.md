@@ -57,7 +57,9 @@ three times per setting. All twelve attempts used the same strict graders.
 | Verify an ineffective click | 3/3 | 3/3 | Verified the dialog stayed closed after a trusted click. |
 | Recover a code after a timeout | 3/3 | 1/3 | All six obtained the correct reference with one request. Two included prose before the JSON. |
 
-The grader requires the requested answer format for a successful recovery.
+The pilot grader required the requested answer format for a successful recovery.
+Its archived rows also counted a format failure against behavior. The
+[follow-up trial](token-optimization-results.md) separates these outcomes.
 In both failed attempts the post-timeout read contained the reference and
 the answer included it, but a strict JSON consumer could not parse the answer.
 No attempt repeated the click. Three attempts per setting are too few to

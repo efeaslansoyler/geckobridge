@@ -1,6 +1,7 @@
 # Browser token benchmark
 
-See the [Claude Code pilot](claude-zen.md) for GeckoBridge 0.6.0, including a no-MCP
+See the [optimization trial](token-optimization-results.md) for the combined form and catalog
+experiment, large fixtures and separate Codex checks. See the [Claude Code pilot](claude-zen.md) for GeckoBridge 0.6.0, including a no-MCP
 control, tool discovery on and off, and separate reliability checks. The measurements
 below are historical and use a different client.
 

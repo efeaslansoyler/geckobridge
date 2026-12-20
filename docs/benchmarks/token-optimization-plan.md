@@ -1,5 +1,7 @@
 # GeckoBridge token optimization plan
 
+See the [trial results](token-optimization-results.md) for measured outcomes and limitations.
+
 Keep browser capabilities, consent and Chrome-compatible tool contracts intact.
 Measure what an agent spends completing a task, including verification and recovery.
 Treat the targets below as experiment goals. They are not measured savings.
