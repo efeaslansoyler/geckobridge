@@ -258,3 +258,46 @@ test("tool descriptions keep their guard sentences", async () => {
   }))
     for (const guard of guards) assert(descriptions[name]?.includes(guard), `${name} is missing: ${guard}`);
 });
+
+test("shortened tool descriptions keep the facts agents rely on", async () => {
+  const { TOOLS } = await import("../dist/tools.js");
+  const byName = Object.fromEntries(TOOLS.map((t) => [t.name, t]));
+  const keeps = (text, facts, label) => {
+    for (const fact of facts) assert(text?.includes(fact), `${label} is missing: ${fact}`);
+  };
+  const param = (tool, key) => byName[tool].inputSchema[key].description;
+  keeps(param("navigate", "tabId"), ["tabs_create_mcp", "tabs_context_mcp"], "tabId");
+  keeps(byName.computer.description, ["start_coordinate → coordinate", "scroll_direction, scroll_amount"], "computer");
+  keeps(
+    byName.computer.description,
+    ["scroll_to (ref)", "duration in seconds", "hold one key across calls"],
+    "computer",
+  );
+  keeps(
+    byName.computer.description,
+    ["never full-page", "must specify screenshot", "before mouse-down", "ctrl+shift", "Tab Tab Return", "repeat"],
+    "computer",
+  );
+  keeps(byName.read_page.description, ["(from row)", "(hidden text)", "cross-origin", "until navigation"], "read_page");
+  keeps(
+    byName.watch.description,
+    ["without blocking", "final: true", "first match unless repeat", "hold: true"],
+    "watch",
+  );
+  keeps(byName.wait_for.description, ["0.5 s", "stop browser_batch", "60 s"], "wait_for");
+  keeps(byName.downloads.description, ["unreported", "partial file", "waiting_for_user"], "downloads");
+  keeps(byName.highlight.description, ["owned tab", "clear: true", "screenshots"], "highlight");
+  for (const tool of ["computer", "extensions"]) {
+    keeps(param(tool, "screenshot"), ["shot_3", "latest viewport screenshot"], `${tool}.screenshot`);
+    keeps(param(tool, "if_changed"), ["unchanged metadata", "session, document, scale and annotations"], tool);
+    keeps(param(tool, "annotate"), ["80", "top-frame", "not iframe"], `${tool}.annotate`);
+    keeps(param(tool, "movement"), ["Opt-in", "default", "No detection bypass guarantee"], `${tool}.movement`);
+  }
+  keeps(param("read_page", "diff"), ["snapshot ID", "since", "unchanged", "Default false"], "diff");
+  keeps(
+    param("get_page_text", "since"),
+    ["diff-enabled", "same tool/options", "Missing, stale, evicted or wrong-scope", "full response"],
+    "since",
+  );
+  keeps(param("get_page_text", "since"), ["avigation, reload and ownership changes reset the baseline"], "since");
+});

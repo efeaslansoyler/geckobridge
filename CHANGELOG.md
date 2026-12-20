@@ -11,6 +11,8 @@ change tool names, parameters or results.
 
 - `form_input` reports whether a non-secret input or textarea matched the requested value
   immediately after the change event, without repeating the field contents.
+- Shorter MCP tool and parameter descriptions reduce the context agents spend on the tool list.
+  Tools, parameters and behavior are unchanged.
 
 ## [0.6.0] - 2026-12-18
 
